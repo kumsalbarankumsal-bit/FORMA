@@ -6,6 +6,7 @@ import { FORMA73_CSS, DiplomaKarti } from "./ib/forma73.jsx";
 import { ibYaziYukle } from "./ib/stil.js";
 import { ibAl } from "./ib/motor.js";
 import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
+import { BildirimPaneli, bildirimKontrol } from "./ib/bildirim.jsx";
 
 /* ══════════════════════════════════════════════════════════════
    FORMA — TEKNİK DİREKTÖR EDİSYONU · v7 "Kulüp"
@@ -13,7 +14,7 @@ import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v73.1 · Diploma";
+const SURUM = "v73.2 · Diploma";
 const YAPIM = "2026-09-01";
 const YAPIM_ID = "TD-73-1110";
 const YAPIM_NO = 73;                       /* her sürümde artar — eski build tespiti için */
@@ -16162,7 +16163,7 @@ function LigHud({ od, git }) {
       ...(bolge === "dusme" ? { borderTop: `6px solid ${AR.kirmizi}` } : { borderBottom: `6px solid ${bolge === "terfi" ? AR.yesil : AR.lo}` }) }} />
   </HudDugme>;
 }
-function ArenaUst({ d, od, sekme, altSekme, git, genis, ileri, paletAc, geriAl, geriSayi, menuAc, modDegis, elleAc }) {
+function ArenaUst({ d, od, sekme, altSekme, git, genis, ileri, paletAc, geriAl, geriSayi, menuAc, modDegis, elleAc, zilAc }) {
   const gid = navGrupBul(sekme, altSekme);
   const grup = FM_NAV.find((g) => g.id === gid) || null;
   if (grup) SON_ALT[grup.id] = { s: sekme, a: altSekme || undefined };
@@ -16208,6 +16209,7 @@ function ArenaUst({ d, od, sekme, altSekme, git, genis, ileri, paletAc, geriAl, 
             <ArCubuk oran={od.sv.oran} yukseklik={4} style={{ width: "100%" }} /></span></button>}
       </div>}
       {elleAc && <button type="button" className="el-dugme ar-btn" onClick={elleAc} title="Çalıştığımı yaz (kısayol: Ç)" aria-label="Çalıştığımı yaz"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{genis ? "Çalıştım" : null}</button>}
+      {zilAc && <HudDugme onClick={zilAc} etiket="Bildirimler"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg></HudDugme>}
       {modDegis && (genis ? <ModAnahtar mod="forma" degis={modDegis} />
         : <button type="button" className="ar-btn" aria-label="IB moduna geç" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); modDegis("ib", { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}
           style={{ border: "none", borderRadius: 10, minHeight: 38, padding: "0 11px", fontWeight: 900, fontSize: 13, background: "linear-gradient(135deg, #6FB1FF, #2F6FD0)", color: "#04122B" }}>IB</button>)}
@@ -16437,12 +16439,17 @@ export default function App() {
   const [mod, setMod] = useState(() => { try { return window.localStorage.getItem("forma:mod") === "ib" ? "ib" : "forma"; } catch (e) { return "forma"; } });
   const [gecis, setGecis] = useState(null);
   const [elle, setElle] = useState(null);
+  const [zil, setZil] = useState(false);
   const modRef = useRef(mod); modRef.current = mod;
   const gecisRef = useRef(null); gecisRef.current = gecis;
   const ibApi = useRef({}).current;
   const modYaz = useCallback((m) => { setMod(m); try { window.localStorage.setItem("forma:mod", m); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} }, []);
   const modDegis = useCallback((hedef, kaynak) => { if (gecisRef.current) return; const h = hedef || (modRef.current === "ib" ? "forma" : "ib"); if (h === modRef.current) return;
     try { Ses.cal(h === "ib" ? "yukselme" : "gecis"); } catch (e) {} try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} setGecis({ hedef: h, kaynak: kaynak || null, k: Date.now() }); }, []);
+  /* v73.2 · bildirim kontrolü: dakikada bir; en güncel kayıtla */
+  const bildirimD = useRef(null);
+  useEffect(() => { const f = () => { const x = bildirimD.current; if (x && x.d) try { bildirimKontrol(x.d, x.bugun, { gecSaatMi, ritimAl }); } catch (e) {} };
+    const t0 = setTimeout(f, 8000); const t = setInterval(f, 60000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
   useEffect(() => { ibYaziYukle(); }, []);
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || (e.target && e.target.isContentEditable)) return;
     if (e.key === "m" || e.key === "M") { e.preventDefault(); modDegis(); } else if (e.key === "ç" || e.key === "Ç" || e.key === "c" || e.key === "C") { e.preventDefault(); setElle({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [modDegis]);
@@ -16560,7 +16567,8 @@ export default function App() {
   const macFx = d.sezon.fikstur.find((f) => f.tarih === bugun && !f.ertelendi);
   const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
   try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; }
-  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  bildirimD.current = { d, bugun };
+  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
@@ -16619,6 +16627,7 @@ export default function App() {
   return (
     <div style={{ ...T.kok, zoom: d.ayarlar.olcek || 1 }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
       <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS}</style>
+      {zil && <BildirimPaneli kapat={() => setZil(false)} />}
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />
       {gecis && <ModGecis key={gecis.k} hedef={gecis.hedef} kaynak={gecis.kaynak} altYazi={gecisAlt} ortada={() => modYaz(gecis.hedef)} bitti={() => setGecis(null)} />}
       {mod === "ib" && <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} mod={mod} modDegis={modDegis} /></Sinir>}
@@ -16628,7 +16637,7 @@ export default function App() {
         {genis && <Sinir><ArenaRay d={d} od={od} sekme={sekme} altSekme={altSekme} git={git} /></Sinir>}
         <div style={{ paddingLeft: genis ? RAY_W : 0 }}>
         <Sinir><ArenaUst d={d} od={od} sekme={sekme} altSekme={altSekme} git={git} genis={genis} ileri={ileri}
-          menuAc={() => setMenuAcik(true)} paletAc={() => setPaletAcik(true)} geriAl={geriAl} geriSayi={geriSayi} modDegis={modDegis} elleAc={() => setElle({})} /></Sinir>
+          menuAc={() => setMenuAcik(true)} paletAc={() => setPaletAcik(true)} geriAl={geriAl} geriSayi={geriSayi} modDegis={modDegis} elleAc={() => setElle({})} zilAc={() => setZil(true)} /></Sinir>
         <div style={{ position: "relative", display: "flex", minHeight: "calc(100vh - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           {false && <aside style={{ width: rayGenislik, flex: `0 0 ${rayGenislik}px`, borderRight: `1px solid ${P.cizgi}`,
             background: "linear-gradient(180deg, rgba(44,36,68,0.72) 0%, rgba(24,20,38,0.86) 100%)",
