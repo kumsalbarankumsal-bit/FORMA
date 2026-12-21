@@ -1,7 +1,7 @@
 /* IB modu · ekranlara özgü stiller ve FORMA'nın genel kurallarına karşı düzeltmeler. */
 import { IB_BASLIK, IB_YAZI } from "./stil.js";
 export const IB_CSS2 = `
-.ib-kok { min-height: calc(100vh / var(--olcek, 1)); }
+.ib-kok { min-height: calc(100vh / var(--olcek, 1)); container: ibk / inline-size; }
 .ib-iskelet { min-height: calc(100vh / var(--olcek, 1)); } .ib-ray { height: calc(100vh / var(--olcek, 1)); }
 .ib-kok h2, .ib-kok h3, .ib-kok h4 { font-family: inherit; color: inherit; letter-spacing: 0; text-transform: none; }
 .ib-kok input, .ib-kok select, .ib-kok textarea, .ib-kok button { font-family: ${IB_YAZI}; }
@@ -22,9 +22,9 @@ export const IB_CSS2 = `
 .ib-g2 { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .ib-g3 { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 .ib-g-oto { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--en, 220px)), 1fr)); }
-@media (max-width: 1100px) { .ib-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ib-g3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
-@media (max-width: 980px) { .ib-kahraman-izg, .ib-g2, .ib-g3 { grid-template-columns: minmax(0, 1fr); } }
-.ib-ust-sag { gap: 8px; } .ib-yalniz-dar { display: none; } @media (max-width: 880px) { .ib-yalniz-dar { display: inline-flex; } }
+@container ibk (max-width: 1100px) { .ib-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ib-g3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@container ibk (max-width: 980px) { .ib-kahraman-izg, .ib-g2, .ib-g3 { grid-template-columns: minmax(0, 1fr); } }
+.ib-ust-sag { gap: 8px; } .ib-yalniz-dar { display: none; } @container ibk (max-width: 880px) { .ib-yalniz-dar { display: inline-flex; } }
 .ib-toplam { display: inline-flex; align-items: baseline; gap: 4px; padding: 6px 12px; border-radius: 8px; background: var(--kare-2); box-shadow: inset 0 0 0 1px var(--cizgi); white-space: nowrap; }
 .ib-toplam b { font-size: 22px; font-weight: 800; line-height: 1; } .ib-toplam small { color: var(--murekkep-3); font-size: 13px; }
 
@@ -42,9 +42,9 @@ export const IB_CSS2 = `
 .ib-ipucu-kutu { flex-wrap: nowrap; margin: 0; } .ib-ipucu-kutu svg { flex: 0 0 auto; margin-top: 2px; color: var(--vurgu); }
 .ib-ders-kart { padding: 14px 14px 12px; box-shadow: inset 0 3px 0 var(--dr), inset 0 0 0 1px var(--cizgi), var(--golge); }
 .ib-ders-kart::before { display: none; }
-.ib-ders-serit { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (max-width: 620px) { .ib-ders-serit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 880px) { .ib-dock { right: 62px; } }
-.ib-ekle-kap { position: relative; display: inline-flex; } .ib-ekle { min-height: 40px; padding: 0 14px 0 11px; } @media (max-width: 560px) { .ib-ekle span { display: none; } .ib-ekle { padding: 0 11px; } }
+.ib-ders-serit { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); } @container ibk (max-width: 620px) { .ib-ders-serit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container ibk (max-width: 880px) { .ib-dock { right: 62px; } }
+.ib-ekle-kap { position: relative; display: inline-flex; } .ib-ekle { min-height: 40px; padding: 0 14px 0 11px; } @container ibk (max-width: 560px) { .ib-ekle span { display: none; } .ib-ekle { padding: 0 11px; } }
 .ib-ekle svg { transition: transform .3s var(--yay); } .ib-ekle[aria-expanded="true"] svg { transform: rotate(45deg); }
 .ib-ekle-perde { position: fixed; inset: 0; z-index: 29; } .ib-ekle-menu { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); display: grid; gap: 6px; justify-items: stretch; min-width: 190px; }
 .ib-ekle-menu .ib-hizli-oge { justify-content: flex-start; } .ib-ekle-menu kbd { margin-left: auto; font: inherit; font-size: 12px; padding: 1px 7px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--cizgi-2); color: var(--murekkep-3); }
@@ -54,7 +54,7 @@ export const IB_CSS2 = `
 .ib-senaryo { display: grid; grid-template-columns: 74px minmax(0, 1fr) 58px; align-items: center; gap: 12px; } .ib-senaryo > span { display: grid; font-weight: 700; line-height: 1.15; } .ib-senaryo small { font-weight: 400; color: var(--murekkep-3); } .ib-senaryo > b { text-align: right; }
 .ib-sinir { display: inline-grid; gap: 3px; justify-items: center; font-size: 12px; font-weight: 700; color: var(--murekkep-2); } .ib-sinir input { width: 62px; min-height: 36px; padding: 4px 6px; text-align: center; }
 .ib-olcut { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(50px, 1fr) auto auto; align-items: center; gap: 10px; font-size: 14px; }
-@media (max-width: 560px) { .ib-olcut { grid-template-columns: minmax(0, 1fr) auto auto; } .ib-olcut > .ib-olcer { display: none; } }
+@container ibk (max-width: 560px) { .ib-olcut { grid-template-columns: minmax(0, 1fr) auto auto; } .ib-olcut > .ib-olcer { display: none; } }
 
 /* matris */
 .ib-matris { display: grid; grid-template-columns: 34px repeat(5, 42px); gap: 4px; align-items: center; justify-items: center; flex: 0 0 auto; }

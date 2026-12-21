@@ -52,7 +52,7 @@ export const IB_CSS = `
 .ib-baslik { font-family: ${IB_BASLIK}; font-weight: 600; font-size: 30px; line-height: 1.08; letter-spacing: -.015em; }
 .ib-altbaslik { color: var(--murekkep-2); font-size: 14px; margin-top: 2px; }
 .ib-dock { display: none; }
-@media (max-width: 880px) { .ib-iskelet { grid-template-columns: minmax(0,1fr); } .ib-ray { display: none; } .ib-ana { padding: 0 12px 96px; }
+@container ibk (max-width: 880px) { .ib-iskelet { grid-template-columns: minmax(0,1fr); } .ib-ray { display: none; } .ib-ana { padding: 0 12px 96px; }
   .ib-dock { display: flex; position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; gap: 2px; padding: 6px; border-radius: 14px; background: color-mix(in srgb, var(--yuzey) 94%, transparent); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px var(--cizgi-2), var(--golge); overflow-x: auto; }
   .ib-dock button { flex: 1 0 58px; display: grid; justify-items: center; gap: 2px; min-height: 50px; border: none; background: transparent; border-radius: 10px; font-size: 11px; color: var(--murekkep-2); }
   .ib-dock button[aria-current="page"] { background: color-mix(in srgb, var(--vurgu) 18%, transparent); color: var(--murekkep); font-weight: 700; }
@@ -235,7 +235,7 @@ export const IB_CSS = `
 .ib-hizli-ana { width: 56px; height: 56px; border-radius: 16px; border: none; cursor: pointer; background: var(--vurgu); color: var(--vurgu-yazi); display: grid; place-items: center; box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--vurgu) 70%, transparent); transition: transform .3s var(--yay); }
 .ib-hizli-ana[aria-expanded="true"] { transform: rotate(45deg); } .ib-hizli-ana:active { transform: scale(.94); }
 .ib-hizli-oge { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: none; border-radius: 12px; cursor: pointer; background: var(--yuzey-3); color: var(--murekkep); font-weight: 600; font-size: 14px; box-shadow: inset 0 0 0 1px var(--cizgi-2), var(--golge); animation: ibYuksel .28s var(--yay) both; }
-@media (max-width: 880px) { .ib-hizli { bottom: 78px; right: 12px; } }
+@container ibk (max-width: 880px) { .ib-hizli { bottom: 78px; right: 12px; } }
 
 /* ── nefes halkası ── */
 .ib-nefes { position: relative; width: 240px; height: 240px; display: grid; place-items: center; }

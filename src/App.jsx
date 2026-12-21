@@ -14,7 +14,7 @@ import { BildirimPaneli, bildirimKontrol } from "./ib/bildirim.jsx";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v73.2 · Diploma";
+const SURUM = "v73.3 · Diploma";
 const YAPIM = "2026-09-01";
 const YAPIM_ID = "TD-73-1110";
 const YAPIM_NO = 73;                       /* her sürümde artar — eski build tespiti için */
@@ -16568,7 +16568,7 @@ export default function App() {
   const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
   try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; }
   bildirimD.current = { d, bugun };
-  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = d.ayarlar.olcek || 1; ibApi.olcekYaz = (v) => kaydet({ ...d, ayarlar: { ...d.ayarlar, olcek: v } }); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
@@ -24007,7 +24007,7 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
       </div>
       <div style={{ ...T.etiket, fontSize: 9.5, margin: "13px 0 6px", color: P.altin }}>ARAYÜZ ÖLÇEĞİ</div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-        {[["Çok küçük", 0.7], ["Küçük", 0.8], ["Orta", 0.85], ["Normal", 1], ["Büyük", 1.15]].map(([ad, v]) =>
+        {[["Çok küçük", 0.7], ["Küçük", 0.8], ["Orta", 0.85], ["Normal", 1], ["Büyük", 1.15], ["%150", 1.5], ["%200", 2], ["%250", 2.5]].map(([ad, v]) =>
           <Hap key={ad} dolu={Math.abs((d.ayarlar.olcek || 0.85) - v) < 0.02}
             onClick={() => kaydet({ ...d, ayarlar: { ...d.ayarlar, olcek: v } })}>{ad}</Hap>)}
       </div>

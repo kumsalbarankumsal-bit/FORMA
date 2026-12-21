@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 export const ELLE_CSS = `
 .el-perde { position: fixed; inset: 0; z-index: 99980; background: rgba(3,8,20,.66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; animation: elSol .2s ease-out both; }
 @keyframes elSol { from { opacity: 0; } }
-.el-kutu { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #0C1A38; color: #EEF4FF; border-radius: 16px; box-shadow: 0 0 0 1px rgba(150,190,255,.22), 0 30px 80px -20px rgba(0,0,0,.8); padding: 20px; display: grid; gap: 16px;
+.el-kutu { width: min(620px, 100%); max-height: 100%; overflow: auto; background: #0C1A38; color: #EEF4FF; border-radius: 16px; box-shadow: 0 0 0 1px rgba(150,190,255,.22), 0 30px 80px -20px rgba(0,0,0,.8); padding: 20px; display: grid; gap: 16px;
   font-family: 'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif; font-size: 15px; line-height: 1.45; animation: elGir .32s cubic-bezier(.2,.9,.25,1.1) both; }
 @keyframes elGir { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .el-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .el-bas h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; } .el-bas p { margin: 2px 0 0; color: #A9BBDD; font-size: 14px; }
