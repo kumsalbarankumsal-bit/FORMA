@@ -6,7 +6,8 @@ import { FORMA73_CSS, DiplomaKarti } from "./ib/forma73.jsx";
 import { ibYaziYukle } from "./ib/stil.js";
 import { ibAl } from "./ib/motor.js";
 import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
-import { BildirimPaneli, bildirimKontrol } from "./ib/bildirim.jsx";
+import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
+import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./ib/cozunurluk.jsx";
 
 /* ══════════════════════════════════════════════════════════════
    FORMA — TEKNİK DİREKTÖR EDİSYONU · v7 "Kulüp"
@@ -14,10 +15,10 @@ import { BildirimPaneli, bildirimKontrol } from "./ib/bildirim.jsx";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v73.3 · Diploma";
+const SURUM = "v74 · Bildirim";
 const YAPIM = "2026-09-01";
-const YAPIM_ID = "TD-73-1110";
-const YAPIM_NO = 73;                       /* her sürümde artar — eski build tespiti için */
+const YAPIM_ID = "TD-74-1221";
+const YAPIM_NO = 74;                       /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 const DOSYA_AD = "Baran Şimşek çalışma v1.jsx";   /* her sürüm ayrı dosya adı = ayrı bağlantı */
 
@@ -10674,7 +10675,7 @@ const FX = (() => {
     } catch (e) { tuval = null; }
     return !!tuval;
   };
-  function boyut() { if (!tuval) return; dpr = Math.min(window.devicePixelRatio || 1, api.kalite === "ultra" ? 2 : 1.5); W = window.innerWidth; H = window.innerHeight;
+  function boyut() { if (!tuval) return; dpr = Math.min(window.devicePixelRatio || 1, (window.__formaKeskinlik && window.__formaKeskinlik()) || (api.kalite === "ultra" ? 2 : 1.5)); W = window.innerWidth; H = window.innerHeight;
     tuval.width = Math.round(W * dpr); tuval.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const sprite = (renk, r) => {
     const k = renk + "|" + r; if (SPR.has(k)) return SPR.get(k);
@@ -12510,6 +12511,8 @@ const CIP_S = { display: "inline-flex", alignItems: "center", gap: 6, padding: "
    ══════════════════════════════════════════════════════════════════════ */
 const ODAK_HAT = new Set();
 /* v73.1 · elle çalışma kaydı için yardımcılar */
+/* v74 · bildirim motorunun hesap yardımcıları */
+const bildirimYardim = { oyunDurum: (d, b) => oyunDurum(d, b), odakAktifMs: (a, n) => odakAktifMs(a, n), odakDurakli: (a) => odakDurakli(a), gecSaatMi: (s, r) => gecSaatMi(s, r), ritimAl: (d) => ritimAl(d), get SANDIK_TUR() { return SANDIK_TUR; } };
 const elleYardim = { SEANS_TUR, gecSaatMi, ritimAl, ses: (n) => Ses.cal(n),
   konuUygula: (y, id, tarih) => { const kk = (y.konular || []).find((x) => x.id === id); if (!kk) return y;
     const gecen = kk.sonDokunma ? gunFark(tarih, kk.sonDokunma) : null;
@@ -16448,8 +16451,19 @@ export default function App() {
     try { Ses.cal(h === "ib" ? "yukselme" : "gecis"); } catch (e) {} try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} setGecis({ hedef: h, kaynak: kaynak || null, k: Date.now() }); }, []);
   /* v73.2 · bildirim kontrolü: dakikada bir; en güncel kayıtla */
   const bildirimD = useRef(null);
-  useEffect(() => { const f = () => { const x = bildirimD.current; if (x && x.d) try { bildirimKontrol(x.d, x.bugun, { gecSaatMi, ritimAl }); } catch (e) {} };
-    const t0 = setTimeout(f, 8000); const t = setInterval(f, 60000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
+  const motorRef = useRef(null), eylemRef = useRef(null);
+  const [coz, setCoz] = useState(false); const [olcekOnay, setOlcekOnay] = useState(null);
+  const olcekE = useOlcek(d);
+  useEffect(() => { const m = bildirimMotoru({ al: () => bildirimD.current, y: bildirimYardim }); motorRef.current = m; m.basla(); return () => m.dur(); }, []);
+  /* bildirime tıklama, servis çalışanı, Mac menüsü ve ayar ekranlarından gelen eylemler tek kapıdan geçer */
+  useEffect(() => {
+    const f = (h) => { try { eylemRef.current && eylemRef.current(h); } catch (e) {} };
+    const a = (e) => f(e.detail); const b = (e) => { if (e.data && e.data.tip === "forma-bildirim") f(e.data.hedef); }; const c = () => f({ coz: 1 });
+    window.addEventListener("forma-bildirim-git", a); window.addEventListener("forma-coz-ac", c);
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", b); } catch (e) {}
+    let kop = null; try { if (window.formaMac && window.formaMac.on) kop = window.formaMac.on(f); } catch (e) {}
+    return () => { window.removeEventListener("forma-bildirim-git", a); window.removeEventListener("forma-coz-ac", c); try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener("message", b); } catch (e) {} try { kop && kop(); } catch (e) {} };
+  }, []);
   useEffect(() => { ibYaziYukle(); }, []);
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || (e.target && e.target.isContentEditable)) return;
     if (e.key === "m" || e.key === "M") { e.preventDefault(); modDegis(); } else if (e.key === "ç" || e.key === "Ç" || e.key === "c" || e.key === "C") { e.preventDefault(); setElle({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [modDegis]);
@@ -16566,9 +16580,18 @@ export default function App() {
   const kilitli = d.gunluk.sonIslenen === bugun;
   const macFx = d.sezon.fikstur.find((f) => f.tarih === bugun && !f.ertelendi);
   const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
+  eylemRef.current = (h) => { if (!h) return; const dd = (bildirimD.current && bildirimD.current.d) || d; const now = Date.now();
+    if (h.tip === "uyandi") { motorRef.current && motorRef.current.simdi(); return; }
+    if (h.olcek != null) { const v = olcekAl(dd); olcekYaz(h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek)); return; }
+    if (h.s) { modYaz("forma"); git(h.s, h.a); return; }
+    if (h.ib) { try { window.localStorage.setItem("forma:ib:ekran", h.ib); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-ib-git", { detail: h.ib })); } catch (e) {} modYaz("ib"); return; }
+    if (h.odak) { odakAc({}); return; }
+    if (h.duraklat || h.surdur) { const as = dd.oyun && dd.oyun.aktifSeans; if (!as) return; const y = odakDurakli(as) ? odakSurdur(dd, now) : odakDuraklat(dd, now); if (y !== dd) { (kaydet.sessiz || kaydet)(y); Ses.cal("tik"); } return; }
+    if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
+  };
   try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; }
   bildirimD.current = { d, bugun };
-  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = d.ayarlar.olcek || 1; ibApi.olcekYaz = (v) => kaydet({ ...d, ayarlar: { ...d.ayarlar, olcek: v } }); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekYaz(v); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
@@ -16625,12 +16648,14 @@ export default function App() {
   const ileri = () => { if (d.devreBekleyen) return; const fx = d.sezon.fikstur.find((f) => !f.oynandi && !f.ertelendi);
     git(fx && fx.tarih === bugun ? "mac" : kilitli ? "kadro" : "bugun"); };
   return (
-    <div style={{ ...T.kok, zoom: d.ayarlar.olcek || 1 }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
-      <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS}</style>
-      {zil && <BildirimPaneli kapat={() => setZil(false)} />}
+    <div style={{ ...T.kok, zoom: olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
+      <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS + COZ_CSS}</style>
+      {zil && <BildirimPaneli kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
+      {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} onayIste={setOlcekOnay} mac={typeof window !== "undefined" && !!window.formaMac} />}
+      {olcekOnay && <OlcekOnay onay={olcekOnay} olcek={olcekE} kapat={() => setOlcekOnay(null)} />}
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />
       {gecis && <ModGecis key={gecis.k} hedef={gecis.hedef} kaynak={gecis.kaynak} altYazi={gecisAlt} ortada={() => modYaz(gecis.hedef)} bitti={() => setGecis(null)} />}
-      {mod === "ib" && <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} mod={mod} modDegis={modDegis} /></Sinir>}
+      {mod === "ib" && <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} mod={mod} modDegis={modDegis} olcek={olcekE} /></Sinir>}
       {mod !== "ib" && <><Arkaplan d={d} bugun={bugun} simdi={simdi} genis={genis} seviye={GRAFIK[grafikAl(d)].arkaplan} /><Serit /><Doku /><span className="f73-kaydir" aria-hidden="true" /></>}
       <a href="#icerik" className="td-atla">İçeriğe atla</a>
       <div ref={kokRef} style={{ position: "relative", zIndex: 3, display: mod === "ib" ? "none" : undefined }}>
@@ -24008,8 +24033,9 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
       <div style={{ ...T.etiket, fontSize: 9.5, margin: "13px 0 6px", color: P.altin }}>ARAYÜZ ÖLÇEĞİ</div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
         {[["Çok küçük", 0.7], ["Küçük", 0.8], ["Orta", 0.85], ["Normal", 1], ["Büyük", 1.15], ["%150", 1.5], ["%200", 2], ["%250", 2.5]].map(([ad, v]) =>
-          <Hap key={ad} dolu={Math.abs((d.ayarlar.olcek || 0.85) - v) < 0.02}
-            onClick={() => kaydet({ ...d, ayarlar: { ...d.ayarlar, olcek: v } })}>{ad}</Hap>)}
+          <Hap key={ad} dolu={Math.abs(olcekAl(d) - v) < 0.02}
+            onClick={() => { olcekYaz(v); }}>{ad}</Hap>)}
+        <Hap dolu={false} onClick={() => window.dispatchEvent(new Event("forma-coz-ac"))}>Çözünürlük ve görüntü…</Hap>
       </div>
       <div style={{ ...T.etiket, fontSize: 9.5, marginTop: 6, textTransform: "none", letterSpacing: 0.3, lineHeight: 1.6 }}>
         Artifact penceresi dar olduğunda arayüz büyük görünebilir. Ölçeği küçülterek daha fazla içerik sığdırabilirsin —

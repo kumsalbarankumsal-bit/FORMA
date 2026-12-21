@@ -48,7 +48,7 @@ function Kurulum({ ib, yaz, kapat }) {
     </div></Pencere>;
 }
 
-export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis }) {
+export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olcek = 1 }) {
   const ib = ibAl(d); const dRef = useRef(d); dRef.current = d;
   const yaz = useCallback((f) => { const cur = dRef.current; const eski = ibAl(cur); const yeni = typeof f === "function" ? f(eski) : { ...eski, ...f }; const y = { ...cur, ib: yeni }; dRef.current = y; kaydet(y); }, [kaydet]);
   const H = ibHesap(ib, bugun, api);
@@ -72,6 +72,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis }) {
     if (/^[1-9]$/.test(e.key)) { const x = EKRAN[Number(e.key) - 1]; if (x) { e.preventDefault(); git(x.id); } } else if (e.key === "n" || e.key === "N") { e.preventDefault(); setPen({ tur: "olcum" }); } else if (e.key === "t" || e.key === "T") { e.preventDefault(); yaz((s) => ({ ...s, tema: s.tema === "gece" ? "gunduz" : "gece" })); } };
     window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [git, pen, yaz]);
   useEffect(() => { if (!ib.gorulen.kurulum) setPen({ tur: "kurulum" }); }, []);
+  useEffect(() => { const f = (e) => { if (e.detail && EKRAN.some((x) => x.id === e.detail)) git(e.detail); }; window.addEventListener("forma-ib-git", f); return () => window.removeEventListener("forma-ib-git", f); }, [git]);
   const ac = useCallback((p) => { setHizli(false); setPen(p); }, []);
   const formaPidAl = (did) => ((api.gruplar || {})[DERSLER[did] ? DERSLER[did].forma : did] || [])[0] || "";
   const E = EKRAN.find((x) => x.id === ekran) || EKRAN[0];
@@ -82,7 +83,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis }) {
   const temaDegis = () => yaz((s) => ({ ...s, tema: s.tema === "gece" ? "gunduz" : "gece" }));
   const baslik = ekran === "dersler" && arg && arg.did && DERSLER[arg.did] ? DERSLER[arg.did].ad : E.ad;
   return <IBOrtam.Provider value={{ tema: ib.tema, kalite: 2, az }}>
-    <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} style={{ "--olcek": (d.ayarlar && d.ayarlar.olcek) || 1 }}>
+    <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} style={{ "--olcek": olcek || 1 }}>
       <style>{IB_CSS + IB_CSS2}</style>
       <div className="ib-iskelet">
         <nav className="ib-ray" aria-label="IB bölümleri" ref={ray}>

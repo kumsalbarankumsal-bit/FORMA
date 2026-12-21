@@ -1,64 +1,260 @@
-/* v73.2 · Bildirimler. Uygulama açıkken (Mac'te Dock uygulaması, tablette ana ekran uygulaması, tarayıcı sekmesi)
-   dakikada bir bakar ve gerekeni sistem bildirimi olarak gönderir. Uyku penceresinde hiçbir şey göndermez.
-   Ayarlar cihaz başına saklanır; her bildirim günde en çok bir kez gider. */
+/* v74 · FORMA bildirim motoru.
+   Üç kaynak: (1) odak seansının canlı izi (saniyede bir), (2) ödül durumundaki değişimler (yarım dakikada bir; başka cihazdan
+   senkronla gelen değişimler dahil), (3) saate bağlı hatırlatmalar. Hepsi aynı kapıdan geçer: izin, kategori ayarı, uyku penceresi,
+   "uygulama öndeyse ödül bildirimi yok", odak sırasında biriktirme, saatlik sınır, günlük tekrar engeli.
+   Ayrıca canlı gösterge: sekme başlığı; Mac uygulamasında menü çubuğu sayacı, Dock ilerleme çubuğu ve rozet. */
 import React, { useEffect, useState } from "react";
 import { ibAl, takvimHesap } from "./motor.js";
 
-const ANAHTAR = "forma:bildirim", GIDEN = "forma:bildirim:giden";
-const VARS = { acik: false, calisma: true, calismaSaat: "06:00", tarih: true, tarihSaat: "05:00", yatis: true, checkin: true, checkinSaat: "19:00" };
-const oku = (k, v) => { try { return JSON.parse(window.localStorage.getItem(k)) || v; } catch (e) { return v; } };
+const ANAHTAR = "forma:bildirim", GIDEN = "forma:bildirim:giden", IZ = "forma:bildirim:iz", ODAK = "forma:bildirim:odak", KUYRUK = "forma:bildirim:kuyruk", GECMIS = "forma:bildirim:gecmis", SAAT = "forma:bildirim:saat";
+
+/* kategori listesi: panel bundan çizilir */
+export const BKAT = [
+  { grup: "Odak seansı", ac: "Seans sürerken, ekranın başka yerdeyken de haber verir." },
+  { id: "odakHedef", ad: "Hedef süre dolunca", alt: "Seçtiğin süre tamamlanınca; istersen devam edersin", v: true, odak: 1 },
+  { id: "odakOdul", ad: "Kaydedince ödül kazanacaksan", alt: "Seans, bir paket ya da sandık eşiğini geçince", v: true, odak: 1 },
+  { id: "odakMola", ad: "Mola uzayınca", alt: "Duraklatma şu süreyi geçince; yarım saatte bir kez daha", v: true, odak: 1, mola: 1 },
+  { id: "odakTavan", ad: "Sayılmayan süreye yaklaşınca", alt: "Tavandan 5 dk önce ve tavanda", v: true, odak: 1 },
+  { id: "odakUyku", ad: "Yatış saatinde seans açıksa", alt: "Uyku saatindeki dakikalar ödül vermez", v: true, odak: 1 },
+  { id: "odakBlok", ad: "Her 25 dakikada", alt: "Kombo bloğu tamamlanınca kısa bir not", v: false, odak: 1 },
+  { grup: "Ödüller", ac: "Uygulama arka plandayken ya da başka cihazda çalışınca." },
+  { id: "sandik", ad: "Sandıklar", alt: "Açılmaya hazır olunca ve yeni sandık düşünce", v: true },
+  { id: "paket", ad: "Paketler ve çark", alt: "Yeni paket kazanınca, çark hakkı açılınca", v: true },
+  { id: "gorev", ad: "Görevler ve etkinlikler", alt: "Ödülü toplanmayı bekleyen görev, etkinlik, sürpriz", v: true },
+  { id: "sezon", ad: "Sezon bileti ve Boğaziçi Yolu", alt: "Yeni kademe ya da istasyon açılınca", v: true },
+  { grup: "Gün", ac: "Saate bağlı hatırlatmalar. Uygulama o saatte kapalıysa açtığında gelir." },
+  { id: "sabah", ad: "Sabah brifingi", alt: "Tekrar kartları, bekleyen ödüller, seri, sınava kalan gün", v: true, saat: "sabahSaat" },
+  { id: "tarih", ad: "Yaklaşan tarihler", alt: "Sınav ve teslimlerden 7, 3, 1 gün önce ve o gün", v: true, saat: "tarihSaat" },
+  { id: "calisma", ad: "Çalışma hatırlatıcısı", alt: "Bu saate kadar hiç çalışma yoksa", v: true, saat: "calismaSaat" },
+  { id: "seri", ad: "Seri tehlikede", alt: "Bugün kayıt yoksa, yatıştan 2 saat önce", v: true },
+  { id: "checkin", ad: "Günün kaydı", alt: "IB Zihin kaydı girilmediyse", v: true, saat: "checkinSaat" },
+  { id: "yatis", ad: "Yatış saati", alt: "Yatıştan 15 dakika önce", v: true },
+  { id: "hafta", ad: "Haftanın özeti", alt: "Pazar, yatıştan bir saat önce", v: true },
+];
+const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, rozet: true, ilerleme: true, baslik: true,
+  ...Object.fromEntries(BKAT.filter((k) => k.id).map((k) => [k.id, k.v])) };
+const oku = (k, v) => { try { const x = JSON.parse(window.localStorage.getItem(k)); return x == null ? v : x; } catch (e) { return v; } };
 const yaz = (k, v) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 export const bildirimAyar = () => ({ ...VARS, ...oku(ANAHTAR, {}) });
+const ayarYaz = (A) => { yaz(ANAHTAR, A); try { window.dispatchEvent(new Event("forma-bildirim-ayar")); } catch (e) {} };
 const destek = () => typeof window !== "undefined" && "Notification" in window;
+const izinVar = () => destek() && Notification.permission === "granted";
 const dk = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+const gunEkle = (t, n) => { const x = new Date(t + "T12:00:00"); x.setDate(x.getDate() + n); return ymd(x); };
+const sureYazi = (m) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ""}` : `${m} dk`; };
+const sayac = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+const mac = () => (typeof window !== "undefined" && window.formaMac) || null;
+const onde = () => { try { return document.visibilityState === "visible" && document.hasFocus(); } catch (e) { return false; } };
 
-async function gonder(baslik, govde, etiket) {
-  if (!destek() || Notification.permission !== "granted") return false;
-  const ops = { body: govde, tag: etiket, icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "tr" };
+/* ── gönderim ── */
+async function gonderHam({ baslik, govde, etiket, hedef, kalici }, A) {
+  if (!izinVar()) return false;
+  const ops = { body: govde || "", tag: etiket || "forma", renotify: true, silent: !A.ses, requireInteraction: !!kalici, icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "tr", data: { hedef: hedef || null } };
+  const git = () => { try { const M = mac(); if (M && M.goster) M.goster(); else window.focus(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-bildirim-git", { detail: hedef || null })); } catch (e) {} };
+  /* masaüstünde (Mac uygulaması, tarayıcı) doğrudan; Android'de servis çalışanı gerekir */
+  const android = /Android/i.test(navigator.userAgent || "");
+  if (!android || mac()) { try { const n = new Notification(baslik, ops); n.onclick = () => { git(); n.close(); }; return true; } catch (e) {} }
   try { const r = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (r && r.showNotification) { await r.showNotification(baslik, ops); return true; } } catch (e) {}
-  try { const n = new Notification(baslik, ops); n.onclick = () => { try { window.focus(); } catch (e) {} n.close(); }; return true; } catch (e) { return false; }
+  return false;
+}
+function gecmiseYaz(b, kat) { const l = oku(GECMIS, []); l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), baslik: b.baslik, govde: b.govde, hedef: b.hedef || null, kat }); yaz(GECMIS, l.slice(0, 80)); try { window.dispatchEvent(new Event("forma-bildirim-gecmis")); } catch (e) {} }
+const SAATLIK = 8;
+function gonder(b, kat, A, { odak = false } = {}) {
+  if (!odak) { const t = oku(SAAT, []).filter((x) => Date.now() - x < 3600000); if (t.length >= SAATLIK) return false; t.push(Date.now()); yaz(SAAT, t); }
+  gecmiseYaz(b, kat); gonderHam(b, A); return true;
 }
 
-/* dakikalık kontrol: App içinden çağrılır */
-export function bildirimKontrol(d, bugun, { gecSaatMi, ritimAl }) {
-  const A = bildirimAyar(); if (!A.acik || !destek() || Notification.permission !== "granted") return;
-  const simdi = new Date(); const s = simdi.getHours() * 60 + simdi.getMinutes();
-  let r; try { r = ritimAl(d); } catch (e) { r = {}; }
-  try { if (gecSaatMi(simdi.getHours(), r)) return; } catch (e) {}
-  const giden = oku(GIDEN, {}); const bir = (k, f) => { if (giden[k] === bugun) return; giden[k] = bugun; yaz(GIDEN, giden); f(); };
-  const bugunDk = ((d.antrenman || {})[bugun] || []).reduce((t, x) => t + (Number(x.dakika) || 0), 0);
-  if (A.calisma && s >= dk(A.calismaSaat) && bugunDk === 0) bir("calisma", () => gonder("Bugün henüz çalışma yok", "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", "forma-calisma"));
-  if (A.tarih && s >= dk(A.tarihSaat)) bir("tarih", () => {
-    let l = []; try { l = takvimHesap(ibAl(d), bugun).acik.filter((x) => x.tur !== "diger" && [0, 1, 3, 7].includes(x.kalan)); } catch (e) {}
-    if (!l.length) return;
-    const yazi = l.slice(0, 3).map((x) => `${x.ad}: ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün kaldı"}`).join("\n");
-    gonder(l.length === 1 ? "Yaklaşan tarih" : `${l.length} yaklaşan tarih`, yazi, "forma-tarih");
-  });
-  if (A.checkin && s >= dk(A.checkinSaat)) bir("checkin", () => { let ib; try { ib = ibAl(d); } catch (e) { return; } if (ib.zihin.gun[bugun]) return; gonder("Bugün nasıldın?", "IB panosunda tek dokunuşla günün kaydını gir.", "forma-checkin"); });
-  if (A.yatis && r.yatis) { const y = dk(r.yatis); if (s >= y - 15 && s < y) bir("yatis", () => gonder("Yatış saatine 15 dakika", "Bugünü kapatma zamanı. Yarın 03:30'da taze başlarsın.".replace("03:30", r.kalkis || "03:30"), "forma-yatis")); }
+/* ── motor ── */
+export function bildirimMotoru({ al, y }) {
+  /* al() → { d, bugun } en güncel kayıt; y: App'ten gelen hesap yardımcıları */
+  let sonTam = 0, eskiBaslik = null, sonOdakId = null, sonMac = "";
+  const birKez = (k, gun) => { const g = oku(GIDEN, {}); if (g[k] === gun) return false; g[k] = gun; yaz(GIDEN, g); return true; };
+
+  function kapi(A, kat, ctx) {
+    if (!A.acik || !izinVar() || !A[kat]) return "yok";
+    const K = BKAT.find((x) => x.id === kat) || {};
+    if (ctx.uykuda && !(K.odak && ctx.as)) return "yok";
+    if (!K.odak && ctx.as && !ctx.durakli && A.biriktir) return "kuyruk";
+    return "gonder";
+  }
+  function bildir(A, kat, b, ctx) {
+    const k = kapi(A, kat, ctx); if (k === "yok") return;
+    if (k === "kuyruk") { const q = oku(KUYRUK, []); q.push({ ...b, kat }); yaz(KUYRUK, q.slice(-12)); return; }
+    gonder(b, kat, A, { odak: !!(BKAT.find((x) => x.id === kat) || {}).odak });
+  }
+
+  function odakIzle(A, d, bugun, od, ctx, now) {
+    const as = ctx.as; const st0 = oku(ODAK, {});
+    if (!as) {
+      if (sonOdakId || st0.id) { /* seans bitti: biriken bildirimleri tek özet hâlinde ver */
+        const q = oku(KUYRUK, []); yaz(KUYRUK, []); yaz(ODAK, {}); sonOdakId = null;
+        if (q.length && A.acik && izinVar() && !ctx.uykuda) gonder({ baslik: q.length === 1 ? q[0].baslik : `Odaktayken ${q.length} haber birikti`, govde: q.length === 1 ? q[0].govde : q.map((x) => "· " + x.baslik).slice(0, 5).join("\n"), etiket: "forma-ozet", hedef: q.length === 1 ? q[0].hedef : null }, "ozet", A);
+      }
+      return;
+    }
+    const st = st0.id === as.id ? st0 : { id: as.id, blok: 0 }; sonOdakId = as.id;
+    const aktif = y.odakAktifMs(as, now) / 60000, hedef = Number(as.hedef) || 50, tavan = Math.min(240, Math.max(hedef * 1.5, hedef + 30));
+    const ad = ctx.ders; const yon = { odak: 1 };
+    if (aktif >= hedef && !st.hedef) { st.hedef = 1; bildir(A, "odakHedef", { baslik: `Hedef tamam · ${sureYazi(hedef)}`, govde: `${ad} için hedefine ulaştın. İstersen devam et; en çok ${sureYazi(tavan)} sayılır.`, etiket: "forma-odak", hedef: yon }, ctx); }
+    const n = Math.floor(aktif / 25); if (n > (st.blok || 0)) { if (n >= 1 && Math.abs(aktif - hedef) > 2) bildir(A, "odakBlok", { baslik: `${n * 25}. dakika`, govde: `${ad}: ${n}. blok tamam. Kısa bir mola istersen duraklat.`, etiket: "forma-odak", hedef: yon }, ctx); st.blok = n; }
+    if (aktif >= tavan - 5 && aktif < tavan && !st.tavan5) { st.tavan5 = 1; bildir(A, "odakTavan", { baslik: "5 dakika sonra süre sayılmayacak", govde: `${ad} seansı ${sureYazi(tavan)} tavanına yaklaşıyor. Bitirip kaydetmeyi düşün.`, etiket: "forma-odak", hedef: yon }, ctx); }
+    if (aktif >= tavan && !st.tavan) { st.tavan = st.tavan5 = 1; bildir(A, "odakTavan", { baslik: "Seans tavanına ulaştın", govde: `Bundan sonraki dakikalar sayılmıyor. ${ad} seansını bitirip kaydet.`, etiket: "forma-odak", hedef: yon, kalici: true }, ctx); }
+    if (ctx.durakli) {
+      const pb = as.duraklar[as.duraklar.length - 1][0]; const m = (now - pb) / 60000; const molaDk = Number(A.molaDk) || 5;
+      if (m >= molaDk && st.mola !== pb) { st.mola = pb; bildir(A, "odakMola", { baslik: `Mola ${Math.round(m)} dakikayı doldurdu`, govde: `${ad}: kaldığın yerden sürdürmek için dokun. Duraklatılan süre sayılmaz.`, etiket: "forma-odak", hedef: yon }, ctx); }
+      const u = Math.floor(m / 30); if (u >= 1 && st.molaU !== `${pb}:${u}`) { st.molaU = `${pb}:${u}`; bildir(A, "odakMola", { baslik: `Seans ${u * 30} dakikadır duraklatılmış`, govde: `${ad} seansını bitirip kaydetmek ister misin? Buraya kadarki ${sureYazi(aktif)} korunur.`, etiket: "forma-odak", hedef: yon, kalici: true }, ctx); }
+    }
+    if (ctx.r && ctx.r.yatis) { const s = ctx.s, yt = dk(ctx.r.yatis); const icinde = s >= yt && s < yt + 30;
+      if (icinde && st.uyku !== bugun) { st.uyku = bugun; bildir(A, "odakUyku", { baslik: "Yatış saati geldi, seans hâlâ açık", govde: `Şimdi bitirirsen ${sureYazi(aktif)} sayılır. Uyku saatindeki dakikalar ödül vermez.`, etiket: "forma-odak", hedef: yon, kalici: true }, ctx); } }
+    if (od) {
+      const sp = od.sonrakiPaket; if (sp && (od.bugunDk || 0) + aktif >= sp.hedef && st.paket !== `${bugun}:${sp.hedef}`) { st.paket = `${bugun}:${sp.hedef}`; bildir(A, "odakOdul", { baslik: "Kaydedince paket senin", govde: `${sp.ad}: bu seansı bitirip kaydettiğinde açılır.`, etiket: "forma-odak-odul", hedef: yon }, ctx); }
+      const ac = od.sandik && od.sandik.acilis; if (ac && !ac.hazir && aktif >= ac.gerek - ac.ilerleme && st.sandik !== ac.x.id) { st.sandik = ac.x.id; const T = (y.SANDIK_TUR || {})[ac.x.tur] || { ad: "Sandık" }; bildir(A, "odakOdul", { baslik: `Kaydedince ${T.ad} açılır`, govde: "Sandığın açılmak için gereken çalışma dakikasına ulaştın.", etiket: "forma-odak-odul", hedef: yon }, ctx); }
+    }
+    yaz(ODAK, st);
+  }
+
+  function farkIzle(A, d, bugun, od, ctx) {
+    if (!od) return;
+    const B = od.bildirim || {}; const sb = (od.sandik && od.sandik.bekleyen) || []; const ac = od.sandik && od.sandik.acilis;
+    const simdi = { paket: B.paket || 0, hazir: ac && ac.hazir ? ac.x.id : null, sandik: sb.map((x) => x.id), cark: B.cark || 0, gorev: B.gorev || 0, etk: B.etk || 0, surpriz: B.surpriz || 0, sezon: B.sezon || 0, yol: B.yol2 || 0 };
+    const once = oku(IZ, null); yaz(IZ, simdi); if (!once) return;
+    if (onde() && !A.onde) return;            /* uygulamaya bakıyorsan ekranda zaten görüyorsun */
+    const l = []; const T = (t) => ((y.SANDIK_TUR || {})[t] || { ad: "Sandık", dk: 30 });
+    if (simdi.hazir && simdi.hazir !== once.hazir) { const x = sb.find((q) => q.id === simdi.hazir); l.push(["sandik", { baslik: `${T(x && x.tur).ad} açılmaya hazır`, govde: "Aç ve içinden çıkanları gör.", hedef: { s: "sandik" } }]); }
+    const yeni = simdi.sandik.filter((id) => !(once.sandik || []).includes(id));
+    if (yeni.length) { const x = sb.find((q) => q.id === yeni[0]); const t = T(x && x.tur); l.push(["sandik", { baslik: yeni.length > 1 ? `${yeni.length} yeni sandık` : `Yeni sandık: ${t.ad}`, govde: ac ? "Sandık odasında sırasını bekliyor." : `Açmak için ${t.dk} dakika çalışman yeterli. Açılışı başlatmayı unutma.`, hedef: { s: "sandik" } }]); }
+    if (simdi.paket > once.paket) l.push(["paket", { baslik: simdi.paket - once.paket > 1 ? `${simdi.paket - once.paket} yeni paket` : "Yeni paket kazandın", govde: "Paketler bölümünde açılmayı bekliyor.", hedef: { s: "paket" } }]);
+    if (simdi.cark > once.cark) l.push(["paket", { baslik: "Çark hakkın açıldı", govde: "Günün çarkını çevirebilirsin.", hedef: { s: "sandik" } }]);
+    if (simdi.gorev > once.gorev) l.push(["gorev", { baslik: simdi.gorev - once.gorev > 1 ? `${simdi.gorev - once.gorev} görev tamamlandı` : "Görev tamamlandı", govde: "Ödülünü toplamak için dokun.", hedef: { s: "gorevler" } }]);
+    if (simdi.etk > once.etk) l.push(["gorev", { baslik: "Etkinlik ödülü hazır", govde: "Etkinlikler bölümünde seni bekliyor.", hedef: { s: "etkinlik" } }]);
+    if (simdi.surpriz > once.surpriz) l.push(["gorev", { baslik: "Sürpriz ödül", govde: "Lobide bir sürpriz seni bekliyor.", hedef: { s: "ana" } }]);
+    if (simdi.sezon > once.sezon) l.push(["sezon", { baslik: "Sezon biletinde yeni ödül", govde: "Toplanmayı bekleyen kademe var.", hedef: { s: "sezon" } }]);
+    if (simdi.yol > once.yol) l.push(["sezon", { baslik: "Boğaziçi Yolu'nda yeni istasyon", govde: "İstasyon ödülünü al.", hedef: { s: "yol" } }]);
+    const izinli = l.filter(([k]) => kapi(A, k, ctx) !== "yok");
+    if (izinli.length > 2) bildir(A, izinli[0][0], { baslik: `${izinli.length} yeni ödül hazır`, govde: izinli.map(([, b]) => "· " + b.baslik).join("\n"), etiket: "forma-odul", hedef: izinli[0][1].hedef }, ctx);
+    else for (const [k, b] of izinli) bildir(A, k, { ...b, etiket: "forma-odul-" + k }, ctx);
+  }
+
+  function saatIzle(A, d, bugun, od, ctx, now) {
+    const s = ctx.s, r = ctx.r || {}; const yt = r.yatis ? dk(r.yatis) : null, kk = r.kalkis ? dk(r.kalkis) : 210;
+    const gunDk = od ? od.bugunDkTop || od.bugunDk || 0 : ((d.antrenman || {})[bugun] || []).reduce((t, x) => t + (Number(x.dakika) || 0), 0);
+    const b = (kat, kos, f) => { if (!A[kat] || !kos) return; if (kapi(A, kat, ctx) === "yok") return; if (!birKez(kat, bugun)) return; const x = f(); if (x) bildir(A, kat, x, ctx); };
+    const sabah = A.sabahSaat ? dk(A.sabahSaat) : kk + 30;
+    b("sabah", s >= sabah, () => {
+      const l = []; const B = (od && od.bildirim) || {};
+      if (B.vade) l.push(`${B.vade} konunun tekrar günü geldi`);
+      const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0); if (odul) l.push(`${odul} ödül toplanmayı bekliyor`);
+      if (od && od.seri) l.push(`Seri ${od.seri} gün${od.seriSonraki ? ` · ${od.seriSonraki - od.seri} gün sonra ${od.seriSonraki}` : ""}`);
+      try { const ib = ibAl(d); const k = Math.round((new Date(ib.oturum.ilkSinav + "T12:00:00") - new Date(bugun + "T12:00:00")) / 864e5); if ([365, 300, 250, 200, 150, 120, 100, 90, 75, 60, 50, 45, 40, 30, 25, 21, 14, 10, 7, 6, 5, 4, 3, 2, 1].includes(k)) l.unshift(`İlk sınava ${k} gün`); } catch (e) {}
+      const uy = (d.uyku || []).some((u) => u && (u.tarih === bugun || u.tarih === gunEkle(bugun, -1))); if (!uy && (d.uyku || []).length) l.push("Dün geceki uykunu yazmadın");
+      const gun = new Date(now).toLocaleDateString("tr-TR", { weekday: "long" });
+      return { baslik: `Günaydın · ${gun}`, govde: l.length ? l.slice(0, 4).join("\n") : "Temiz bir sayfa. İlk seansı erken açarsan gün senin.", etiket: "forma-sabah", hedef: { s: "ana" } };
+    });
+    b("tarih", s >= dk(A.tarihSaat), () => {
+      let l = []; try { l = takvimHesap(ibAl(d), bugun).acik.filter((x) => x.tur !== "diger" && [0, 1, 3, 7].includes(x.kalan)); } catch (e) {}
+      if (!l.length) return null;
+      return { baslik: l.some((x) => x.kalan === 0) ? "Bugün: " + l.find((x) => x.kalan === 0).ad : l.length === 1 ? "Yaklaşan tarih" : `${l.length} yaklaşan tarih`,
+        govde: l.slice(0, 4).map((x) => `${x.ad}: ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün kaldı"}`).join("\n"), etiket: "forma-tarih", hedef: { ib: "takvim" }, kalici: l.some((x) => x.kalan <= 1) };
+    });
+    b("calisma", s >= dk(A.calismaSaat) && gunDk === 0 && !ctx.as, () => ({ baslik: "Bugün henüz çalışma yok", govde: "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", etiket: "forma-calisma", hedef: { elle: 1 } }));
+    b("seri", yt != null && s >= yt - 120 && s < yt && od && od.seri > 0 && !od.bugunYapildi && !ctx.as, () => ({ baslik: `${od.seri} günlük serin tehlikede`, govde: "Bugün tek bir kayıt seriyi korur. Yirmi beş dakika yeter.", etiket: "forma-seri", hedef: { odak: 1 }, kalici: true }));
+    b("checkin", s >= dk(A.checkinSaat), () => { let ib; try { ib = ibAl(d); } catch (e) { return null; } if (ib.zihin.gun[bugun]) return null; return { baslik: "Bugün nasıldın?", govde: "IB panosunda tek dokunuşla günün kaydını gir.", etiket: "forma-checkin", hedef: { ib: "zihin" } }; });
+    b("yatis", yt != null && s >= yt - 15 && s < yt && !ctx.as, () => ({ baslik: "Yatış saatine 15 dakika", govde: `Bugünü kapatma zamanı. Yarın ${r.kalkis || "sabah"} taze başlarsın.${gunDk ? ` Bugün ${sureYazi(gunDk)} çalıştın.` : ""}`, etiket: "forma-yatis" }));
+    b("hafta", yt != null && new Date(now).getDay() === 0 && s >= yt - 60 && s < yt, () => {
+      const g = (od && od.sa && od.sa.gun) || {}; let bu = 0, gecen = 0; for (let i = 0; i < 7; i++) { bu += (g[gunEkle(bugun, -i)] || {}).dkG || 0; gecen += (g[gunEkle(bugun, -i - 7)] || {}).dkG || 0; }
+      const ders = {}; for (let i = 0; i < 7; i++) for (const x of (d.antrenman || {})[gunEkle(bugun, -i)] || []) ders[x.pid] = (ders[x.pid] || 0) + (Number(x.dakika) || 0);
+      const en = Object.entries(ders).sort((a, c) => c[1] - a[1])[0]; const enAd = en ? ((d.oyuncular || []).find((p) => p.id === en[0]) || {}).ad || en[0] : null;
+      let ileri = 0; try { ileri = takvimHesap(ibAl(d), bugun).acik.filter((x) => x.kalan >= 1 && x.kalan <= 7 && x.tur !== "diger").length; } catch (e) {}
+      const fark = gecen ? Math.round(((bu - gecen) / gecen) * 100) : null;
+      return { baslik: "Haftanın özeti", govde: [`${sureYazi(bu)} çalıştın${fark != null ? ` (geçen haftaya göre ${fark >= 0 ? "+" : ""}%${fark})` : ""}`, enAd ? `En çok: ${enAd}` : null, ileri ? `Önümüzdeki 7 günde ${ileri} sınav ya da teslim` : "Önümüzdeki hafta takvim boş", "Yeni haftanın planını Koç ekranında yaz"].filter(Boolean).join("\n"), etiket: "forma-hafta", hedef: { ib: "koc" } };
+    });
+  }
+
+  /* canlı gösterge: sekme başlığı + Mac menü çubuğu, Dock ilerlemesi, rozet */
+  function canli(A, d, bugun, od, ctx, now) {
+    const as = ctx.as; let metin = null, oran = -1, kisa = "";
+    if (as) {
+      const aktif = y.odakAktifMs(as, now), hedefMs = (Number(as.hedef) || 50) * 60000; const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
+      kisa = (p.kisaAd || p.ad || "Odak").split(" ")[0].slice(0, 8);
+      if (ctx.durakli) { const pb = as.duraklar[as.duraklar.length - 1][0]; metin = `❚❚ ${sayac(now - pb)}`; }
+      else metin = aktif < hedefMs ? sayac(hedefMs - aktif) : `+${sayac(aktif - hedefMs)}`;
+      oran = Math.min(1, aktif / hedefMs);
+    }
+    if (typeof document !== "undefined") {
+      if (eskiBaslik == null) eskiBaslik = document.title;
+      const t = as && A.baslik ? `${ctx.durakli ? "" : "◉ "}${metin} · ${ctx.ders} — FORMA` : eskiBaslik; if (document.title !== t) document.title = t;
+    }
+    const M = mac(); if (!M || !M.durum) return;
+    const B = (od && od.bildirim) || {}; const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0);
+    let sonraki = null; try { const x = takvimHesap(ibAl(d), bugun).acik.find((q) => q.tur !== "diger"); if (x) sonraki = `${x.ad} · ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün"}`; } catch (e) {}
+    const paket = { odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
+      bilgi: [`Bugün ${sureYazi(od ? od.bugunDkTop || od.bugunDk || 0 : 0)}${od && od.seri ? ` · seri ${od.seri} gün` : ""}`, odul ? `${odul} ödül bekliyor` : null, sonraki ? `Sıradaki: ${sonraki}` : null].filter(Boolean) };
+    const j = JSON.stringify(paket); if (j !== sonMac) { sonMac = j; try { M.durum(paket); } catch (e) {} }
+  }
+
+  function tik(tam) {
+    let x; try { x = al(); } catch (e) { return; } if (!x || !x.d) return;
+    const { d, bugun } = x; const A = bildirimAyar(); const now = Date.now(); const t = new Date(now);
+    let r = {}; try { r = y.ritimAl(d); } catch (e) {}
+    const as = d.oyun && d.oyun.aktifSeans; const durakli = as ? y.odakDurakli(as) : false;
+    let uykuda = false; try { uykuda = y.gecSaatMi(t.getHours(), r); } catch (e) {}
+    const p = as ? (d.oyuncular || []).find((q) => q.id === as.pid) : null;
+    const ctx = { as, durakli, uykuda, r, s: t.getHours() * 60 + t.getMinutes(), ders: p ? p.ad : "Odak" };
+    let od = null; if (as || tam || mac()) { try { od = y.oyunDurum(d, bugun); } catch (e) {} }
+    try { odakIzle(A, d, bugun, od, ctx, now); } catch (e) {}
+    if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} }
+    try { canli(A, d, bugun, od, ctx, now); } catch (e) {}
+  }
+  let iv = null, n = 0;
+  return {
+    basla() { if (iv) return; setTimeout(() => { sonTam = Date.now(); tik(true); }, 6000); iv = setInterval(() => { let as = null; try { const x = al(); as = x && x.d && x.d.oyun && x.d.oyun.aktifSeans; } catch (e) {} n++; const tam = Date.now() - sonTam > 30000; if (tam) sonTam = Date.now(); if (as || tam || n % 5 === 0) tik(tam); }, 1000); },
+    dur() { clearInterval(iv); iv = null; },
+    simdi() { sonTam = Date.now(); tik(true); },
+  };
 }
 
-export function BildirimPaneli({ kapat }) {
-  const [A, setA] = useState(bildirimAyar); const [izin, setIzin] = useState(destek() ? Notification.permission : "yok");
-  const u = (p) => { const y = { ...A, ...p }; setA(y); yaz(ANAHTAR, y); };
+export const bildirimDene = () => gonder({ baslik: "Deneme bildirimi", govde: "Bunu görüyorsan her şey çalışıyor.", etiket: "forma-deneme" }, "deneme", bildirimAyar());
+
+/* ── panel ── */
+export function BildirimPaneli({ kapat, git }) {
+  const [A, setA] = useState(bildirimAyar); const [izin, setIzin] = useState(destek() ? Notification.permission : "yok"); const [sek, setSek] = useState("ayar");
+  const [gecmis, setGecmis] = useState(() => oku(GECMIS, []));
+  useEffect(() => { const f = () => setGecmis(oku(GECMIS, [])); window.addEventListener("forma-bildirim-gecmis", f); return () => window.removeEventListener("forma-bildirim-gecmis", f); }, []);
+  const u = (p) => { const y = { ...A, ...p }; setA(y); ayarYaz(y); };
   useEffect(() => { const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [kapat]);
-  const ac = async () => { if (!destek()) return; let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} } setIzin(p); if (p === "granted") { u({ acik: true }); gonder("Bildirimler açık", "FORMA sana buradan haber verecek.", "forma-deneme"); } };
-  const Satir = ({ k, ad, alt, saat }) => <div className="el-satir" style={{ alignItems: "center" }}>
-    <button type="button" className="el-cip" aria-pressed={!!A[k]} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 64 }}>{A[k] ? "Açık" : "Kapalı"}</button>
-    <span><b style={{ fontWeight: 700 }}>{ad}</b><br /><small>{alt}</small></span>
-    {saat && <input type="time" className="el-girdi" style={{ width: 120, minHeight: 38 }} value={A[saat]} aria-label={`${ad} saati`} onChange={(e) => e.target.value && u({ [saat]: e.target.value })} />}</div>;
+  const ac = async () => { if (!destek()) return; let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} } setIzin(p); if (p === "granted") { const y = { ...A, acik: true }; setA(y); ayarYaz(y); gonder({ baslik: "Bildirimler açık", govde: "FORMA sana buradan haber verecek.", etiket: "forma-deneme" }, "deneme", y); } };
+  const aktif = A.acik && izin === "granted"; const M = mac();
+  const Anahtar = ({ k, ad, alt, ek }) => <div className="el-satir" style={{ alignItems: "center", flexWrap: "wrap" }}>
+    <button type="button" className="el-cip" role="switch" aria-checked={!!A[k]} aria-pressed={!!A[k]} aria-label={ad} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 66 }}>{A[k] ? "Açık" : "Kapalı"}</button>
+    <span style={{ flex: "1 1 180px" }}><b style={{ fontWeight: 700 }}>{ad}</b><br /><small>{alt}</small></span>{ek}</div>;
+  const saatGirdi = (k) => <input type="time" className="el-girdi" style={{ width: 124, minHeight: 38 }} value={A[k] || ""} aria-label="Saat" onChange={(e) => u({ [k]: e.target.value })} />;
+  const zaman = (t) => { const x = new Date(t); const bug = new Date(); return (x.toDateString() === bug.toDateString() ? "" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " ") + x.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
-    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b">
-      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>Uygulama açıkken çalışır. Uyku pencerende hiçbir bildirim gelmez.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
-      {izin === "yok" ? <div className="el-not">Bu tarayıcı bildirim desteklemiyor. Mac'te Safari'de Dosya › Dock'a Ekle ile uygulamayı kurup oradan aç.</div>
+    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" style={{ width: "min(680px, 100%)" }}>
+      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
+      {izin === "yok" ? <div className="el-not">Bu tarayıcı bildirim desteklemiyor.</div>
         : izin === "denied" ? <div className="el-not">Bildirim izni kapalı. Sistem Ayarları › Bildirimler'den FORMA'ya (ya da tarayıcına) izin ver, sonra bu pencereyi yeniden aç.</div>
-        : !A.acik || izin !== "granted" ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
-        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">✓ Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={() => gonder("Deneme bildirimi", "Bunu görüyorsan her şey çalışıyor.", "forma-deneme")}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Kapat</button></span></div>}
-      <div className="el-liste" style={{ opacity: A.acik && izin === "granted" ? 1 : 0.5 }}>
-        <Satir k="calisma" ad="Çalışma hatırlatıcısı" alt="Bu saate kadar hiç çalışma girilmediyse" saat="calismaSaat" />
-        <Satir k="tarih" ad="Yaklaşan tarihler" alt="Sınav ve teslimlerden 7, 3, 1 gün önce ve o gün" saat="tarihSaat" />
-        <Satir k="checkin" ad="Günün kaydı" alt="IB Zihin kaydı girilmediyse" saat="checkinSaat" />
-        <Satir k="yatis" ad="Yatış saati" alt="Ritim ayarındaki yatış saatinden 15 dakika önce" />
-      </div>
+        : !aktif ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
+        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">✓ Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
+      <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
+      {sek === "ayar" && <div style={{ display: "grid", gap: 10, opacity: aktif ? 1 : 0.55 }}>
+        {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, color: "#EEF4FF", fontSize: 15 }}>{k.grup}</span><small style={{ color: "#8EA2C8" }}>{k.ac}</small></div>
+          : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 38 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
+        {!A.sabahSaat && <small style={{ color: "#8EA2C8" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
+        <div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Davranış</span></div>
+        <Anahtar k="ses" ad="Ses" alt="Kapalıyken bildirimler sessiz gelir; görsel uyarı hep var" />
+        <Anahtar k="biriktir" ad="Odaktayken biriktir" alt="Seans sürerken ödül ve gün bildirimleri bekler, seans bitince tek özet gelir" />
+        <Anahtar k="onde" ad="Uygulama öndeyken de ödül bildirimi" alt="Kapalıyken yalnız uygulama arka plandayken gelir" />
+        <Anahtar k="baslik" ad="Sekme başlığında canlı sayaç" alt="Odak sırasında kalan süre pencere ya da sekme adında görünür" />
+        {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Mac</span></div>
+          <Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Saatin yanında: MATH 18:42" />
+          <Anahtar k="ilerleme" ad="Dock simgesinde ilerleme çubuğu" alt="Seans hedefe yaklaştıkça dolar" />
+          <Anahtar k="rozet" ad="Dock rozeti" alt="Toplanmayı bekleyen ödül sayısı" /></>}
+      </div>}
+      {sek === "gecmis" && <div className="el-liste">{gecmis.length ? gecmis.map((g) => <button key={g.id} type="button" className="el-satir" style={{ border: "none", textAlign: "left", cursor: g.hedef ? "pointer" : "default", color: "inherit", font: "inherit" }} onClick={() => { if (g.hedef && git) { git(g.hedef); kapat(); } }}>
+          <span><b style={{ fontWeight: 700 }}>{g.baslik}</b><br /><small style={{ whiteSpace: "pre-line" }}>{g.govde}</small></span><small style={{ whiteSpace: "nowrap" }}>{zaman(g.t)}</small></button>)
+        : <div className="el-not" style={{ color: "#8EA2C8" }}>Henüz bildirim gönderilmedi.</div>}
+        {gecmis.length > 0 && <button type="button" className="el-cip" style={{ justifySelf: "start" }} onClick={() => { yaz(GECMIS, []); setGecmis([]); }}>Geçmişi temizle</button>}</div>}
     </div></div>;
 }
