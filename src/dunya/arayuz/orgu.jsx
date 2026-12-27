@@ -2,13 +2,14 @@
 import React, { useEffect, useRef } from "react";
 import { hexRgb } from "./kumas.js";
 import { ilmek, rgbS } from "./ilmekciz.js";
+import { cizimOran, useBuyutme } from "../piksel.js";
 /* ızgaraya yazı: harfin kenarı yumuşatılmaz, her nokta tek renk ilmektir */
 let _y = null;
 export function yaziBas(x, metin, px, cx, cy, renk, { kalin = 900, gen = 100, hiza = "center", en } = {}) { const W = x.canvas.width, H = x.canvas.height; if (!_y) _y = document.createElement("canvas"); _y.width = W; _y.height = H; const y = _y.getContext("2d", { willReadFrequently: true }); y.clearRect(0, 0, W, H); y.fillStyle = "#fff"; y.textAlign = hiza; y.textBaseline = "alphabetic"; y.font = `${kalin} ${px}px "Anybody Variable", "Arial Black", sans-serif`; if ("fontStretch" in y) try { y.fontStretch = gen > 118 ? "extra-expanded" : gen > 106 ? "expanded" : gen < 92 ? "condensed" : "normal"; } catch (e) {} const m = y.measureText(metin); const w = m.width; const k = en && w > en ? en / w : 1; const yk = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; y.save(); y.translate(cx, cy + yk); y.scale(k, 1); y.fillText(metin, 0, 0); y.restore(); const d = y.getImageData(0, 0, W, H).data; x.fillStyle = renk; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (d[(j * W + i) * 4 + 3] > 118) x.fillRect(i, j, 1, 1); return w * k; }
 
 export function Orgu({ w, h, s = 6, ciz, imza, az, ad, sure = 900, gec = 0, style, className, siz, sis = true }) {
-  const ref = useRef(null); const onc = useRef(null);
-  useEffect(() => { const c = ref.current; if (!c) return; let id = 0, yok = false; const dp = Math.min(2, window.devicePixelRatio || 1) * (siz ? 1 : 1); const S = s * dp, SY = S * 0.84; const q = document.createElement("canvas"); q.width = w; q.height = h; const x = q.getContext("2d", { willReadFrequently: true });
+  const ref = useRef(null); const onc = useRef(null); const byt = useBuyutme();
+  useEffect(() => { const c = ref.current; if (!c) return; let id = 0, yok = false; const dp = cizimOran(c, 7) * (siz && c.clientWidth ? c.clientWidth / (w * s) : 1); const S = s * dp, SY = S * 0.84; const q = document.createElement("canvas"); q.width = w; q.height = h; const x = q.getContext("2d", { willReadFrequently: true });
     const boya = () => { x.clearRect(0, 0, w, h); x.imageSmoothingEnabled = false; ciz(x, w, h); return x.getImageData(0, 0, w, h).data; };
     const g = c.getContext("2d"); const pay = Math.ceil(S * 0.5);
     const satir = (d, j, a, b) => { for (let i = a; i < b; i++) { const o = (j * w + i) * 4; if (d[o + 3] < 90) continue; g.drawImage(ilmek(d[o], d[o + 1], d[o + 2], S), i * S, j * SY); } };
@@ -18,7 +19,7 @@ export function Orgu({ w, h, s = 6, ciz, imza, az, ad, sure = 900, gec = 0, styl
       const top = sr.length; const sn = Math.max(260, sure * Math.min(1, 0.35 + top / h)); let t0 = 0; const kare = (t) => { if (yok) return; if (!t0) t0 = t + gec; const k = Math.max(0, Math.min(1, (t - t0) / sn)); const ek = k < 1 ? 1 - Math.pow(1 - k, 1.7) : 1; const n = ek * top; const tam = Math.floor(n); g.clearRect(0, 0, c.width, c.height); const yeni = new Set(sr.slice(0, tam)); const yari = sr[tam]; const ucu = Math.floor((n - tam) * w); for (let j = 0; j < h; j++) { if (yeni.has(j) || (!ilk && !sr.includes(j))) satir(d, j, 0, w); else if (!ilk) { const Y = j * SY; g.drawImage(taban, 0, Y, c.width, SY + S * 0.6, 0, Y, c.width, SY + S * 0.6); if (j === yari) satir(d, j, 0, ucu); } else if (j === yari) satir(d, j, tam % 2 ? w - ucu : 0, tam % 2 ? w : ucu); }
         if (sis && k > 0 && k < 1 && yari != null) { const Y = (yari + 0.35) * SY; g.lineCap = "round"; g.strokeStyle = "rgba(20,10,0,.35)"; g.lineWidth = S * 0.46; g.beginPath(); g.moveTo(S * 0.4, Y + S * 0.22); g.lineTo(c.width - S * 0.4, Y + S * 0.12); g.stroke(); g.strokeStyle = "#d6dcea"; g.lineWidth = S * 0.34; g.beginPath(); g.moveTo(S * 0.4, Y); g.lineTo(c.width - S * 0.4, Y - S * 0.1); g.stroke(); g.strokeStyle = "#ffffff"; g.lineWidth = S * 0.1; g.beginPath(); g.moveTo(S * 0.4, Y - S * 0.08); g.lineTo(c.width - S * 0.4, Y - S * 0.18); g.stroke(); g.fillStyle = "#d7263d"; g.beginPath(); g.arc(c.width - S * 0.6, Y - S * 0.1, S * 0.52, 0, 7); g.fill(); }
         if (k < 1) id = requestAnimationFrame(kare); }; id = requestAnimationFrame(kare); };
-    if (document.fonts && document.fonts.load) document.fonts.load('900 20px "Anybody Variable"', "0").then(bas, bas); else bas(); return () => { yok = true; cancelAnimationFrame(id); }; }, [imza, w, h, s, az]);
+    if (document.fonts && document.fonts.load) document.fonts.load('900 20px "Anybody Variable"', "0").then(bas, bas); else bas(); return () => { yok = true; cancelAnimationFrame(id); }; }, [imza, w, h, s, az, byt]);
   return <canvas ref={ref} className={className} role={ad ? "img" : undefined} aria-label={ad} aria-hidden={ad ? undefined : true} style={{ display: "block", width: siz ? "100%" : w * s, height: siz ? "auto" : undefined, aspectRatio: `${w * s} / ${h * s * 0.84 + s * 0.6}`, maxWidth: "100%", ...style }} />;
 }
 

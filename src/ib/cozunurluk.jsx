@@ -3,7 +3,8 @@
    Oyunlardaki gibi: büyük bir değişiklikten sonra 12 saniye içinde onaylanmazsa eski ayara dönülür. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const OK = "forma:olcek", KK = "forma:keskinlik", OLAY = "forma-olcek";
+import { COZLER, EKRAN, cozAl, cozYaz, oran } from "../dunya/piksel.js";
+const OK = "forma:olcek", OLAY = "forma-olcek";
 const sayi = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v));
 export const OLCEK_MIN = 0.5, OLCEK_MAX = 3;
 const sinirla = (v) => Math.round(Math.min(OLCEK_MAX, Math.max(OLCEK_MIN, v)) * 100) / 100;
@@ -14,19 +15,19 @@ export function useOlcek(d) {
   useEffect(() => { const f = () => setV(olcekAl(d)); window.addEventListener(OLAY, f); window.addEventListener("storage", f); return () => { window.removeEventListener(OLAY, f); window.removeEventListener("storage", f); }; }, [d && d.ayarlar && d.ayarlar.olcek]);
   return v;
 }
-export const keskinlikAl = () => { try { return sayi(window.localStorage.getItem(KK)) || 0; } catch (e) { return 0; } };
-/* FX tuvali bunu okur: 0 = otomatik */
-if (typeof window !== "undefined") window.__formaKeskinlik = keskinlikAl;
+/* büyük değişiklik onay ister: 12 saniyede "Kalsın" denmezse eski görünüme dönülür. Ayar ekranlarının hepsi bu kapıdan geçer. */
+export function olcekSec(v, d) { const eski = olcekAl(d), y = olcekYaz(v); if (Math.abs(y - eski) >= 0.24 || y >= 2 || y <= 0.6) { try { window.dispatchEvent(new CustomEvent("forma-olcek-onay", { detail: { eski, yeni: y, id: Date.now() } })); } catch (e) {} } return y; }
+/* ayar penceresi ve onay şeridi her büyütmede ekrana sığar: hep geri dönülebilsin */
+const sigdir = (olcek, enW, enH) => { const W = window.innerWidth, H = window.innerHeight; return Math.max(0.8, Math.min(olcek, Math.max(1, Math.min(W / enW, H / enH)))) / (olcek || 1); };
 
 const ADIMLAR = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3];
-const KESKIN = [[0, "Otomatik", "Ekranına göre"], [2, "Retina", "En keskin, en çok güç"], [1.5, "Yüksek", ""], [1, "Dengeli", "Pil dostu"], [0.75, "Düşük", "En hafif"]];
 const GRAFIK = [["ultra", "Ultra"], ["yuksek", "Yüksek"], ["dengeli", "Dengeli"], ["pil", "Pil tasarrufu"]];
 const yuzde = (v) => `%${Math.round(v * 100)}`;
 
 export const COZ_CSS = `
 .cz-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; max-height: 236px; overflow: auto; padding: 2px; }
 .cz-oge { border: none; cursor: pointer; text-align: left; padding: 9px 11px; border-radius: 10px; background: rgba(150,190,255,.07); color: #DCE6FA; font: inherit; box-shadow: inset 0 0 0 1px rgba(150,190,255,.16); transition: background .15s, transform .12s, box-shadow .15s; }
-.cz-oge b { display: block; font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .cz-oge small { color: #8EA2C8; font-size: 12px; }
+.cz-oge b { display: block; font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .cz-oge small { color: #A9BADB; font-size: 13px; } .cz-not { margin: 9px 0 0; font-size: 14px; line-height: 1.5; color: #A9BADB; } .cz-not b { color: #DCE6FA; }
 .cz-oge:hover { background: rgba(150,190,255,.13); } .cz-oge:active { transform: scale(.97); }
 .cz-oge[aria-pressed="true"] { background: #6FB1FF; color: #04122B; box-shadow: none; } .cz-oge[aria-pressed="true"] small { color: #10325F; }
 .cz-onizleme { position: relative; height: 132px; justify-items: start; padding-left: 22px; border-radius: 12px; background: #050B18; box-shadow: inset 0 0 0 1px rgba(150,190,255,.2); overflow: hidden; display: grid; place-items: center; }
@@ -48,14 +49,14 @@ export function OlcekOnay({ onay, kapat, olcek = 1 }) {
   useEffect(() => { const t = setInterval(() => setK((x) => x - 1), 1000); return () => clearInterval(t); }, [onay.id]);
   useEffect(() => { if (k <= 0) { olcekYaz(onay.eski); kapat(); } }, [k]);
   useEffect(() => { const f = (e) => { if (e.key === "Enter") { e.preventDefault(); kapat(); } else if (e.key === "Escape") { olcekYaz(onay.eski); kapat(); } }; window.addEventListener("keydown", f, true); return () => window.removeEventListener("keydown", f, true); }, [onay.id]);
-  return <div className="cz-onay" role="alertdialog" aria-live="assertive" key={onay.id} style={{ zoom: 1 / (olcek || 1) }}>
+  return <div className="cz-onay" role="alertdialog" aria-live="assertive" key={onay.id} style={{ zoom: sigdir(olcek, 620, 300) }}>
     <span>{yuzde(onay.yeni)} görünüm kalsın mı? {k} sn sonra eski görünüme ({yuzde(onay.eski)}) dönülecek.</span>
     <button type="button" className="cz-tut" onClick={kapat} autoFocus>Kalsın</button><button type="button" className="cz-don" onClick={() => { olcekYaz(onay.eski); kapat(); }}>Geri dön</button>
     <span className="cz-onay-cubuk"><i /></span></div>;
 }
 
-export function Cozunurluk({ d, kaydet, kapat, onayIste, mac }) {
-  const simdi = useOlcek(d); const [taslak, setTaslak] = useState(simdi); const [keskin, setKeskin] = useState(keskinlikAl);
+export function Cozunurluk({ d, kaydet, kapat, mac }) {
+  const simdi = useOlcek(d); const [taslak, setTaslak] = useState(simdi); const [coz3, setCoz3] = useState(cozAl); const [, tazele] = useState(0);
   const ilk = useRef(simdi);
   useEffect(() => { setTaslak(simdi); }, [simdi]);
   useEffect(() => { const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [kapat]);
@@ -64,14 +65,17 @@ export function Cozunurluk({ d, kaydet, kapat, onayIste, mac }) {
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const ekranW = typeof screen !== "undefined" ? screen.width : W, ekranH = typeof screen !== "undefined" ? screen.height : H;
   const coz = (v) => `${Math.round(W / v)} × ${Math.round(H / v)}`;
-  const uygula = (v) => { const eski = olcekAl(d); const y = olcekYaz(v); if (Math.abs(y - eski) >= 0.24 || y >= 2 || y <= 0.6) onayIste({ eski, yeni: y, id: Date.now() }); };
+  const uygula = (v) => olcekSec(v, d);
+  useEffect(() => { const f = () => tazele((x) => x + 1); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const oneri = useMemo(() => { const w = W; return w >= 1700 ? 1 : w >= 1300 ? 0.9 : w >= 900 ? 0.85 : 0.8; }, [W]);
   const grafik = (d && d.ayarlar && d.ayarlar.grafik) || "yuksek";
-  const keskinYaz = (v) => { setKeskin(v); try { window.localStorage.setItem(KK, String(v)); } catch (e) {} try { window.dispatchEvent(new Event("resize")); } catch (e) {} };
+  const cozSec = (v) => { setCoz3(v); cozYaz(v); };
+  const kl = grafik === "pil" ? [1.1, 2.2] : grafik === "yuksek" || grafik === "ultra" ? [2, 6.2] : [1.5, 4];
+  const o3 = oran(kl[0], { mp: kl[1], w: W, h: H }), p3 = [Math.round(W * o3), Math.round(H * o3)], agir = p3[0] * p3[1] > 7e6;
   /* önizleme: ekran kutusu sabit; içindeki çubuklar ölçekle büyür */
   const pv = Math.min(1, 1 / taslak);
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
-    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="cz-b" style={{ width: "min(720px, 100%)" }}>
+    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="cz-b" style={{ width: "min(720px, 100%)", zoom: sigdir(simdi, 560, 470) }}>
       <div className="el-bas"><div><h2 id="cz-b">Görüntü</h2><p>Bu cihaz için. Öbür cihazların kendi ayarı kalır.{mac ? " Kısayol: Cmd + / Cmd − / Cmd 0" : ""}</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
 
       <div className="cz-onizleme" aria-hidden="true">
@@ -81,10 +85,10 @@ export function Cozunurluk({ d, kaydet, kapat, onayIste, mac }) {
         <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", maxWidth: "calc(100% - 270px)", textAlign: "right", fontSize: 13, lineHeight: 1.5, color: "#8EA2C8" }}>Pencere {W} × {H}<br />Ekran {ekranW} × {ekranH}{dpr > 1 ? <><br />{dpr}x Retina</> : null}</span>
       </div>
 
-      <div><span className="el-etk">Çözünürlük (uygulamanın içerik alanı)</span>
-        <div className="cz-liste" role="radiogroup" aria-label="Çözünürlük">{[...ADIMLAR].reverse().map((v) => <button key={v} type="button" role="radio" className="cz-oge" aria-checked={Math.abs(simdi - v) < 0.005} aria-pressed={Math.abs(simdi - v) < 0.005} onClick={() => uygula(v)}>
-          <b>{coz(v)}</b><small>{yuzde(v)}{v === 1 ? " · doğal" : ""}{Math.abs(v - oneri) < 0.001 ? " · önerilen" : ""}{v >= 2 ? " · çok büyük" : ""}</small></button>)}</div>
-        <p style={{ margin: "8px 0 0", fontSize: 13, color: "#8EA2C8" }}>Küçük çözünürlük her şeyi büyütür; büyük çözünürlük ekrana daha çok şey sığdırır. %150 ve üstünde uygulama tablet düzenine geçer.</p></div>
+      <div><span className="el-etk">Büyütme: yazılar, düğmeler, bütün ekranlar</span>
+        <div className="cz-liste" role="radiogroup" aria-label="Büyütme">{ADIMLAR.map((v) => <button key={v} type="button" role="radio" className="cz-oge" aria-checked={Math.abs(simdi - v) < 0.005} aria-pressed={Math.abs(simdi - v) < 0.005} onClick={() => uygula(v)}>
+          <b>{yuzde(v)}</b><small>{coz(v)}{v === 1 ? " · doğal" : ""}{Math.abs(v - oneri) < 0.001 ? " · önerilen" : ""}</small></button>)}</div>
+        <p className="cz-not">Büyük değişiklikten sonra 12 saniye içinde Kalsın demezsen eski görünüme döner. Bu pencere her büyütmede ekrana sığar.</p></div>
 
       <div><span className="el-etk">İnce ayar</span>
         <div className="cz-kaydir"><button type="button" className="el-adim" aria-label="Küçült" onClick={() => uygula(taslak - 0.05)}>−</button>
@@ -94,8 +98,9 @@ export function Cozunurluk({ d, kaydet, kapat, onayIste, mac }) {
           <b style={{ fontSize: 28, fontVariantNumeric: "tabular-nums" }}>{yuzde(taslak)} <span style={{ fontSize: 15, color: "#8EA2C8", fontWeight: 600 }}>{coz(taslak)}</span></b>
           <span style={{ display: "flex", gap: 6 }}>{Math.abs(ilk.current - simdi) > 0.001 && <button type="button" className="el-cip" onClick={() => uygula(ilk.current)}>Açılıştaki ayar ({yuzde(ilk.current)})</button>}<button type="button" className="el-cip" onClick={() => uygula(oneri)}>Önerilen ({yuzde(oneri)})</button></span></div></div>
 
-      <div><span className="el-etk">Efekt keskinliği (stadyum, parçacıklar, kutlamalar)</span>
-        <div className="el-cipler">{KESKIN.map(([v, ad, alt]) => <button key={v} type="button" className="el-cip" aria-pressed={keskin === v} title={alt} onClick={() => keskinYaz(v)}>{ad}</button>)}</div></div>
+      <div><span className="el-etk">Çözünürlük: 3D dünya, stadyum ve efektler</span>
+        <div className="cz-liste" role="radiogroup" aria-label="Çözünürlük">{COZLER.map(([v, ad, alt]) => <button key={v} type="button" role="radio" className="cz-oge" aria-checked={coz3 === v} aria-pressed={coz3 === v} onClick={() => cozSec(v)}><b>{ad}</b><small>{v === EKRAN ? `${Math.round(W * dpr)} × ${Math.round(H * dpr)}` : alt}{v === 0 ? " · önerilen" : ""}</small></button>)}</div>
+        <p className="cz-not"><b>Şu an {p3[0]} × {p3[1]} piksel çiziliyor.</b> {coz3 === 0 ? "Otomatik, takılma olursa çözünürlüğü kendiliğinden indirir." : agir ? "Bu, en keskin ve en ağır ayar: MacBook Air ısınıp yavaşlayabilir. Takılırsa Otomatik'e dön." : "Seçtiğin çözünürlük sabit kalır."} Yazılar her ayarda ekranın kendi keskinliğindedir.</p></div>
 
       {kaydet && <div><span className="el-etk">Grafik kalitesi (bütün cihazlarda ortak)</span>
         <div className="el-cipler">{GRAFIK.map(([v, ad]) => <button key={v} type="button" className="el-cip" aria-pressed={grafik === v} onClick={() => kaydet({ ...d, ayarlar: { ...d.ayarlar, grafik: v } })}>{ad}</button>)}</div></div>}

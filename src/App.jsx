@@ -12,7 +12,8 @@ import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
 import { azMi } from "./ib/hareket.js";
 import { calEski, ayarla as dunyaSesAyar, uyandir as sesUyandir, muzikVar } from "./dunya/ses.js";
-import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./ib/cozunurluk.jsx";
+import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl, olcekSec } from "./ib/cozunurluk.jsx";
+import { oran as cizimPiksel } from "./dunya/piksel.js";
 
 /* ══════════════════════════════════════════════════════════════
    FORMA — TEKNİK DİREKTÖR EDİSYONU · v7 "Kulüp"
@@ -5914,7 +5915,7 @@ function sahaYerlesim(oyuncular) {
   return out;
 }
 const T = {
-  kok: { position: "relative", minHeight: "100vh", width: "100%", overflowX: "clip", color: P.hi, ...TIP.govde(14),
+  kok: { position: "relative", minHeight: "calc(100vh / var(--olcek, 1))", width: "100%", overflowX: "clip", color: P.hi, ...TIP.govde(14),
     background: "#0F1B31" },
   serit: { position: "absolute", inset: 0, zIndex: 1, overflow: "hidden", pointerEvents: "none" },
   logo: { fontFamily: FD, fontWeight: 700, fontStyle: "italic", fontSize: 22, color: "#EFECF4", letterSpacing: "0.01em" },
@@ -10470,7 +10471,7 @@ const FX = (() => {
     } catch (e) { tuval = null; }
     return !!tuval;
   };
-  function boyut() { if (!tuval) return; dpr = Math.min(window.devicePixelRatio || 1, (window.__formaKeskinlik && window.__formaKeskinlik()) || (api.kalite === "ultra" ? 2 : 1.5)); W = window.innerWidth; H = window.innerHeight;
+  function boyut() { if (!tuval) return; dpr = cizimPiksel(api.kalite === "ultra" ? 2 : 1.5, { mp: 6 }); W = window.innerWidth; H = window.innerHeight;
     tuval.width = Math.round(W * dpr); tuval.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const sprite = (renk, r) => {
     const k = renk + "|" + r; if (SPR.has(k)) return SPR.get(k);
@@ -12376,7 +12377,7 @@ function OdakKurulum({ d, bugun, ayar, kapat, basla, genis }) {
       boxShadow: a ? `inset 0 0 0 2px ${renk || "var(--vurgu)"}` : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>{children}</button>;
   return <div role="dialog" aria-modal="true" aria-label="Odak seansı kur" onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 236, background: "rgba(4,7,13,0.88)",
     display: "flex", alignItems: "center", justifyContent: "center", padding: genis ? 24 : 10, animation: "arSol .2s both" }}>
-    <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ width: "100%", maxWidth: 760, maxHeight: "94vh", overflowY: "auto", borderRadius: 24, padding: genis ? "22px 24px" : 16,
+    <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ width: "100%", maxWidth: 760, maxHeight: "calc(94vh / var(--olcek, 1))", overflowY: "auto", borderRadius: 24, padding: genis ? "22px 24px" : 16,
       background: "radial-gradient(80% 60% at 100% 0%, rgba(200,255,61,0.12), transparent 60%), linear-gradient(180deg, rgba(23,31,47,0.97), rgba(11,15,24,0.98))", animation: "arGir .35s both" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span style={{ width: 46, height: 46, borderRadius: 14, background: "var(--vurgu)", color: "var(--vurgu-yazi)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ikon ad="oyna" boy={24} /></span>
@@ -15802,11 +15803,11 @@ function PsStil() {
     .ps-yur-ic { position: relative; text-align: center; display: grid; gap: 14px; justify-items: center; padding: 0 20px; }
     .ps-yur-satir { font-family: ${FN}; font-weight: 800; letter-spacing: 0.05em; color: #FFE7A8; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; animation: psHarf .7s cubic-bezier(.2,.8,.2,1) both; }
     .ps-yur-2 { font-family: ${FS}; letter-spacing: 0.05em; font-size: 22px; color: #fff; } .ps-yur-3 { letter-spacing: .06em; font-size: 16px; color: ${AR.hi}; text-transform: none; }
-    .ps-yur-ad { font-family: ${FA}; font-weight: 900; font-size: clamp(40px, 8vw, 92px); line-height: .95; color: #FFD36B; text-transform: uppercase; text-shadow: 0 0 40px rgba(255,196,61,.8), 0 6px 0 rgba(0,0,0,.4); animation: psAd .8s cubic-bezier(.2,1.3,.3,1) both; }
+    .ps-yur-ad { font-family: ${FA}; font-weight: 900; font-size: clamp(34px, calc(var(--vw, 1vw) * 8), 92px); line-height: .95; color: #FFD36B; text-transform: uppercase; text-shadow: 0 0 40px rgba(255,196,61,.8), 0 6px 0 rgba(0,0,0,.4); animation: psAd .8s cubic-bezier(.2,1.3,.3,1) both; }
     @keyframes psHarf { from { opacity: 0; letter-spacing: .8em; filter: blur(8px); } to { opacity: 1; filter: none; } }
     @keyframes psAd { 0% { opacity: 0; transform: scale(2.2); filter: blur(14px); } 100% { opacity: 1; transform: none; filter: none; } }
     .ps-yur-ipucu { position: absolute; bottom: 24px; font-size: 13px; letter-spacing: 0.05em; color: rgba(255,255,255,0.4); text-transform: uppercase; }
-    .ps-damga { position: absolute; top: 8%; left: 0; right: 0; text-align: center; z-index: 4; pointer-events: none; font-family: ${FA}; font-weight: 900; font-size: clamp(48px, 7vw, 80px); letter-spacing: 0.05em; animation: arDamga .5s cubic-bezier(.2,.8,.2,1) both; }
+    .ps-damga { position: absolute; top: 8%; left: 0; right: 0; text-align: center; z-index: 4; pointer-events: none; font-family: ${FA}; font-weight: 900; font-size: clamp(36px, calc(var(--vw, 1vw) * 7), 80px); letter-spacing: 0.05em; animation: arDamga .5s cubic-bezier(.2,.8,.2,1) both; }
     .ps-ozet { position: relative; margin-top: 22px; display: grid; gap: 14px; justify-items: center; z-index: 5; animation: arGir .45s cubic-bezier(.16,1,.3,1) both; }
     .ps-ozet-satir { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; font-family: ${FN}; font-size: 14px; color: ${AR.hi}; }
     .ps-ozet-satir b { font-family: ${FA}; font-size: 22px; font-weight: 900; }
@@ -15953,7 +15954,7 @@ function OdulKatmani({ d, od, git }) {
   return <>
     <div aria-live="polite" style={{ position: "fixed", left: 0, right: 0, top: 70, zIndex: 241, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, pointerEvents: "none" }}>
       {tost.map((x) => <button key={x.id} type="button" onClick={x.git ? () => git(x.git, x.a) : undefined} className="ar-cam-hud"
-        style={{ position: "relative", pointerEvents: x.git ? "auto" : "none", cursor: x.git ? "pointer" : "default", maxWidth: "calc(100vw - 24px)",
+        style={{ position: "relative", pointerEvents: x.git ? "auto" : "none", cursor: x.git ? "pointer" : "default", maxWidth: "calc(100vw / var(--olcek, 1) - 24px)",
           display: "inline-flex", alignItems: "center", gap: 10, padding: "10px 16px 10px 12px", borderRadius: 999, border: "none",
           boxShadow: `inset 0 0 0 1px ${x.renk}66, 0 14px 34px rgba(0,0,0,0.5), 0 0 24px ${x.renk}33`, animation: "arTost 3.4s cubic-bezier(.16,1,.3,1) both" }}>
         <span style={{ width: 30, height: 30, flex: "0 0 30px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: x.renk + "22", color: x.renk }}><Ikon ad={x.ik} boy={17} /></span>
@@ -15964,7 +15965,7 @@ function OdulKatmani({ d, od, git }) {
     {/* kupa bildirimi · sağ üstten kayar, tek tek */}
     {kt && <button key={kt.id} type="button" onClick={() => { setKupaTost([]); git("kupalar"); }} aria-live="polite" className="ar-cam-hud"
       style={{ position: "fixed", right: 14, top: 124, zIndex: 240, display: "flex", alignItems: "center", gap: 12, padding: "10px 16px 10px 10px", borderRadius: 16, border: "none",
-        maxWidth: "min(380px, calc(100vw - 28px))", textAlign: "left", cursor: "pointer",
+        maxWidth: "min(380px, calc(100vw / var(--olcek, 1) - 28px))", textAlign: "left", cursor: "pointer",
         boxShadow: `inset 0 0 0 1px ${KUPA_TIER[kt.k.tier].renk}66, 0 18px 40px rgba(0,0,0,0.55), 0 0 30px ${KUPA_TIER[kt.k.tier].renk}33`, animation: "arKupaGir 4.3s cubic-bezier(.16,1,.3,1) both" }}>
       <span style={{ width: 52, height: 52, flex: "0 0 52px", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
         background: `radial-gradient(circle at 50% 35%, ${KUPA_TIER[kt.k.tier].renk}40, ${KUPA_TIER[kt.k.tier].koyu})` }}>
@@ -16105,10 +16106,10 @@ export default function App() {
   useEffect(() => {
     const f = (h) => { try { eylemRef.current && eylemRef.current(h); } catch (e) {} };
     const a = (e) => f(e.detail); const b = (e) => { if (e.data && e.data.tip === "forma-bildirim") f(e.data.hedef); }; const c = () => f({ coz: 1 });
-    window.addEventListener("forma-bildirim-git", a); window.addEventListener("forma-coz-ac", c);
+    window.addEventListener("forma-bildirim-git", a); window.addEventListener("forma-coz-ac", c); const o = (e) => setOlcekOnay(e.detail); window.addEventListener("forma-olcek-onay", o);
     try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", b); } catch (e) {}
     let kop = null; try { if (window.formaMac && window.formaMac.on) kop = window.formaMac.on(f); } catch (e) {}
-    return () => { window.removeEventListener("forma-bildirim-git", a); window.removeEventListener("forma-coz-ac", c); try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener("message", b); } catch (e) {} try { kop && kop(); } catch (e) {} };
+    return () => { window.removeEventListener("forma-bildirim-git", a); window.removeEventListener("forma-coz-ac", c); window.removeEventListener("forma-olcek-onay", o); try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener("message", b); } catch (e) {} try { kop && kop(); } catch (e) {} };
   }, []);
   useEffect(() => { ibYaziYukle(); }, []);
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || (e.target && e.target.isContentEditable)) return;
@@ -16239,7 +16240,7 @@ export default function App() {
     if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
   };
   bildirimD.current = { d, bugun };
-  ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekYaz(v); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekSec(v, d); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   /* v81 · terzihanenin eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Nate */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
   ibApi.nateSor = async (gecmis, soru) => { try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
@@ -16302,7 +16303,7 @@ export default function App() {
     <div style={{ ...T.kok, zoom: olcekE, "--olcek": olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
       <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS + COZ_CSS}</style>
       {zil && <BildirimPaneli kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
-      {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} onayIste={setOlcekOnay} mac={typeof window !== "undefined" && !!window.formaMac} />}
+      {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} mac={typeof window !== "undefined" && !!window.formaMac} />}
       {olcekOnay && <OlcekOnay onay={olcekOnay} olcek={olcekE} kapat={() => setOlcekOnay(null)} />}
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />
       {gecis && <ModGecis key={gecis.k} hedef={gecis.hedef} kaynak={gecis.kaynak} altYazi={gecisAlt} ortada={() => modYaz(gecis.hedef)} bitti={() => setGecis(null)} />}
@@ -16312,7 +16313,7 @@ export default function App() {
       <div ref={kokRef} style={{ position: "relative", zIndex: 3, flex: "1 1 100%", width: "100%", minWidth: 0, display: mod === "ib" ? "none" : undefined }}>
         {mod !== "ib" && <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme, altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={FM_NAV} navGrup={navGrupBul} grupBildirim={grupBildirim}
           kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || gecis || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
-        <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
+        <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh / var(--olcek, 1) - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           <main id="icerik" style={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "hidden",
             padding: genisXL ? "16px 18px 24px" : genis ? "13px 14px 20px" : "11px 11px 92px" }}>
             <SurumSeridi temizlik={temizlik} yapim={yapim} />
@@ -22643,7 +22644,7 @@ function KomutPaleti({ d, bugun, git, kaydet, acik, kapat, ek }) {
   };
   const TR = { ekran: P.morAcik, ders: P.teal, bakim: P.altin, eylem: P.mavi };
   return <div onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(8,14,25,0.66)",
-    backdropFilter: "blur(6px)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "10vh 14px 14px" }}>
+    backdropFilter: "blur(6px)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "calc(10vh / var(--olcek, 1) / var(--olcek, 1)) 14px 14px" }}>
     <div onClick={(e) => e.stopPropagation()} style={{ width: "min(560px, 100%)", borderRadius: R.l, overflow: "hidden", ...CAM(),
       boxShadow: `inset 0 0 0 1px ${P.cizgiSert}, ${GOLGE.d3}` }}>
       <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "13px 15px", borderBottom: `1px solid ${P.cizgi}` }}>
@@ -22654,7 +22655,7 @@ function KomutPaleti({ d, bugun, git, kaydet, acik, kapat, ek }) {
             fontFamily: FT, fontSize: 16 }} />
         <span style={{ ...T.etiket, fontSize: 12 }}>ESC</span>
       </div>
-      <div style={{ maxHeight: "52vh", overflowY: "auto" }}>
+      <div style={{ maxHeight: "calc((86vh - 60px) / var(--olcek, 1) - 96px)", overflowY: "auto" }}>
         {sonuc.length === 0 && <div style={{ padding: "22px 16px", textAlign: "center", color: P.lo, fontSize: 14 }}>
           Sonuç yok. Ders adı, ekran adı ya da işlem yaz.</div>}
         {sonuc.map((k, i) => <button key={k.tip + k.ad} className="pes-ray" onClick={() => sec(k)} onMouseEnter={() => setIx(i)}
@@ -23643,14 +23644,14 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
       </div>
       <div style={{ ...T.etiket, fontSize: 12.25, margin: "13px 0 6px", color: P.altin }}>ARAYÜZ ÖLÇEĞİ</div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-        {[["Çok küçük", 0.7], ["Küçük", 0.8], ["Orta", 0.85], ["Normal", 1], ["Büyük", 1.15], ["%150", 1.5], ["%200", 2], ["%250", 2.5]].map(([ad, v]) =>
+        {[["Çok küçük", 0.7], ["Küçük", 0.8], ["Orta", 0.85], ["Normal", 1], ["Büyük", 1.15], ["%150", 1.5], ["%200", 2], ["%250", 2.5], ["%300", 3]].map(([ad, v]) =>
           <Hap key={ad} dolu={Math.abs(olcekAl(d) - v) < 0.02}
-            onClick={() => { olcekYaz(v); }}>{ad}</Hap>)}
+            onClick={() => { olcekSec(v, d); }}>{ad}</Hap>)}
         <Hap dolu={false} onClick={() => window.dispatchEvent(new Event("forma-coz-ac"))}>Çözünürlük ve görüntü…</Hap>
       </div>
       <div style={{ ...T.etiket, fontSize: 12.25, marginTop: 6, textTransform: "none", letterSpacing: 0.3, lineHeight: 1.6 }}>
-        Artifact penceresi dar olduğunda arayüz büyük görünebilir. Ölçeği küçülterek daha fazla içerik sığdırabilirsin —
-        düzen otomatik olarak sütun sayısını da artırır.
+        Yalnız bu cihaz için geçerli. Küçültünce ekrana daha çok şey sığar, büyütünce yazı ve düğmeler büyür; düzen kendiliğinden uyar.
+        4K çözünürlük ve ince ayar “Çözünürlük ve görüntü” penceresinde.
       </div>
       <GrafikAyar d={d} kaydet={kaydet} />
       <div style={{ ...T.etiket, fontSize: 12.25, marginTop: 6, textTransform: "none", letterSpacing: 0.3, lineHeight: 1.6 }}>

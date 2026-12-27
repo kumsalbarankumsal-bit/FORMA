@@ -2,6 +2,7 @@
    Renkler CSS değişkeninden okunur: FORMA'da çim ve tebeşir, IB'de mavi kopya. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DR, HIZ, simule, simGirdi, enDegerli, varsSaat, yAl, yYaz, kis } from "./beyin.js";
+import { cizimOran } from "./piksel.js";
 const BAS = 18, SON = 45, NB = SON - BAS + 1;
 
 function Tahta({ R, hedef, az, dar, tur }) {
@@ -11,7 +12,7 @@ function Tahta({ R, hedef, az, dar, tur }) {
   useEffect(() => { S.current.bek = Math.max(S.current.bek, az ? 0 : 46); S.current.uyan && S.current.uyan(); }, [R]);
   useEffect(() => { const c = ref.current; const g = c.getContext("2d"); const s = S.current; let id = 0, onc = 0, gor = true; const cs = getComputedStyle(c.closest(".sm")); const V = (k) => cs.getPropertyValue(k).trim(); let renk = {};
     const renkAl = () => { renk = { yazi: V("--s-yazi"), iki: V("--s-iki"), ciz: V("--s-ciz"), vur: V("--s-vur"), top: V("--s-top") || V("--s-yazi") }; }; renkAl(); let k = 0;
-    const kare = (t) => { id = 0; const dt = Math.min(0.04, onc ? (t - onc) / 1000 : 0.016); onc = t; if (k++ % 60 === 0) renkAl(); const { R, hedef } = son.current; const W = c.clientWidth, H = c.clientHeight, z = Math.min(2.5, (window.devicePixelRatio || 1) * (c.getBoundingClientRect().width / (c.offsetWidth || 1))); if (!W) return; if (c.width !== Math.round(W * z)) { c.width = Math.round(W * z); c.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, H);
+    const kare = (t) => { id = 0; const dt = Math.min(0.04, onc ? (t - onc) / 1000 : 0.016); onc = t; if (k++ % 60 === 0) renkAl(); const { R, hedef } = son.current; const W = c.clientWidth, H = c.clientHeight, z = cizimOran(c, 4); if (!W) return; if (c.width !== Math.round(W * z)) { c.width = Math.round(W * z); c.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, H);
       const alt = H - 44, ust = 62, bw = W / NB, enc = Math.max(...R.hist, 1); const boy = (alt - ust) * 0.86; let hareket = false;
       s.dolu = Math.min(1, s.dolu + dt / 1.5); if (s.dolu < 1) hareket = true; const e = 1 - Math.pow(1 - s.dolu, 3);
       /* çiviler */

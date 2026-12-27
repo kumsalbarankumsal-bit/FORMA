@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import gsap from "gsap";
 import { ORTAK } from "./ilmek.js";
+import { oran, cozAl } from "./piksel.js";
 const TAM_V = `out vec2 u; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); u = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const GLF = (g) => `precision highp float; in vec2 u; out vec4 c;\n${g}`;
 const INDIR = GLF(`uniform sampler2D t; uniform vec2 px; uniform float esik; uniform float ilk;
@@ -44,7 +45,7 @@ export class Motor {
     this.boy(); this._r = () => this.boy(); window.addEventListener("resize", this._r); this.fare = { x: 0, y: 0, px: 0, py: 0 }; this._f = (e) => { this.fare.px = e.clientX; this.fare.py = e.clientY; this.fare.x = (e.clientX / innerWidth) * 2 - 1; this.fare.y = (e.clientY / innerHeight) * 2 - 1; this.uyan(); }; window.addEventListener("pointermove", this._f, { passive: true }); this.iz = new THREE.Raycaster(); this.kare = this.kare.bind(this); this.son = 0; this.ort = 16; this.uy = 0; this.kayip = false; tuval.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.kayip = true; }); tuval.addEventListener("webglcontextrestored", () => { this.kayip = false; this.boy(); });
   }
   boy(zw, zh) { /* zw, zh: tek kare için sabit ölçü (kartpostal); verilmezse ekran */
-    const sbt = typeof zw === "number"; const w = sbt ? zw : Math.max(2, this.tuval.clientWidth || innerWidth), h = sbt ? zh : Math.max(2, this.tuval.clientHeight || innerHeight), d = sbt ? 1 : Math.min(window.devicePixelRatio || 1, this.kalite > 1 ? 2 : this.kalite > 0 ? 1.5 : 1.1) * this.olcek; this.w = w; this.h = h; const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); if (W === this.W && H === this.H) return; this.W = W; this.H = H; this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.tuval.style.width = ""; this.tuval.style.height = ""; this.kamera.aspect = w / h; this.kamera.updateProjectionMatrix();
+    const sbt = typeof zw === "number"; const w = sbt ? zw : Math.max(2, this.tuval.clientWidth || innerWidth), h = sbt ? zh : Math.max(2, this.tuval.clientHeight || innerHeight), d = sbt ? 1 : oran(this.kalite > 1 ? 2 : this.kalite > 0 ? 1.5 : 1.1, { mp: this.kalite > 1 ? 6.2 : this.kalite > 0 ? 4 : 2.2, w, h }) * this.olcek; this.w = w; this.h = h; const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); if (W === this.W && H === this.H) return; this.W = W; this.H = H; this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.tuval.style.width = ""; this.tuval.style.height = ""; this.kamera.aspect = w / h; this.kamera.updateProjectionMatrix();
     if (this.rt) [this.rt, this.bRt, ...this.mip, ...this.yuk].forEach((x) => x && x.dispose()); const T = THREE.HalfFloatType; const dz = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); this.rt = new THREE.WebGLRenderTarget(W, H, { samples: this.kalite > 0 ? 4 : 0, type: T, depthTexture: dz }); const bw = Math.max(2, W >> 1), bh = Math.max(2, H >> 1); this.bRt = new THREE.WebGLRenderTarget(bw, bh, { type: T, depthBuffer: false }); this.mip = []; this.yuk = []; let x = W, y = H; for (let i = 0; i < 6; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); this.mip.push(new THREE.WebGLRenderTarget(x, y, { type: T, depthBuffer: false })); if (i < 5) this.yuk.push(new THREE.WebGLRenderTarget(x, y, { type: T, depthBuffer: false })); }
     this.uyan();
   }
@@ -58,7 +59,7 @@ export class Motor {
     if (!mes) { this.ort += (ham - this.ort) * 0.05; if (++this.uy > 90) { this.uy = 0; this.uyarla(); } } this.kareCiz(dt);
   }
   /* yavaş makinede çözünürlük kendiliğinden iner, hızlanınca geri çıkar */
-  uyarla() { if (window.__formaOlcek) return; const o = this.olcek; if (this.ort > 25 && o > 0.55) this.olcek = Math.max(0.55, o - 0.12); else if (this.ort < 14 && o < 1) this.olcek = Math.min(1, o + 0.06); if (this.olcek !== o) this.boy(); }
+  uyarla() { if (window.__formaOlcek) return; const o = this.olcek; if (cozAl()) { if (o !== 1) { this.olcek = 1; this.boy(); } return; } /* kullanıcı bir çözünürlük seçtiyse ona dokunulmaz */ if (this.ort > 25 && o > 0.55) this.olcek = Math.max(0.55, o - 0.12); else if (this.ort < 14 && o < 1) this.olcek = Math.min(1, o + 0.06); if (this.olcek !== o) this.boy(); }
   gec(mlz, hedef) { this.tam.material = mlz; this.r.setRenderTarget(hedef); this.r.render(this.tsah, this.tkam); }
   kareCiz(dt) {
     const S = this.sahne; if (!S) return; this.zaman += dt; ORTAK.uZaman.value = this.zaman; this.rig.guncel(dt, this.zaman); if (S.guncel) S.guncel(dt, this.zaman); this.dinle.forEach((f) => f(dt, this.zaman)); const r = this.r; r.info.reset();
