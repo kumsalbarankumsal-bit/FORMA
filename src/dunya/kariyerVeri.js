@@ -4,7 +4,7 @@ import { itibar, bolumler, sozlesmeOner, sozlesmeDurum } from "./kariyer.js";
 import { turnuvaHesap, BICIM, KITA_KUPA, DUNYA_KUPASI, MILLI, gunEkle, tohumla } from "./turnuva.js";
 import { DERS_SIRA } from "../ib/veri.js";
 const nes = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), dizi = (x) => (Array.isArray(x) ? x : []);
-export function y82Al(d) { const y = nes(d && d.y82); return { sozlesme: y.sozlesme && y.sozlesme.bas ? y.sozlesme : null, gecmis: dizi(y.gecmis), kupaBas: y.kupaBas || null, kupalar: dizi(y.kupalar), milli: y.milli && y.milli.takim ? y.milli : null, teklif: y.teklif || null, bolum: y.bolum || 0 }; }
+export function y82Al(d) { const y = nes(d && d.y82); return { sozlesme: y.sozlesme && y.sozlesme.bas ? y.sozlesme : null, gecmis: dizi(y.gecmis), kupaBas: y.kupaBas || null, kupalar: dizi(y.kupalar), milli: y.milli && y.milli.takim ? y.milli : null, teklif: y.teklif || null, bolum: y.bolum || 0, cevap: dizi(y.cevap), iliski: nes(y.iliski), kulupler: dizi(y.kulupler) }; }
 export const y82Yaz = (d, ek) => ({ ...d, y82: { ...nes(d.y82), ...ek } });
 const pzt = (t) => { const g = (new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7; return gunEkle(t, -g); };
 /* bir pencerenin çalışması: dakika, gün, ders sayısı, iyi ölçüm */
@@ -25,3 +25,5 @@ export function kariyerIsle(d, K, bugun) { const y = K.y; const ek = {}; if (!y.
 export const imzala = (d, o, bugun, kulup) => y82Yaz(d, { sozlesme: { kulup, bas: new Date(bugun + "T12:00:00Z").getUTCDay() === 1 ? bugun : gunEkle(pzt(bugun), 7), saat: o.saat, hafta: o.hafta, gereken: o.gereken, ders: o.ders, dersDk: o.dersDk, zorluk: o.zorluk, imza: bugun } });
 /* büyük kulüplerin aramaları: itibar bandına düşen, şimdikinden güçlü üç kulüp; ayda bir yenilenir */
 export function teklifler({ d, un, havuz, bugun, gecmis }) { const tut = gecmis.filter((s) => s.sonuc === "tuttu").length; if (!tut) return []; const orta = 54 + un.puan * 0.38 + Math.min(4, tut); const su = (havuz.find((q) => q.ad === nes(d.kulup).ad) || { guc: 52 }).guc; const l = havuz.filter((q) => q.ad !== nes(d.kulup).ad && q.guc > su + 0.5 && q.guc <= orta + 6 && q.guc >= orta - 10); const r = tohumla(`teklif|${bugun.slice(0, 7)}|${tut}`); return l.map((q) => [r(), q]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((q) => q[1]).sort((a, b) => a.guc - b.guc); }
+/* günün mesajına verilen cevap: bir gün bir cevap; ilişki yalnız artar */
+export const cevapla = (d, o, i) => { const y = y82Al(d); if (y.cevap.some((q) => q.tarih === o.tarih)) return d; const c = o.cevap[i]; return y82Yaz(d, { cevap: [...y.cevap, { tarih: o.tarih, id: o.id, kim: o.kim, metin: o.metin, yazi: c.yazi, karsilik: c.karsilik }].slice(-60), iliski: { ...y.iliski, [o.kim]: (y.iliski[o.kim] || 0) + c.puan } }); };
