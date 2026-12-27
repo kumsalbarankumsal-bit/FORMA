@@ -4,7 +4,7 @@ import { itibar, bolumler, sozlesmeOner, sozlesmeDurum } from "./kariyer.js";
 import { turnuvaHesap, BICIM, KITA_KUPA, DUNYA_KUPASI, MILLI, gunEkle, tohumla } from "./turnuva.js";
 import { DERS_SIRA } from "../ib/veri.js";
 const nes = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), dizi = (x) => (Array.isArray(x) ? x : []);
-export function y82Al(d) { const y = nes(d && d.y82); return { sozlesme: y.sozlesme && y.sozlesme.bas ? y.sozlesme : null, gecmis: dizi(y.gecmis), kupaBas: y.kupaBas || null, kupalar: dizi(y.kupalar), milli: y.milli && y.milli.takim ? y.milli : null, teklif: y.teklif || null, bolum: y.bolum || 0, cevap: dizi(y.cevap), iliski: nes(y.iliski), kulupler: dizi(y.kulupler), karar: nes(y.karar), doktrin: y.doktrin || null, basin: nes(y.basin), sozler: nes(y.sozler), veto: nes(y.veto), odakDal: y.odakDal && y.odakDal.id ? y.odakDal : null }; }
+export function y82Al(d) { const y = nes(d && d.y82); return { sozlesme: y.sozlesme && y.sozlesme.bas ? y.sozlesme : null, gecmis: dizi(y.gecmis), kupaBas: y.kupaBas || null, kupalar: dizi(y.kupalar), milli: y.milli && y.milli.takim ? y.milli : null, teklif: y.teklif || null, bolum: y.bolum || 0, cevap: dizi(y.cevap), iliski: nes(y.iliski), kulupler: dizi(y.kulupler), karar: nes(y.karar), doktrin: y.doktrin || null, basin: nes(y.basin), sozler: nes(y.sozler), izlenen: dizi(y.izlenen), veto: nes(y.veto), odakDal: y.odakDal && y.odakDal.id ? y.odakDal : null }; }
 export const y82Yaz = (d, ek) => ({ ...d, y82: { ...nes(d.y82), ...ek } });
 const pzt = (t) => { const g = (new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7; return gunEkle(t, -g); };
 /* bir pencerenin çalışması: dakika, gün, ders sayısı, iyi ölçüm */
