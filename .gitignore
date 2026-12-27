@@ -6,3 +6,5 @@ mac/node_modules
 mac/FORMA-darwin-*
 mac/*.dmg
 forma-yedek*.json
+mac/site
+mac/FORMA-*
