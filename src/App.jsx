@@ -3364,6 +3364,16 @@ function teklifKabul(d, t, tarih) {
   yeni.turnuvalar = turnuvaKur(yeni, tarih);
   return yeni;
 }
+/* kariyerde kulüp değiştirme: yeni kulüp, tablo ve fikstür gelir; kasa azalmaz, eski kulübün tablosu ve kupaları kayıtta kalır */
+function kulupGec(d, ad, tarih) {
+  const q = kulupHavuzu().find((k) => k.ad === ad); if (!q || !d.kulup || d.kulup.ad === ad) return d;
+  const t = { kulup: q.ad, ligId: q.lig, itibar: q.itibar, kademe: q.kademe, guc: q.guc, beklenti: q.guc >= 78 ? "Avrupa kupaları" : "ilk yarı", guven: 74,
+    butce: Math.round(1400 * Math.pow(1.072, q.guc - 50)), maasButce: Math.round(340 * Math.pow(1.068, q.guc - 50)), maas: Math.round(240 * Math.pow(1.062, q.guc - 50)), sozlesme: 2 };
+  const y = teklifKabul(d, t, tarih), e = d.mali || {}, k82 = (d.y82 && typeof d.y82 === "object") ? d.y82 : {};
+  y.mali = { ...y.mali, kasa: Math.max(e.kasa || 0, y.mali.kasa), transferButce: Math.max(e.transferButce || 0, y.mali.transferButce), maasButce: Math.max(e.maasButce || 0, y.mali.maasButce) };
+  y.y82 = { ...k82, kulupler: [...(Array.isArray(k82.kulupler) ? k82.kulupler : []), { ad: d.kulup.ad, bit: tarih, kulup: d.kulup, tablo: (d.tablo || {})[d.kulup.ad] || null, sezon: d.sezon ? d.sezon.no : null, turnuvalar: d.turnuvalar || null }].slice(-30) };
+  return y;
+}
 function yeniDurum(bugun) {
   const kulup = kulupOlustur(5, 0);
   const oyuncular = [...VARSAYILAN_KADRO.map((t) => yeniOyuncu({ ...t, kol: "lig" }, 45)),
@@ -16229,7 +16239,7 @@ export default function App() {
       (kaydet.sessiz || kaydet)({ ...d, oyun: { ...d.oyun, ritimGecmis: yeni } }); } catch (e) {} }, [d && d.ayarlar && d.ayarlar.ritim, bugun]);
   /* Arena · oyun katmanı — aynı kayıt nesnesi için önbellekten döner */
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
-  useMemo(() => { if (!d) return; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
+  useMemo(() => { if (!d) return; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); if (!ibApi.havuz) { ibApi.havuz = kulupHavuzu().map((k) => ({ ...k, ulkeAd: (ULKELER[k.ulke] || {}).ad || "" })); ibApi.kulupGec = kulupGec; } } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
   const dunya = useDunya(d, bugun, ibApi, simdi);
   if (yuk || !d) return <Acilis />; if (mod === "ib") setTimeout(perdeBitir, 900);
   const kilitli = d.gunluk.sonIslenen === bugun;
