@@ -55,7 +55,7 @@ export class Motor {
   basla() { if (this._ac) return; this._ac = true; this.son = performance.now(); requestAnimationFrame(this.kare); }
   bitir() { this._ac = false; window.removeEventListener("resize", this._r); window.removeEventListener("pointermove", this._f); this.r.dispose(); }
   kare(t) {
-    if (!this._ac) return; requestAnimationFrame(this.kare); if (this.durdu || document.hidden || this.kayip || this.sabit) { this.son = t; return; } const mes = !(this.uyanik > t) && !gsap.globalTimeline.getChildren(false, true, true).some((g) => g.isActive() && !g.data); const ham = Math.max(0, t - this.son); /* boşta pil korunur: 30 → 16 → 4 kare; fare, tuş ya da veri değişince hemen uyanır */ const bos = t - (this.uyanik || 0); if (mes && ham < (bos > 90000 ? 240 : bos > 15000 ? 60 : 31)) return; this.son = t; const dt = Math.min(0.05, ham / 1000);
+    if (!this._ac) return; requestAnimationFrame(this.kare); if (this.durdu || document.hidden || this.kayip || this.sabit) { this.son = t; return; } const mes = !(this.uyanik > t) && !gsap.globalTimeline.getChildren(false, true, true).some((g) => g.isActive() && !g.data); const ham = Math.max(0, t - this.son); /* boşta pil korunur: 30 → 16 → 4 kare; fare, tuş ya da veri değişince hemen uyanır */ const bos = t - (this.uyanik || 0); if (mes && ham < (this.sahne && this.sahne.canli ? 31 : bos > 90000 ? 240 : bos > 15000 ? 60 : 31)) return; this.son = t; const dt = Math.min(0.05, ham / 1000);
     if (!mes) { this.ort += (ham - this.ort) * 0.05; if (++this.uy > 90) { this.uy = 0; this.uyarla(); } } this.kareCiz(dt);
   }
   /* yavaş makinede çözünürlük kendiliğinden iner, hızlanınca geri çıkar */

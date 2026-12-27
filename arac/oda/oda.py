@@ -1,11 +1,11 @@
 """HOCANIN MASASI · gece yarısı kulüp odası. python oda.py <çıktı.exr> <en> <örnek> <ışık,ışık…|hepsi> [glb]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from ortak import *
-import bpy; R = random.Random(7); Z = .76
+import bpy; DK = os.environ.get("DOKU", "/home/user/cizim/doku"); R = random.Random(7); Z = .76
 def kur():
     temizle(); global C; S = bpy.context.scene; col = S.collection
     w = bpy.data.worlds.new("d"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     # ── malzeme ──
-    masa = ahsap("masa", leke=((.60, .17, .041), (.635, .215, .041), (-.80, .02, .044))); koyuA = ahsap("koyuahsap", (.010, .006, .004), (.034, .019, .011), (.070, .042, .025), tahta=9.); duvar = boya("duvar", (.030, .050, .042), .72, .30, 45, .22, (.05, .075, .065)); cerc = boya("cerceve", (.016, .020, .022), .42, .10, 70, .75, (.12, .085, .06)); emaye = boya("emaye", (.012, .058, .042), .20, .03, 30, .55, (.05, .045, .04), .8); beyazE = boya("emayeic", (.80, .77, .70), .34, .02, 30); pirinc = metal("pirinc", (.72, .46, .17), .24, .6, .22, 60); celik = metal("celik", (.56, .57, .58), .20, .8, .20, 90); krom = metal("krom", (.78, .79, .80), .09, .5, .16, 120); siyahP = boya("siyahplastik", (.010, .010, .011), .38, .12, 400); sumen = deri("sumen", (.012, .030, .022), .50); kag = kagit(); kagK = kagit("kagitkenar", (.60, .53, .41)); kapak = deri("kapak", (.055, .018, .010), .42); seram = boya("seramik", (.52, .50, .45), .16, .02, 20, .30, (.10, .07, .05), .9); cay = M("cay").set(renk=(.030, .008, .002), puruz=.02, yansi=.6); kursun = boya("kalemboya", (.42, .26, .03), .30, .02, 40, .35, (.35, .22, .10), .4); odun = boya("kalemucu", (.42, .25, .12), .8); grafit = boya("grafit", (.02, .02, .022), .35); bant = kumas("bant", (.42, .012, .016), 160, guc=.7); serit = kumas("serit", (.015, .020, .060), 200, guc=.6); mant = boya("mantar", (.30, .18, .09), .9, .5, 220)
+    masa = ahsap("masa", leke=((-.555, -.13, .041), (-.520, -.105, .041), (.655, -.075, .042))); koyuA = ahsap("koyuahsap", (.010, .006, .004), (.034, .019, .011), (.070, .042, .025), tahta=9.); duvar = boya("duvar", (.030, .050, .042), .72, .30, 45, .22, (.05, .075, .065)); cerc = boya("cerceve", (.016, .020, .022), .42, .10, 70, .75, (.12, .085, .06)); emaye = boya("emaye", (.012, .058, .042), .20, .03, 30, .55, (.05, .045, .04), .8); beyazE = boya("emayeic", (.80, .77, .70), .34, .02, 30); pirinc = metal("pirinc", (.72, .46, .17), .24, .6, .22, 60); celik = metal("celik", (.56, .57, .58), .20, .8, .20, 90); krom = metal("krom", (.78, .79, .80), .09, .5, .16, 120); siyahP = boya("siyahplastik", (.010, .010, .011), .38, .12, 400); sumen = deri("sumen", (.012, .030, .022), .50); kag = kagit(); kagK = kagit("kagitkenar", (.60, .53, .41)); kapak = deri("kapak", (.055, .018, .010), .42); seram = boya("seramik", (.52, .50, .45), .16, .02, 20, .30, (.10, .07, .05), .9); cay = M("cay").set(renk=(.030, .008, .002), puruz=.02, yansi=.6); kursun = boya("kalemboya", (.42, .26, .03), .30, .02, 40, .35, (.35, .22, .10), .4); odun = boya("kalemucu", (.42, .25, .12), .8); grafit = boya("grafit", (.02, .02, .022), .35); bant = kumas("bant", (.42, .012, .016), 160, guc=.7); serit = kumas("serit", (.015, .020, .060), 200, guc=.6); mant = boya("mantar", (.30, .18, .09), .9, .5, 220)
     # ── oda kabuğu ──
     kutu("masaustu", (2.6, 1.02, .045), (0, .17, Z - .0225), masa, .006, par=4); kutu("masaalni", (2.6, .03, .12), (0, -.31, Z - .10), koyuA, .004)
     kutu("denizlik", (4.6, .26, .05), (0, .82, .86), koyuA, .008); kutu("altduvar", (4.6, .06, .9), (0, .72, .42), duvar, 0)
@@ -14,17 +14,28 @@ def kur():
     for z, h in ((.915, .06), (2.35, .09)): kutu("yatay%d" % (z * 100), (4.2, .075, h), (0, .955, z), cerc, .004)
     for x in (-1.98, -.86, .86, 1.98): kutu("dikey%d" % (x * 100), (.055, .075, 1.5), (x, .955, 1.65), cerc, .004); kutu("cita%d" % (x * 100), (.018, .02, 1.5), (x + .036, .925, 1.65), cerc, .002)
     kol = silindir("mandal", .008, .10, pirinc, (.86, .905, 1.16), (0, 0, 0)); silindir("mandalt", .015, .012, pirinc, (.86, .918, 1.17), (math.pi / 2, 0, 0))
+    cam_ = camduz("pencerecam")
+    for i, (yy, eg) in enumerate(((.9500, .0), (.9640, .0022))): o = nesne("cam%d" % i, [(-2, 0, -.72), (2, 0, -.72), (2, 0, .72), (-2, 0, .72)], [(0, 1, 2, 3)], cam_, False); o.location = (0, yy, 1.64); o.rotation_euler = (eg, 0, eg)
+    cek = kumas("ceket", (.020, .026, .044), 420, guc=.3); v, f = [], []; n = 72; kat = 16
+    for j in range(kat + 1):
+        t = j / kat; z = 1.78 - .86 * t; g = .19 + .05 * t + (.05 * (1 - t) ** 6) * -1; 
+        for i in range(n): a = 2 * math.pi * i / n; k = 1 + (.05 + .17 * t) * math.sin(9 * a + 1.2 * t) * .5 + .08 * t * math.sin(17 * a); v.append((g * math.cos(a) * (1 if j else .35) * (1 + .05 * k), .085 * math.sin(a) * k * (1 if j else .4), z + (.03 if j == 0 else 0)))
+    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(kat) for i in range(n)]; ck = nesne("ceket", v, f, cek, uv=[(q[0], q[2]) for q in v]); ck.location = (.95, -2.40, 0)
+    for q in (-1, 1): bag(boru("kol%d" % q, [(q * .15, 0, 1.70), (q * .25, -.01, 1.52), (q * .27, .02, 1.28), (q * .25, .03, 1.06)], .055, cek), ck)
+    kutu("askilik", (.9, .03, .10), (.95, -2.53, 1.80), koyuA, .006); kutu("kapiaralik", (.10, .02, 2.05), (-.95, -2.545, 1.03), isiyan("koridor", kelvin(3300), .22), 0); kutu("kapi", (.86, .05, 2.05), (-1.44, -2.52, 1.03), koyuA, .006)
     # ── sümen, defter ──
     kutu("sumen", (.92, .56, .006), (.015, .115, Z + .003), sumen, .0028); kutu("sumenkenar", (.94, .58, .003), (.015, .115, Z + .0015), kapak, .0014)
     D = bos("defter", (.0, .125, Z + .0062), (0, 0, math.radians(2.2))); en, boy, kal = .262, .352, .013
-    def sayfa(yon, ad, dz=0., kay=0.):
+    sagK, solK = resim("sayfasag", DK + "/sayfa_sag.png"), resim("sayfasol", DK + "/sayfa_sol.png")
+    def sayfa(yon, ad, dz=0., kay=0., en=en, mal_=None):
+        mal_ = mal_ or (sagK if yon > 0 else solK)
         n, m = 40, 24; v, f, uv = [], [], []
         for j in range(m + 1):
             for i in range(n + 1):
-                t = i / n; y = (j / m - .5) * boy; x = t * en; z = kal * (1 - math.exp(-t * 9)) * (1 - .30 * t ** 2.2) + .0075 * math.exp(-((t - .16) / .15) ** 2) - .0035 * t ** 6 + .0016 * math.sin(3 * t + 2.2 * j / m) * t + dz + (.0022 * max(0, (t - .80) / .2) ** 2 * max(0, (.30 - j / m) / .3) * 9 if yon > 0 else 0); v.append((yon * (x + .0006), y + kay, z + .0015)); uv.append((t if yon > 0 else 1 - t, j / m))
+                t = i / n; y = (j / m - .5) * boy; x = t * en; z = kal * (1 - math.exp(-t * 9)) * (1 - .30 * t ** 2.2) + .0075 * math.exp(-((t - .16) / .15) ** 2) - .0035 * t ** 6 + .0016 * math.sin(3 * t + 2.2 * j / m) * t + dz + (.0022 * max(0, (t - .80) / .2) ** 2 * max(0, (.42 - j / m) / .42) ** 1.5 * 13 if yon > 0 else .0022 * max(0, (t - .84) / .16) ** 2 * max(0, (j / m - .7) / .3) * 5); v.append((yon * (x + .0006), y + kay, z + .0015)); uv.append((t if yon > 0 else 1 - t, j / m))
         for j in range(m):
             for i in range(n): a = j * (n + 1) + i; f.append((a, a + 1, a + n + 2, a + n + 1) if yon > 0 else (a, a + n + 1, a + n + 2, a + 1))
-        return bag(nesne(ad, v, f, kag, uv=uv), D)
+        return bag(nesne(ad, v, f, mal_, uv=uv), D)
     def blok(yon):
         # sayfa kalınlığı: kenardan görünen yaprak destesi
         n = 40; v, f = [], []
@@ -33,8 +44,11 @@ def kur():
         k = 2 * (n + 1)
         for i in range(n): a = 2 * i; f += [(a, a + 1, a + 3, a + 2), (k + a, k + a + 2, k + a + 3, k + a + 1)]
         a = 2 * n; f.append((a, a + 1, k + a + 1, k + a)); o = nesne("yaprak%d" % yon, v, f, yk); return bag(o, D)
-    y_ = M("yaprakkenar"); w1 = y_.gur(y_.kor((2, 2, 900)), 1., 3, .8); yk = y_.set(renk=y_.ramp(w1, (.35, (.26, .21, .14)), (.62, (.66, .59, .46))), puruz=.9, normal=y_.kab(w1, .4, .0006))
-    for q in (-1, 1): sayfa(q, "sayfa_sol" if q < 0 else "sayfa_sag"); blok(q)
+    y_ = M("yaprakkenar"); w1 = y_.gur(y_.kor((2, 2, 900)), 1., 3, .8); yk = y_.set(renk=y_.ramp(w1, (.32, (.36, .30, .21)), (.60, (.74, .67, .54))), puruz=.9, normal=y_.kab(w1, .4, .0006))
+    for q in (-1, 1):
+        blok(q)
+        for i in range(7): o = sayfa(q, "alt%d%d" % (q, i), -.0010 - i * .00045, R.uniform(-.0012, .0012), en + R.uniform(-.0010, .0016), kag); o.rotation_euler = (0, 0, R.uniform(-.0035, .0035))
+        sayfa(q, "sayfa_sol" if q < 0 else "sayfa_sag")
     bag(kutu("defterkapak", (en * 2 + .018, boy + .014, .0024), (0, 0, .0004), kapak, .001), D); bag(boru("ayrac", [(.004, .17, .016), (.006, .05, .0205), (.004, -.10, .0185), (.012, -.185, .012), (.022, -.225, .0006), (.030, -.262, .0004)], .0019, bant), D)
     # kurşun kalem
     K = bos("kalem", (.300, .115, Z + .0085), (0, 0, math.radians(74))); n6 = []; g = nesne("kalemgovde", [(x, .0036 * math.cos(math.pi / 3 * i), .0036 * math.sin(math.pi / 3 * i)) for x in (-.075, .070) for i in range(6)], [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)], kursun, False); bag(g, K); bag(torna("kalemuc", [(.0036, 0), (.0011, .014)], odun, (.070, 0, 0), (0, math.pi / 2, 0), 24), K); bag(torna("kalemgrafit", [(.0011, .0138), (.00015, .0185)], grafit, (.070, 0, 0), (0, math.pi / 2, 0), 16), K); bag(silindir("kalembilezik", .0041, .012, pirinc, (-.087, 0, 0), (0, math.pi / 2, 0), .0005, 24), K); bag(silindir("silgi", .0037, .010, boya("silgi", (.42, .13, .11), .8), (-.096, 0, 0), (0, math.pi / 2, 0), .0012, 24), K)
@@ -72,7 +86,7 @@ def kur():
     # ── kâğıtlar, not kâğıtları, anahtar, mektup ──
     def yaprak(ad, x, y, ac_, en_=.210, boy_=.297, mal=kag, z=.0004, kiv=.004, tohum=1):
         n, k = 20, 26; rr = random.Random(tohum); a1, a2 = rr.uniform(0, 6), rr.uniform(0, 6); v = [((i / n - .5) * en_, (j / k - .5) * boy_, z + kiv * (max(0, (j / k - .25) / .75) ** 2.4 * (.75 + .5 * i / n) * 1.3 + .10 * (1 + math.sin(3 * i / n + a1) * math.sin(4 * j / k + a2)))) for j in range(k + 1) for i in range(n + 1)]; o = nesne(ad, v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)], mal, uv=[(i / n, j / k) for j in range(k + 1) for i in range(n + 1)]); o.location = (x, y, Z); o.rotation_euler = (0, 0, math.radians(ac_)); return o
-    yaprak("kagit1", -.72, .10, 24, tohum=2); yaprak("kagit2", -.69, .13, 9, z=.0016, kiv=.007, tohum=3); yaprak("kagit3", .84, .05, -21, z=.0006, kiv=.009, tohum=5); sari = kagit("sari", (.70, .50, .10)); pem = kagit("pembe", (.62, .22, .20))
+    yaprak("kagit1", -.72, .10, 24, tohum=2, mal=resim("kadro", DK + "/kadro.png", (.72, .69, .62)), kiv=.005); yaprak("kagit2", -.80, .17, -14, z=.0002, kiv=.003, tohum=3); yaprak("kagit3", .84, .05, -21, z=.0006, kiv=.009, tohum=5); sari = kagit("sari", (.70, .50, .10)); pem = kagit("pembe", (.62, .22, .20))
     yaprak("not1", .275, .335, 7, .076, .076, sari, .0064, .0085, 7); yaprak("not2", -.225, .365, -12, .076, .076, pem, .0064, .0070, 8)
     zar = kagit("zarf", (.52, .42, .27)); bag(kutu("mektup", (.225, .115, .0022), (0, 0, 0), zar, .0008), bos("mektupy", (.760, .245, Z + .0032), (0, 0, math.radians(-9))))
     AN = bos("anahtar", (.675, .10, Z + .0012), (0, 0, .7)); bag(boru("ahalka", [(.0135 * math.cos(i * math.pi / 5), .0135 * math.sin(i * math.pi / 5), .0008) for i in range(10)], .0009, celik, True), AN)
@@ -102,8 +116,8 @@ def kur():
     # ── ışıklar ──
     I = {}
     l = bpy.data.lights.new("lamba", "POINT"); l.energy = 5.2; l.color = kelvin(2750); l.shadow_soft_size = .022; o = bpy.data.objects.new("lamba", l); col.objects.link(o); o.parent = B; o.location = (0, 0, -.006); I["lamba"] = [o]; bpy.data.objects["ampul"].visible_shadow = False
-    dol = alan("dolgu", (.3, -2.2, 2.45), (0, .1, .8), 2.4, 1.6, 2.6, kelvin(3300)); I["lamba"].append(dol)
-    I["projektor"] = [alan("pr1", (-13, 26, 10.5), (0, .3, .8), 1.6, 1.6, 5200, (.78, .90, 1.)), alan("pr2", (17, 30, 11.5), (0, .3, .8), 1.6, 1.6, 5200, (.78, .90, 1.))]; I["gece"] = [alan("gok", (0, 1.25, 1.62), (0, 0, .9), 4.0, 1.35, 3.0, (.16, .30, 1.))]
+    dol = alan("dolgu", (.3, -2.2, 2.45), (0, .1, .8), 2.4, 1.6, 5.2, kelvin(3400)); I["lamba"].append(dol); I["lamba"].append(alan("tahtaisik", (-1.15, .02, 1.42), (-1.02, .62, .92), .25, .25, .62, kelvin(3000)))
+    I["projektor"] = [alan("pr1", (-13, 26, 10.5), (0, .3, .8), 1.6, 1.6, 3000, (.78, .90, 1.)), alan("pr2", (17, 30, 11.5), (0, .3, .8), 1.6, 1.6, 3000, (.78, .90, 1.))]; I["gece"] = [alan("gok", (0, 1.25, 1.62), (0, 0, .9), 4.0, 1.35, 3.0, (.16, .30, 1.))]
     I["safak"] = [alan("saf1", (0, 1.3, 1.95), (0, 0, .9), 4.0, .8, 9., (.24, .42, 1.)), alan("saf2", (.6, 1.3, 1.15), (0, -.2, 1.0), 3.6, .30, 6., (1., .42, .16))]
     e = alan("tel", (.560, .005, Z + .012), (.560, .005, Z + 1), .066, .148, .28, (.62, .78, 1.)); e.rotation_euler = (math.pi, 0, 0); I["telefon"] = [e]
     # ── göz ──

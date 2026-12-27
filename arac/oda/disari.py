@@ -8,9 +8,11 @@ def kur():
     for q in ((.02, (1., .36, .10)), (.075, (.95, .42, .30)), (.15, (.42, .34, .52)), (.30, (.10, .20, .48)), (.8, (.020, .055, .20))): x = e.new(q[0]); x.color = (*q[1], 1)
     e.remove(e[0]); e.remove(e[-1]) if e[-1].position == 1. else None; t.links.new(sx.outputs[2], rp.inputs[0]); mp = N("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.2, 1.2, 9.); t.links.new(tc.outputs["Generated"], mp.inputs[0]); ns = N("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 2.6; ns.inputs["Detail"].default_value = 9; ns.inputs["Roughness"].default_value = .62; t.links.new(mp.outputs[0], ns.inputs[0]); cr = N("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position = .46; cr.color_ramp.elements[1].position = .66; t.links.new(ns.outputs[0], cr.inputs[0]); mx = N("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (.20, .13, .19, 1); t.links.new(cr.outputs[0], mx.inputs[0]); t.links.new(rp.outputs[0], mx.inputs[6]); t.links.new(mx.outputs[2], bg.inputs[0])
     # ── çim: ıslak, biçilmiş, yıpranmış ──
-    m = M("cim"); v = m.kor((1, 1, 1)); sp = m.n("SeparateXYZ"); m.l(m.k.outputs["Object"], sp.inputs[0]); sr = m.ramp(m.mat("FRACT", m.mat("DIVIDE", m.mat("ADD", sp.outputs["X"], m.mat("MULTIPLY", m.gur(v, .3, 2), .7)), 11.)), (.47, 0.), (.53, 1.)); a = m.gur(v, 26, 8, .75); b = m.gur(v, .55, 9, .68); c = m.gur(m.kor((1, .35, 1)), 190, 3, .7); r = m.kar(sr, (.0075, .040, .0060), (.0135, .066, .0095)); r = m.kar(.85, r, m.ramp(a, (.30, .50), (.70, 1.35)), "MULTIPLY"); r = m.kar(.6, r, m.ramp(c, (.3, .5), (.7, 1.5)), "MULTIPLY"); r = m.kar(m.ramp(b, (.62, 0.), (.78, .55)), r, (.040, .030, .014)); m.set(renk=r, puruz=.6, normal=m.kab(c, .9, .05, m.kab(a, .7, .08)), yansi=.34); cim = m.m
-    # su birikintileri: düşük yerlerde ayna gibi
-    y = m.ramp(m.gur(v, .21, 7, .62), (.31, .30), (.44, 1.)); m.set(puruz=m.mat("MULTIPLY", m.ramp(b, (.30, .50), (.62, .72)), y))
+    m = M("cim"); v = m.kor((1, 1, 1)); sp = m.n("SeparateXYZ"); m.l(m.k.outputs["Object"], sp.inputs[0]); eg = m.mat("MULTIPLY", m.mat("SUBTRACT", m.gur(v, .9, 3), .5), .5); band = m.ramp(m.mat("FRACT", m.mat("DIVIDE", m.mat("ADD", sp.outputs["X"], eg), 10.5)), (.0, 0.), (.012, 1.), (.488, 1.), (.512, 0.), (1., 0.)); ince = m.gur(m.kor((1, .55, 1)), 34, 6, .75); tel = m.gur(m.kor((1, .30, 1)), 150, 3, .7); buy = m.gur(v, .11, 5, .6); r = m.kar(band, (.0085, .036, .0055), (.0185, .074, .0105)); r = m.kar(.8, r, m.ramp(ince, (.30, .52), (.68, 1.30)), "MULTIPLY"); r = m.kar(.7, r, m.ramp(tel, (.30, .45), (.70, 1.55)), "MULTIPLY"); r = m.kar(.55, r, m.ramp(buy, (.32, .72), (.68, 1.2)), "MULTIPLY")
+    # kale önü ve orta: yıpranmış toprak
+    def yk_(cx, cy, rx, ry): u = m.mat("DIVIDE", m.mat("SUBTRACT", sp.outputs["X"], cx), rx); w_ = m.mat("DIVIDE", m.mat("SUBTRACT", sp.outputs["Y"], cy), ry); return m.mat("ADD", m.mat("MULTIPLY", u, u), m.mat("MULTIPLY", w_, w_))
+    yp = m.mat("MINIMUM", m.mat("MINIMUM", yk_(-50, 48, 5, 7), yk_(50, 48, 5, 7)), yk_(0, 48, 2.6, 2.2)); yp = m.mat("ADD", yp, m.mat("MULTIPLY", m.gur(v, 1.7, 7, .7), 1.6)); r = m.kar(m.ramp(yp, (.55, .85), (1.30, 0.)), r, (.030, .022, .011))
+    su = m.ramp(m.mat("ADD", m.gur(m.kor((1, 2.4, 1)), .19, 6, .62), m.mat("MULTIPLY", ince, .06)), (.335, 1.), (.350, 0.)); r = m.kar(m.mat("MULTIPLY", su, .7), r, (.006, .010, .008)); eğ = m.n("CombineXYZ"); m.l(m.mat("MULTIPLY", m.mat("SUBTRACT", band, .5), .34), eğ.inputs[1]); ge = m.n("NewGeometry"); ek = m.n("VectorMath", operation="ADD"); m.l(ge.outputs["Normal"], ek.inputs[0]); m.l(eğ.outputs[0], ek.inputs[1]); nn = m.n("VectorMath", operation="NORMALIZE"); m.l(ek.outputs[0], nn.inputs[0]); nb = m.kab(tel, 1., .035, m.kab(ince, .8, .05, nn.outputs[0])); nk = m.n("Mix", data_type="VECTOR"); m.l(su, nk.inputs[0]); m.l(nb, nk.inputs[4]); m.l(ge.outputs["Normal"], nk.inputs[5]); m.set(renk=r, puruz=m.mat("SUBTRACT", .58, m.mat("MULTIPLY", su, .54)), normal=nk.outputs[1], yansi=.40); cim = m.m
     def duz(ad, x0, x1, y0, y1, z, mal): return nesne(ad, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], mal, False)
     duz("cim", -70, 70, 6, 90, G0, cim); bet = boya("beton", (.075, .075, .072), .7, .5, 3, .3, (.03, .032, .03)); duz("yol", -300, 300, 5, 600, G0 - .03, bet); cz = boya("cizgi", (.50, .52, .48), .75, .5, 300, .5, (.05, .10, .04)); y0, y1 = 14., 82.; ym = 48.
     for q in ((-52.5, 52.5, y0, y0 + .12), (-52.5, 52.5, y1 - .12, y1), (-52.5, -52.38, y0, y1), (52.38, 52.5, y0, y1), (-.06, .06, y0, y1)): duz("c", *q, G0 + .004, cz)
@@ -36,8 +38,8 @@ def kur():
     # tribün altındaki sıcak lambalar: ilerledikçe çoğalır
     tl = isiyan("tlamba", kelvin(2900), 26.); 
     for i in range(12): kutu("tl%d" % i, (.9, .12, .06), (-52.2 + i * 9.5, ust - 4.5, cz_ + .1), tl, .01)
-    pan = [boya("pano%d" % i, c, .35, .02, 5, .1, (.1, .1, .1), .3) for i, c in enumerate(((.30, .02, .03), (.45, .43, .40), (.02, .05, .16), (.03, .12, .07), (.38, .22, .02)))]
-    for i in range(20): kutu("pano", (5.1, .07, .92), (-49.4 + i * 5.2, 84.6, G0 + .5), pan[(i * 3) % 5], .01)
+    kb0 = boya("panokasa", (.02, .022, .025), .5); pan = [boya("pano%d" % i, c, .35, .02, 5, .1, (.1, .1, .1), .3) for i, c in enumerate(((.30, .02, .03), (.45, .43, .40), (.02, .05, .16), (.03, .12, .07), (.38, .22, .02)))]
+    import oda as _o; nesne("pano", [(-52, 84.55, G0 + .06), (52, 84.55, G0 + .06), (52, 84.60, G0 + 1.02), (-52, 84.60, G0 + 1.02)], [(0, 1, 2, 3)], resim("panoisik", _o.DK + "/pano.png", isik=2.4), False, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); kutu("panoarka", (104.4, .3, 1.05), (0, 84.85, G0 + .54), kb0, .02)
     kb = boya("kulube", (.03, .035, .04), .3, .02, 5, .2, (.1, .1, .1), .4)
     for x in (-12, 12): kutu("kulube", (8, 1.6, .08), (x, 85.4 + .6, G0 + 2.0), kb, .02); kutu("kulubearka", (8, .08, 1.7), (x, 86.7, G0 + 1.1), kb, .02); kutu("bank", (7.4, .45, .10), (x, 86.2, G0 + .5), ren[1], .02)
     # ── kasaba ve tepeler ──
@@ -51,10 +53,10 @@ def kur():
     nesne("tepeler", v, f, tp, False)
     # ── projektör direkleri ──
     I = {"projektor": [], "gece": [], "safak": [], "tribun": []}; lm = isiyan("plamba", (.82, .93, 1.), 260.)
-    for x, yy in ((-60, 108), (60, 108), (-64, 4), (64, 4)):
-        z = G0 + 26.5; P = bos("direk", (x, yy, z)); he = Vector((x * .15, 48, G0)); q = (he - Vector((x, yy, z))).to_track_quat("-Y", "Z").to_euler(); P.rotation_euler = q
+    for x, yy in ((-64, 107), (63, 108), (-64, 4), (64, 4)):
+        z = G0 + (15.8 if yy > 50 else 26.5); P = bos("direk", (x, yy, z)); he = Vector((x * .15, 48, G0)); q = (he - Vector((x, yy, z))).to_track_quat("-Y", "Z").to_euler(); P.rotation_euler = q
         for k in (-.7, .7): boru("govde", [(x + k, yy, G0), (x + k * .5, yy, z)], .20, cel)
-        for j in range(18): zz = G0 + 1 + j * 1.45; boru("cap", [(x - .7, yy, zz), (x + .6, yy, zz + 1.4)], .05, cel)
+        for j in range(9 if yy > 50 else 17): zz = G0 + 1 + j * 1.45; boru("cap", [(x - .7, yy, zz), (x + .6, yy, zz + 1.4)], .05, cel)
         bag(kutu("pkasa", (5.6, .25, 3.4), (0, .25, 0), cel, .03), P)
         for a in range(6):
             for b in range(4): g = bag(kutu("pl", (.62, .10, .52), (-2.15 + a * .86, 0, -1.2 + b * .80), lm, .02), P); g.visible_diffuse = g.visible_glossy = False if yy < 50 else True; g.visible_shadow = False; g.visible_diffuse = False; g.visible_volume_scatter = False
@@ -67,7 +69,7 @@ def kur():
 def cizim(cik, en, ornek, isik, I):
     S = bpy.context.scene; hep = isik == "hepsi"; n = lambda a: hep or a in isik.split(","); S.world.node_tree.nodes["Background"].inputs[1].default_value = 1.0 if n("safak") else .0; b = bpy.data.materials
     def g(ad, v): [q for q in b[ad].node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0].inputs["Emission Strength"].default_value = v
-    g("plamba", 260. if n("projektor") else 0.); g("tlamba", 26. if n("tribun") else 0.)
+    g("plamba", 260. if n("projektor") else 0.); g("tlamba", 26. if n("tribun") else 0.); g("panoisik", 2.4 if n("tribun") else 0.)
     if not n("gece"): [b["ev"].node_tree.links.remove(l) for l in list(b["ev"].node_tree.links) if l.to_socket.name == "Emission Strength"]; g("ev", 0.)
     sis = I.pop("sis"); S.render.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = ornek; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.volume_bounces = 0; c.transparent_max_bounces = 8; c.volume_max_steps = 64; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6.; S.render.film_transparent = False; sis[0].hide_render = not n("projektor")
     for ad, l in I.items():

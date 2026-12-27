@@ -118,5 +118,12 @@ def deri(ad, renk, puruz=.48):
     m = M(ad); a = m.vor(m.kor((1, 1, 1)), 620); b = m.vor(m.kor((1, 1, 1)), 260, "SMOOTH_F1"); w = m.gur(m.kor((1, 1, 1)), 24, 8, .75); r = m.kar(m.ramp(w, (.55, 0.), (.72, .55)), renk, tuple(min(1, q * 3.2 + .02) for q in renk)); return m.set(renk=r, puruz=m.ramp(w, (.3, puruz - .12), (.7, puruz + .18)), normal=m.kab(b, .25, .0006, m.kab(a, .35, .0004)))
 def kagit(ad="kagit", renk=(.74, .68, .56)):
     m = M(ad); g = m.gur(m.kor((1, 1, 1)), 900, 4, .6); b = m.gur(m.kor((1, 1, 1)), 9, 6, .6); return m.set(renk=m.kar(.35, renk, m.ramp(b, (.3, .78), (.7, 1.06)), "MULTIPLY"), puruz=.88, normal=m.kab(g, .10, .0002, m.kab(b, .16, .004)), yansi=.25, sss=.0)
+def resim(ad, dosya, taban=(.74, .68, .56), puruz=.88, isik=0., guc=1.1):
+    m = M(ad); t = m.n("TexImage"); t.image = bpy.data.images.load(dosya); t.extension = "EXTEND"; m.l(m.k.outputs["UV"], t.inputs[0]); c = t.outputs[0]
+    if isik: return m.set(renk=(.01, .01, .012), puruz=.35, isik=c, isikg=isik)
+    g = m.gur(m.kor((1, 1, 1)), 900, 4, .6); b = m.gur(m.kor((1, 1, 1)), 9, 6, .6); q = m.gur(m.kor((1, 1, 1)), 34, 5, .6); return m.set(renk=m.kar(1., tuple(x * guc for x in taban), c, "MULTIPLY"), puruz=puruz, normal=m.kab(q, .10, .0016, m.kab(g, .16, .0003, m.kab(b, .28, .005))), yansi=.22)
+def camduz(ad):
+    """pencere camı: içeriyi yansıtır, dışarısı saydam kalır"""
+    m = M(ad); f = m.n("Fresnel"); f.inputs["IOR"].default_value = 1.52; g = m.n("BsdfGlossy"); g.inputs["Roughness"].default_value = .012; t = m.n("BsdfTransparent"); x = m.n("MixShader"); m.l(f.outputs[0], x.inputs[0]); m.l(t.outputs[0], x.inputs[1]); m.l(g.outputs[0], x.inputs[2]); m.l(x.outputs[0], m.o.inputs[0]); return m.m
 def camsi(ad, renk=(1, 1, 1), puruz=.0, ior=1.5): return M(ad).set(renk=renk, puruz=puruz, gecir=1., ior=ior)
 def isiyan(ad, renk, guc): m = M(ad); return m.set(renk=(0, 0, 0), isik=renk, isikg=guc)
