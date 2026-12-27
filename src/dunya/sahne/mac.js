@@ -1,5 +1,6 @@
 /* MAÇ FİLMİ · haftanın maçı sahada. Oyuncular görünmez: forma, şort, tozluk, krampon. Arkada o haftanın örgü şehri.
    Goller gerçek haftadan gelir: hangi gün, hangi ders. Ölçüler metre; bütün dünya onda birine küçültülüp çizilir. */
+import { ON_BIR } from "../icerik/sabit.js";
 import { THREE, V, PI, TAU, dik, coklu, birlestir, parca, kutu, silindir, kure, halka, ip, jakar, resimli, kumas, rast, kis, kar, yum, karis, FONT } from "../yapi.js";
 import { yaziGeo } from "../nakis.js";
 import { sehirKur, gokCiz, SEHIR } from "./sehir.js";
@@ -14,7 +15,7 @@ export const BAHANE = {
   BEL: ["BELKİ", "GALİBA", "SANIRIM", "HERHAL", "KAÇTI", "TAHMİN", "BİLMEM", "İYİ Mİ", "NEREDE", "SİS", "?"], KAS: ["KÂĞIT 1", "KÂĞIT 2", "KÂĞIT 3", "HL", "SL", "ESSAY", "KAYNAK", "VERİ", "ORAL", "SÜRE", "KASIM"], "YDİ": ["YEDİ", "7", "SINIR", "KRİTER", "DETAY", "ÖRNEK", "TERİM", "YAPI", "HASSAS", "İNCE", "ÜST"],
 };
 /* bizim on bir: kalede uyku, geride çekirdek, önde altı ders */
-export const ON_BIR = [["uyku", "UYKU", 1], ["tok", "TOK", 2], ["ee", "EE", 4], ["cas", "CAS", 5], ["fr", "FRA", 3], ["tr", "TÜR", 8], ["sen", "SEN", 10], ["en", "İNG", 6], ["bio", "BİY", 7], ["mat", "MAT", 9], ["gp", "SİY", 11]];
+export { ON_BIR };
 const DIZ = [[-0.94, 0], [-0.60, -0.62], [-0.66, -0.22], [-0.66, 0.22], [-0.60, 0.62], [-0.28, -0.42], [-0.36, 0.0], [-0.28, 0.42], [0.10, -0.70], [0.16, 0.0], [0.10, 0.70]];
 
 /* ── dikiş parçaları ── */

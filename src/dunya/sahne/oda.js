@@ -1,5 +1,6 @@
 /* TERZİHANE · statın altındaki oda. Tek kesintisiz mekân: her özellik odadaki bir eşya, kamera aralarında yürür.
    Duvarlar tribünün altı gibi yelpaze açılır, tavan tribün basamaklarının alt yüzüdür. */
+import { CEKMECE } from "../icerik/sabit.js";
 import { THREE, V, PI, TAU, dik, coklu, birlestir, parca, kutu, silindir, kure, halka, donel, ip, levha, yatay, sekil, yuvar, cokgen, jakar, resimli, kumas, kumasla, rast, kis, kar, yum, karis, mat, FONT } from "../yapi.js";
 import { yaziGeo, izle } from "../nakis.js";
 import { statKur } from "./stat.js";
@@ -156,7 +157,7 @@ function dolapKur(v) {
 }
 
 /* çekmece adları: ilk on çekmece eski bölümler, sarı etiketliler doğrudan bir oda */
-export const CEKMECE = ["BUGÜN", "ÖDÜLLER", "YARIŞ", "ÇALIŞMA", "AJANDA", "RUTİN", "KADRO", "MAÇ GÜNÜ", "YÖNETİM", "KARİYER", "PAKETLER", "BOĞAZİÇİ", "NATE", "KARTLAR", "AYARLAR"];
+export { CEKMECE };
 /* ══ YUMAK RAFI ══ her göz bir konu; dolaşık olan zayıf, sarılı olan sağlam */
 function rafKur(v) {
   const g = new THREE.Group(), l = [], n = 6, k = 5, w = 0.255, h = 0.235, D = 0.26, x0 = -(n * w) / 2, y0 = 0.96; for (let i = 0; i <= n; i++) l.push(parca(kutu(0.018, k * h + 0.02, D, 0.003, 1), "ahsap", 0.009, "#80502f", { p: [x0 + i * w, y0 + (k * h) / 2, D / 2] })); for (let j = 0; j <= k; j++) l.push(parca(kutu(n * w + 0.05, 0.020, D + 0.012, 0.004, 1), "ahsap", 0.009, "#8a5836", { p: [0, y0 + j * h, D / 2] })); l.push(parca(kutu(n * w, k * h, 0.01, 0, 1), "ahsap", 0.009, "#452a1b", { p: [0, y0 + (k * h) / 2, 0.012] })); const r = rast(19); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = (v.konu && v.konu[i] && v.konu[i][j]) || 0.5; const c = karis(v.dersRenk[i], "#6d6a66", kis(0.55 - q, 0, 0.55)); const R = kar(0.060, 0.092, q); const x = x0 + (i + 0.5) * w, y = y0 + j * h + R + 0.010; if (q < 0.34) { /* kördüğüm: dağınık ip yığını */ const nk = []; for (let z = 0; z < 26; z++) nk.push(V((r() - 0.5) * 0.17, (r() - 0.5) * 0.11, (r() - 0.5) * 0.13)); l.push(parca(ip(nk, 0.0062, 170, 5, true), "iplik", 0.011, c, { p: [x, y0 + j * h + 0.070, D * 0.55] })); } else l.push(...E.tasi(E.yumak(c, R, { tohum: i * 7 + j, n: 7, bol: 32, kn: 5 }), [x, y, D * 0.55])); }

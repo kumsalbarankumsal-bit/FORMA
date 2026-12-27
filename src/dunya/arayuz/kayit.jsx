@@ -4,7 +4,7 @@ import { YanPano, saatYaz } from "./pano.jsx";
 import { DersSec, Ikon, Ayr, Kaydirak, Yama } from "./parca.jsx";
 import { pidBilgi, dersPid, pidDers, tarihKisa, gunEkle } from "../beyin.js";
 import { FORMA_AD } from "../evrenVeri.js";
-const z2 = (n) => String(n).padStart(2, "0"); const TUR = [["hucumHareketleri", "Yeni konu"], ["bitiricilik", "Soru çözümü"], ["duranTop", "Ezber, kart"], ["pasCalismasi", "Özet, anlatım"], ["savunmaSekli", "Hata analizi"], ["macProvasi", "Süreli deneme"], ["kondisyonSeans", "Uzun okuma"]];
+const z2 = (n) => String(n).padStart(2, "0"); export const TUR = [["hucumHareketleri", "Yeni konu"], ["bitiricilik", "Soru çözümü"], ["duranTop", "Ezber, kart"], ["pasCalismasi", "Özet, anlatım"], ["savunmaSekli", "Hata analizi"], ["macProvasi", "Süreli deneme"], ["kondisyonSeans", "Uzun okuma"]];
 export const EK_DERS = [["tok", "TOK", "#3f6fb5"], ["ee", "EE", "#7a4fb0"], ["ia", "IA", "#2c8a86"], ["cas", "CAS", "#c96a2b"], ["deneme", "DNM", "#8a2c3c"]];
 export const KAYIT_CSS = `
 .e-sure { display: flex; align-items: baseline; gap: 12px; } .e-sure b { font-size: 74px; line-height: .9; min-width: 2.1ch; color: var(--ip2); } .e-sure span { font-weight: 650; font-size: 19px; }
