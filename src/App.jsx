@@ -9,6 +9,8 @@ import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
 import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
+import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
+import { azMi } from "./ib/hareket.js";
 import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./ib/cozunurluk.jsx";
 
 /* ══════════════════════════════════════════════════════════════
@@ -16240,7 +16242,7 @@ export default function App() {
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
   useMemo(() => { if (!d) return; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
   const dunya = useDunya(d, bugun, ibApi, simdi);
-  if (yuk || !d) return <Acilis />;
+  if (yuk || !d) return <Acilis />; if (mod === "ib") setTimeout(perdeBitir, 900);
   const kilitli = d.gunluk.sonIslenen === bugun;
   const macFx = d.sezon.fikstur.find((f) => f.tarih === bugun && !f.ertelendi);
   const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
@@ -16255,6 +16257,9 @@ export default function App() {
   };
   bildirimD.current = { d, bugun };
   ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekYaz(v); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  /* v81 · terzihanenin eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Nate */
+  ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
+  ibApi.nateSor = async (gecmis, soru) => { try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
   const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
@@ -16402,13 +16407,10 @@ function SurumSeridi({ temizlik, yapim }) {
       Eski dağıtım önbelleği temizlendi ({temizlik.sw} service worker, {temizlik.cache} önbellek). Kayıtlara dokunulmadı.</div>}
   </div>;
 }
-function Acilis() { return <div style={{ ...T.kok, background: "#040B08", display: "flex", alignItems: "center", justifyContent: "center" }} className="pes-kok ar-kok">
-  <Stil /><ArenaStil />
-  <div style={{ textAlign: "center", zIndex: 3, width: 250 }}>
-    <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 46, color: "#FFFFFF", letterSpacing: "0.04em", lineHeight: 1 }}>FORMA<span style={{ color: "var(--vurgu)" }}>TD</span></div>
-    <div style={{ marginTop: 16 }}><ArCubuk oran={1} akis yukseklik={4} renk="var(--vurgu)" /></div>
-    <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 10, letterSpacing: "0.34em", color: AR.lo, marginTop: 12 }}>ARENA YÜKLENİYOR</div>
-  </div></div>; }
+function Acilis() { useEffect(() => { perdeAc({ az: azMi() }); }, []); return <div style={{ position: "fixed", inset: 0, background: "#0a1220" }} />; }
+/* armadaki desen adını maç filmindeki formaya çevirir */
+const FORMA_DESEN_ES = { serit: "cubuk", cizgili: "iplik", yatay: "enine", cember: "enine", capraz: "kusak", kusak: "kusak", esarp: "kusak", saltire: "kusak", chevron: "zikzak", dalga: "zikzak", kanton: "yari", yarim: "yari", ceyrek: "damali" };
+function formaDesen(ad) { try { return FORMA_DESEN_ES[armaKimlik(ad).desen] || "duz"; } catch (e) { return "duz"; } }
 function Kunye({ d, bugun, simdi, kilitli, genis = false, kayitCip }) {
   const sira = siramiz(d), hafta = Math.floor(gunFark(bugun, d.sezon.baslangic) / 7) + 1;
   const kilit = dkStr(d.ayarlar.macSaati) - simdi;
