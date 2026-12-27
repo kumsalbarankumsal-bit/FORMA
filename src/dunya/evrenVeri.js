@@ -1,5 +1,6 @@
 /* EVREN VERİSİ · kayıttaki gerçek çalışmayı terzihanedeki eşyaların diline çevirir. Saf hesap; hiçbir şey yazmaz.
    1 dakika çalışma = 1 ilmek. Stat sezonun toplam saatiyle örülür; forma ölçülen notla, yumak konuya güvenle dolar. */
+import { kureVeri } from "./kureVeri.js";
 import { DERSLER, DERS_SIRA } from "../ib/veri.js";
 import { DR, BLOK, kis, planAl, gunDurum, haftaBasi, gunEkle, gunNo, gunFarki, haftaHedef, pidDers, tribun, tarihKisa } from "./beyin.js";
 import { SEHIRLER, rotaKur, sehirAl, pazartesi, EV } from "./icerik/sehirler.js";
@@ -45,7 +46,8 @@ export function manset(H, sz, kutu, gun) { const t = new Date(H.bugun + "T12:00:
 export function evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas: bakBas }) {
   const y = y81Al(d); const bu = haftaBasi(H.bugun); const bas = bakBas || bu; const ilk = H.ib.oturum.ilkSinav; const tur = y.tur || turKur(H.bugun, ilk); const ol = sezonOlcu(H, sz); const { plan, durum } = planRenk(H, d, gruplar, bas); const tr = tribun(H);
   const ti = Math.round(gunFarki(bu, tur.bas) / 7); const cek = H.cek && H.cek.puan ? H.cek.puan : 0; const top = H.dersler.reduce((s, x) => s + (x.notTam || 0), 0) + cek;
-  return { y, turK: tur, olcu: ol, bakBas: bas, sehir: haftaSehir(tur, bas, ilk) || haftaSehir(tur, tur.bas, ilk), hazirlik: bas < tur.bas,
+  const sh = haftaSehir(tur, bas, ilk) || haftaSehir(tur, tur.bas, ilk), oncekiS = haftaSehir(tur, gunEkle(bas, -7), ilk); const kure = kureVeri({ kh, dersRenk: DERS_SIRA.map((q) => DR[q]), renk, sehir: sh, onceki: oncekiS });
+  return { kure, y, turK: tur, olcu: ol, bakBas: bas, sehir: haftaSehir(tur, bas, ilk) || haftaSehir(tur, tur.bas, ilk), hazirlik: bas < tur.bas,
     v: { renk, dersRenk: DERS_SIRA.map((q) => DR[q]), kalanGun: Math.max(0, H.kalanGun), hafta: Math.max(0, ti), ilerleme: Math.max(0.015, ol.oran),
       kadro: H.dersler.map((x) => ({ ad: FORMA_AD[x.id], kod: FORMA_KOD[x.id], no: FORMA_NO[x.id], desen: FORMA_DESEN[x.id], iki: x.id === "mat" ? "#10182c" : "#ffffff", dolu: x.not == null ? 0.14 : Math.round(kis(x.not / 7, 0.12, 1) * 50) / 50, ter: Math.round(kis((x.dk7 || 0) / 360, 0, 1) * 10) / 10 })),
       tur: tur.liste.map((id) => sehirAl(id)).filter(Boolean).map((s) => ({ id: s.id, yer: s.yer, renk: s.renk, tip: s.tip || 0 })), kilim: { toplam: top, cek, ders: H.dersler.map((x) => ({ renk: DR[x.id], not: x.notTam || 0 })) }, plan, planDurum: durum,
