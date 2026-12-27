@@ -9,6 +9,8 @@ import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
 import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
+import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
+import { pidDers } from "./dunya/beyin.js";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
 import { azMi } from "./ib/hareket.js";
 import { calEski, ayarla as dunyaSesAyar, uyandir as sesUyandir, muzikVar, hal as sesHal, sahne as sesSahne } from "./dunya/ses.js";
@@ -12333,13 +12335,16 @@ const ODAK_TUR = [
 const sureYazi = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   return h ? `${h}:${z2(m)}:${z2(x)}` : `${z2(m)}:${z2(x)}`; };
 
+const seansKimlik = (d, pid, konuId, konuAd) => { const p = (d.oyuncular || []).find((x) => x.id === pid) || {}; const did = pidDers(dersGruplari(d), pid); const k = konuId ? (d.konular || []).find((x) => x.id === konuId) : null; return { did, dersAd: p.kisaAd || p.ad || "Çalışma", konuAd: k ? k.ad : konuAd || "" }; };
+const raporOdul = (r, bugun) => { try { const s = oyunDurum(r.sonraD, bugun); return s && r.once ? s.paketler.filter((p) => !r.once.paketler.some((q) => q.id === p.id)).length : 0; } catch (e) { return 0; } };
 function OdakKatmani({ d, kaydet, bugun, git, genis }) {
   const [kurulum, setKurulum] = useState(null);
   const [acik, setAcik] = useState(true);
   const [rapor, setRapor] = useState(null);
+  const [ayr, setAyr] = useState(false);
   const [simdi, setSimdi] = useState(() => Date.now());
   const as = d && d.oyun && d.oyun.aktifSeans;
-  useEffect(() => { const f = (ayar) => { if (d && d.oyun && d.oyun.aktifSeans) setAcik(true); else setKurulum(ayar || {}); }; ODAK_HAT.add(f); return () => ODAK_HAT.delete(f); }, [d]);
+  useEffect(() => { const f = (ayar) => { if (d && d.oyun && d.oyun.aktifSeans) setAcik(true); else if (ayar && ayar.hemen && ayar.pid) { (kaydet.sessiz || kaydet)(odakBaslat(d, { pid: ayar.pid, konuId: ayar.konuId, hedef: ayar.hedef || 50 }, Date.now())); setAcik(true); setAyr(false); Ses.cal("dudukBas"); } else setKurulum(ayar || {}); }; ODAK_HAT.add(f); return () => ODAK_HAT.delete(f); }, [d]);
   useEffect(() => { if (!as) return; setSimdi(Date.now()); const iv = setInterval(() => setSimdi(Date.now()), 1000); return () => clearInterval(iv); }, [as && as.id]);
   const sessiz = kaydet.sessiz || kaydet;
   const bitir = (sonuc) => {
@@ -12353,14 +12358,18 @@ function OdakKatmani({ d, kaydet, bugun, git, genis }) {
     if (r.seans) { Ses.cal("dudukSon"); setRapor({ once, sonraD: r.d, seans: r.seans }); } else Ses.cal("kapa");
   };
   if (!d) return null;
-  return <>
+  return <><style>{SEANS_CSS}</style>
     {kurulum && !as && <OdakKurulum d={d} bugun={bugun} ayar={kurulum} kapat={() => setKurulum(null)} genis={genis}
       basla={(ayar) => { sessiz(odakBaslat(d, ayar, Date.now())); setKurulum(null); setAcik(true); Ses.cal("dudukBas"); }} />}
-    {as && acik && <OdakEkrani d={d} as={as} simdi={simdi} bugun={bugun} genis={genis}
+    {as && acik && !ayr && <SeansEkran key={as.id} as={as} aktifDk={odakAktifMs(as, simdi) / DK_MS} durakli={odakDurakli(as)} tavan={Math.min(240, Math.max(as.hedef * 1.5, as.hedef + 30))} {...seansKimlik(d, as.pid, as.konuId, as.konuAd)} gece={uykuPencereMi(new Date(simdi).getHours() + new Date(simdi).getMinutes() / 60, ritimGuvenli(d))}
       duraklat={() => { sessiz(odakDurakli(as) ? odakSurdur(d, Date.now()) : odakDuraklat(d, Date.now())); Ses.cal("tik"); }}
-      kucult={() => setAcik(false)} bitir={bitir} vazgec={() => { sessiz(odakVazgec(d)); Ses.cal("kapa"); }} />}
+      kucult={() => setAcik(false)} ayrinti={() => setAyr(true)} bitir={bitir} vazgec={() => { sessiz(odakVazgec(d)); Ses.cal("kapa"); }} />}
+    {as && acik && ayr && <OdakEkrani d={d} as={as} simdi={simdi} bugun={bugun} genis={genis}
+      duraklat={() => { sessiz(odakDurakli(as) ? odakSurdur(d, Date.now()) : odakDuraklat(d, Date.now())); Ses.cal("tik"); }}
+      kucult={() => setAyr(false)} bitir={bitir} vazgec={() => { sessiz(odakVazgec(d)); Ses.cal("kapa"); }} />}
     {as && !acik && <OdakMini d={d} as={as} simdi={simdi} ac={() => setAcik(true)} genis={genis} />}
-    {rapor && <SeansRaporu d={rapor.sonraD} once={rapor.once} seans={rapor.seans} bugun={bugun} genis={genis}
+    {rapor && !rapor.odul && <SeansSonu {...seansKimlik(d, rapor.seans.pid)} dakika={rapor.seans.dakika} soru={rapor.seans.soru} dogru={Math.round((rapor.seans.soru * rapor.seans.dogruluk) / 100)} oduller={raporOdul(rapor, bugun)} yeni={() => { const s = rapor.seans; setRapor(null); sessiz(odakBaslat(d, { pid: s.pid, konuId: s.konuId, hedef: 50 }, Date.now())); setAcik(true); Ses.cal("dudukBas"); }} masa={() => setRapor(null)} odulAc={() => setRapor({ ...rapor, odul: true })} />}
+    {rapor && rapor.odul && <SeansRaporu d={rapor.sonraD} once={rapor.once} seans={rapor.seans} bugun={bugun} genis={genis}
       kapat={() => setRapor(null)} git={(s) => { setRapor(null); git(s); }} yeni={() => { setRapor(null); setKurulum({}); }} />}
   </>;
 }

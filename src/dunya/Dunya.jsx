@@ -14,7 +14,9 @@ import { evrenAl, evrenBirak, zoomTam } from "./arayuz/evrenTek.js";
 import { perdeBitir, perdeOran } from "./arayuz/perdeTek.js";
 import { MasaEkran, MASA_CSS } from "./arayuz/masaEkran.jsx";
 import { KAGIT_CSS } from "./arayuz/masaKagit.jsx";
+import { sahneSaati } from "./gunes.js";
 import { YOL_CSS } from "./arayuz/yolGecis.jsx";
+import { SEANS } from "./arayuz/seansEkran.jsx";
 import { kariyerHesap, kariyerIsle, imzala as sozImza, teklifler, y82Yaz, cevapla } from "./kariyerVeri.js";
 import { olayBaglam, gununOlayi } from "./insanlar.js";
 import { AnaEkran, ANA_CSS, DunyaAcilis } from "./arayuz/anaEkran.jsx";
@@ -76,7 +78,7 @@ export function Dunya(p) {
   /* günün mesajı güne bir kez seçilir; gün içinde değişmez */ const olayR = useRef({}); const olay = useMemo(() => { if (!K) return null; const c = K.y.cevap.find((q) => q.tarih === bugun); if (c) return { id: c.id, kim: c.kim, tarih: bugun, metin: c.metin, cevap: [] }; if (olayR.current.t === bugun) return olayR.current.o; try { olayR.current = { t: bugun, o: gununOlayi(olayBaglam({ d, H, K, sz, bugun, simdi, pidDers, gruplar }), bugun, K.y.cevap) }; } catch (e) { console.error("olay", e); olayR.current = { t: bugun, o: null }; } return olayR.current.o; }, [K, bugun]);
   useEffect(() => { if (!K) return; const y = kariyerIsle(dR.current, K, bugun); if (y) sessiz(y); }, [K, bugun]);
   const ad = (d.kulup && d.kulup.ad) || "FORMA"; const renk = useMemo(() => renkBul(api, ad), [ad]); const y81 = y81Al(d); const ilkSinav = H.ib.oturum.ilkSinav;
-  const evv = useMemo(() => evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas }), [H, sz, kutu, gun, renk, bas]); const evvR = useRef(evv); evvR.current = evv; const mac = sz.bu.mac;
+  const evv = useMemo(() => evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas }), [H, sz, kutu, gun, renk, bas]); const evvR = useRef(evv); evvR.current = evv; const mac = sz.bu.mac; SEANS.v = { H, K, mac, ad: (d.kulup && d.kulup.ad) || "FORMA", renk };
   const yeni = ODA_ID.has(sekme) && !kilit; const durak = yeni ? DUR[sekme] : null; const durR = useRef(durak); durR.current = durak; const panelR = useRef(null); const didR = useRef(did); didR.current = did; const evR = useRef(null); evR.current = ev;
 
   /* ── gezinme ── */
@@ -86,7 +88,7 @@ export function Dunya(p) {
   const filmAc = useCallback((b) => { const h = sz.haftalar.find((q) => q.bas === (b || bu)); const m = h && h.mac; if (!m || m.tatil) { tost(m ? "Milli arada maç yok" : "Bu haftanın maçı yok"); return; } if (!evR.current || evR.current.mesgul) { if (!evR.current) tost("Film için üç boyutlu dünya gerekiyor"); return; } setDevam(false); setFilm(m); }, [sz, bu]);
   const is = useCallback((ne, q = {}) => { const cur = dR.current; const pid = q.pid || (q.did ? dersPid(api.gruplar, q.did) : null);
     if (ne.startsWith("ib:")) { setDevam(false); eylem({ ib: ne.slice(3) }); return; } if (ne.startsWith("eski:")) { git(ne.slice(5), q.a); return; }
-    if (ne === "elle") { setIlk({ pid, dk: q.dk, tarih: q.tarih, konu: q.konu, k: Date.now() }); git("kayitmasa", { ilk: 1 }); return; } if (ne === "odak") { setDevam(false); api.odakAc(pid ? { pid } : {}); return; } if (ne === "olcum") { setDevam(false); setOlcum({ did: q.did }); return; } if (ne === "mektup") { setDevam(false); setMektup(true); return; }
+    if (ne === "elle") { setIlk({ pid, dk: q.dk, tarih: q.tarih, konu: q.konu, k: Date.now() }); git("kayitmasa", { ilk: 1 }); return; } if (ne === "odak") { setDevam(false); api.odakAc(pid ? { pid, hemen: !!q.hemen, konuId: q.konuId } : {}); return; } if (ne === "olcum") { setDevam(false); setOlcum({ did: q.did }); return; } if (ne === "mektup") { setDevam(false); setMektup(true); return; }
     if (ne === "kadro") { git("oyuncular"); setDid(q.did || null); return; } if (ne === "sezon") { if (q.h) setBas(q.h); git("sezonyolu"); return; } if (ne === "sim") { git("simulator"); return; } if (ne === "konuk") { git("konuk"); setKim(q.kim || null); return; } if (ne === "kart") { setDevam(false); setKart(q.h || null); return; } if (ne === "kulup") { git("kulupoda"); return; } if (ne === "plan") { setBas(bu); git("plan"); return; } if (ne === "devam") { devamAc(); return; } if (ne === "film") { filmAc(q.h); return; } if (ne === "acilis") { aclAcR.current(); return; } if (ODA_ID.has(ne)) { git(ne); return; }
     if (ne === "blok" && pid) { /* bu haftada bugünden sonraki ilk boş yer */ let b0 = haftaBasi(bugun); const s = new Date().getHours() + new Date().getMinutes() / 60; for (let h = 0; h < 2; h++, b0 = gunEkle(b0, 7)) { const { g } = planAl(cur, b0); for (let i = 0; i < 7; i++) { const t = gunEkle(b0, i); if (t < bugun) continue; for (const b of BLOK) { if (g[i][b.id] || (t === bugun && b.bas < s)) continue; const y = g.map((e) => ({ ...e })); y[i][b.id] = pid; kaydet(planYaz(cur, b0, y)); ses("tik"); tost(`${pidBilgi(cur, api.gruplar, pid).ad}: ${tarihKisa(t)}, ${b.ad.toLocaleLowerCase("tr")} bloğu`, () => kaydet(cur)); return; } } } tost("Bu iki haftada boş blok kalmadı"); } }, [git, eylem, api, bugun, bu, kaydet, devamAc, filmAc]);
   const aclAcR = useRef(() => {}); const isR = useRef(is); isR.current = is; const gitR = useRef(git); gitR.current = git;
@@ -103,7 +105,7 @@ export function Dunya(p) {
   /* ── üç boyutlu dünya ── */
   const kal = kalite === "pil" ? 0 : kalite === "yuksek" ? (yer.tel ? 1 : 2) : yer.tel ? 0 : 1;
   useEffect(() => { let bit = false; const y = yuva.current; if (!y) return; evrenAl(y, { kalite: kal, az, v: evvR.current, ses: (a, g) => cal(a, g), ustunde: (id) => setUs(id), sec: (id) => { if (SEK[id]) gitR.current(SEK[id]); }, oran: perdeOran }).then((e) => { if (!e) return; if (bit) return; e.saat(new Date().getHours() + new Date().getMinutes() / 60); const n = durR.current; if (n && n !== "tunel") e.git(n, { panel: panelR.current, sure: 0 }); setEv(e); window.__evren = e; e.sesIc = _ic; e.git0 = (s, a) => gitR.current(s, a); e.is0 = (n, q) => isR.current(n, q); setTimeout(perdeBitir, 60); }).catch((e) => { console.error(e); if (!bit) { setYok(true); perdeBitir(); } }); return () => { bit = true; setEv(null); evrenBirak(); }; }, [kal]);
-  useEffect(() => { if (ev) { ev.az = az; ev.m.rig.az = az; ev.m.rig.el = az ? 0 : 1; } }, [ev, az]); useEffect(() => { if (ev) ev.saat(simdi / 60); }, [ev, Math.floor(simdi / 5)]);
+  useEffect(() => { if (ev) { ev.az = az; ev.m.rig.az = az; ev.m.rig.el = az ? 0 : 1; } }, [ev, az]); useEffect(() => { if (ev) ev.saat(sahneSaati(bugun, simdi / 60)); }, [ev, bugun, Math.floor(simdi / 5)]);
   useEffect(() => { if (!ev) return; const f = () => ev.boyut(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [ev]);
   /* eski ekran ya da tam örten pencere açıkken dünya durur */
   useEffect(() => { if (ev) ev.durdur(!yeni); }, [ev, yeni]);
