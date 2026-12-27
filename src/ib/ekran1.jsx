@@ -1,7 +1,7 @@
 /* IB modu · Kokpit ve Dersler */
 import React, { useMemo, useState } from "react";
 import { DiplomaPlani } from "./plan.jsx";
-import { Bina } from "../dunya/Bina.jsx";
+import { Kilim } from "./kilim.jsx";
 import { azMi } from "./hareket.js";
 import { Ik, Durum, GeriSayim, Damga, Onay, tarihGun, tarihKisa, kalanYazi, tarihNesne, kimlik } from "./ortak.jsx";
 import { Halka, Kivilcim, CizgiGrafik, YatayCubuk, Sutunlar, Radar, IsiTakvim, IsiOlcek, Gosterge, Olcer, GrafikKart, Sayi, bicim } from "./grafik.jsx";
@@ -22,7 +22,7 @@ export function Kokpit({ H, ib, yaz, bugun, api, git, ac, tost }) {
   const modSec = (v) => { yaz((s) => ({ ...s, zihin: { ...s.zihin, gun: { ...s.zihin.gun, [bugun]: { ...(s.zihin.gun[bugun] || {}), mod: v, t: Date.now() } } } })); tost("Bugünün kaydı alındı"); };
   const bos = H.eksikNot === H.dersler.length && !ib.olcum.length;
   return <div className="ib-ekran ib-izg">
-    <Bina H={H} tema={ib.tema} kalite={api.grafik} az={azMi() || !!api.sakin} git={git} uz={uz} setUz={setUz} />
+    <Kilim H={H} az={azMi() || !!api.sakin} git={git} uz={uz} setUz={setUz} />
     <div className="ib-kahraman-izg">
       <div className="ib-izg">
       <Pafta className="ib-vurgulu" baslik="Diploma planı" alt="Her hücre bir puan. Dolu hücreler bugünkü durumun, çerçeveli olanlar hedefe kalan yol."

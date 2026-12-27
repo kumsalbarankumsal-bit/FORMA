@@ -1,7 +1,8 @@
-/* IB Dashboard · FORMA'nın ikinci modu. Aynı kayıt (d.ib), aynı hesap, ayrı bir dünya: mavi kopya. */
+/* IB Dashboard · FORMA'nın ikinci modu. Aynı kayıt (d.ib), aynı hesap, kumaşın öbür yüzü. */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IB_CSS, ibYaziYukle } from "./stil.js";
 import { IB_CSS2 } from "./stil2.js";
+import { KILIM_CSS } from "./kilim.jsx";
 import { IBOrtam, azMi } from "./hareket.js";
 import { Ik, Pencere, useTost, tarihGun } from "./ortak.jsx";
 import { Adim, Cipler, DersNokta, Duzey, OlcumFormu, TakvimFormu, CasFormu } from "./parca.jsx";
@@ -63,7 +64,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const kok = useRef(null); const ray = useRef(null); const [isaretY, setIsaretY] = useState(0);
   useEffect(() => { ibYaziYukle(); }, []);
   /* gövde zemini: kaydırma taşmasında FORMA'nın siyahı görünmesin */
-  useEffect(() => { const b = document.body; const eski = b.style.background; b.style.background = ib.tema === "gunduz" ? "#EEF3FA" : "#06142E"; const ust = kok.current && kok.current.closest("[data-arena-kok]"); const eu = ust && ust.style.background; if (ust) ust.style.background = b.style.background; document.documentElement.style.background = b.style.background; const m = document.querySelector('meta[name="theme-color"]'); const em = m && m.getAttribute("content"); if (m) m.setAttribute("content", ib.tema === "gunduz" ? "#EEF3FA" : "#06142E");
+  useEffect(() => { const b = document.body; const eski = b.style.background; b.style.background = ib.tema === "gunduz" ? "#E9DFCB" : "#0B1428"; const ust = kok.current && kok.current.closest("[data-arena-kok]"); const eu = ust && ust.style.background; if (ust) ust.style.background = b.style.background; document.documentElement.style.background = b.style.background; const m = document.querySelector('meta[name="theme-color"]'); const em = m && m.getAttribute("content"); if (m) m.setAttribute("content", ib.tema === "gunduz" ? "#E9DFCB" : "#0B1428");
     return () => { b.style.background = eski; if (ust) ust.style.background = eu || ""; document.documentElement.style.background = ""; if (m && em) m.setAttribute("content", em); }; }, [ib.tema]);
   const git = useCallback((id, a) => { setArg(a || null); setEkran(id); yazYerel("forma:ib:ekran", id); setHizli(false); try { api.ses("dokun"); } catch (e) {} try { window.scrollTo({ top: 0 }); } catch (e) {} }, [api]);
   useLayoutEffect(() => { const el = ray.current && ray.current.querySelector('[aria-current="page"]'); if (el) setIsaretY(el.offsetTop); }, [ekran]);
@@ -89,7 +90,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const baslik = ekran === "dersler" && arg && arg.did && DERSLER[arg.did] ? DERSLER[arg.did].ad : E.ad;
   return <IBOrtam.Provider value={{ tema: ib.tema, kalite: 2, az }}>
     <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} style={{ "--olcek": olcek || 1 }}>
-      <style>{IB_CSS + IB_CSS2 + SM_CSS}</style>
+      <style>{IB_CSS + IB_CSS2 + SM_CSS + KILIM_CSS}</style>
       <div className="ib-iskelet">
         <nav className="ib-ray" aria-label="IB bölümleri" ref={ray}>
           <div className="ib-amblem"><Amblem /><div><div className="ib-amblem-ad">Diploma</div><div className="ib-amblem-alt">{ib.oturum.ad}</div></div></div>
