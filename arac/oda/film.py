@@ -1,0 +1,29 @@
+"""EXR kareleri → uygulamanın filmi. bv python: film.py yol <kare klasörü> <çıktı.mp4> [kbit]  ·  film.py saha <şerit klasörü> <durağan.exr> <public/masa> <veri/saha.json> [kbit]
+Pozlama koridorda gözün alışması gibi yavaş değişir; renk eğrisi tek yerdedir ki film, durağan kare ve şerit birbirini tutsun."""
+import sys, os, glob, json, math, subprocess, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from bak import oku; from PIL import Image
+def ton(a, k):
+    b = np.maximum(a, 0) * k; b = b * np.array([1.02, 1., .985]); y = (b * np.array([.3, .55, .15])).sum(-1, keepdims=True); b = np.maximum(y + (b - y) * 1.12, 0); b = (b * (2.51 * b + .03)) / (b * (2.43 * b + .59) + .14); b = np.clip(b, 0, 1) ** (1 / 2.2); return b
+def parla(a, k):
+    """ışıkların çevresindeki yumuşak parlama"""
+    h, w = a.shape[:2]; q = max(1, w // 480); H, W = h // q * q, w // q * q; p = np.clip(a * k - 1.6, 0, 12.)[:H, :W].reshape(H // q, q, W // q, q, 3).mean((1, 3)); B = W // q // 3; g = np.pad(p, ((B, B), (B, B), (0, 0))); F = np.fft.rfft2(g, axes=(0, 1)); fy, fx = np.fft.fftfreq(g.shape[0])[:, None], np.fft.rfftfreq(g.shape[1])[None]; w_ = W / q; t = sum(np.exp(-2 * (math.pi * r * w_) ** 2 * (fx ** 2 + fy ** 2)) * c for r, c in ((1 / 260, .30), (1 / 70, .22), (1 / 22, .16))); t = np.fft.irfft2(F * t[..., None], s=g.shape[:2], axes=(0, 1))[B:-B, B:-B]; t = np.stack([np.asarray(Image.fromarray(t[..., c].astype("f4"), "F").resize((w, h), Image.BICUBIC)) for c in range(3)], -1); t = np.maximum(t, 0)
+    return a + t / k
+def sekiz(b, i=0): r = np.random.default_rng(i); return (np.clip(b + (r.random(b.shape) - .5) / 255, 0, 1) * 255 + .5).astype("uint8")
+SAHA_K = .40
+def yaz(kare, cik, en, boy, fps, kbit, dongu=False):
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{en}x{boy}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryslow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-b:v", f"{kbit}k", "-maxrate", f"{kbit * 2}k", "-bufsize", f"{kbit * 3}k", "-x264-params", "aq-mode=3:aq-strength=1.1:deblock=-1,-1", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-movflags", "+faststart", cik], stdin=subprocess.PIPE)
+    for k in kare: p.stdin.write(k.tobytes())
+    p.stdin.close(); p.wait()
+if __name__ == "__main__":
+    if sys.argv[1] == "yol":
+        L = sorted(glob.glob(sys.argv[2] + "/k*.exr")); lum = []
+        for f in L: a = oku(f)[..., :3]; lum.append(np.exp(np.log(a.mean(-1) + 2e-3).mean()))
+        lum = np.array(lum); n = len(L); k = np.clip(.075 / lum, .3, 3.2); s = np.linspace(0, 1, n); w = np.clip((s - .86) / .14, 0, 1); k = np.exp(np.convolve(np.pad(np.log(k), 14, mode="edge"), np.hanning(29) / np.hanning(29).sum(), "valid")); k = k * (1 - w) + SAHA_K * w; h, en = oku(L[0]).shape[:2]
+        yaz((sekiz(ton(parla(oku(f)[..., :3], k[i]), k[i]), i) for i, f in enumerate(L)), sys.argv[3], en, h, 24, int(sys.argv[4]) if len(sys.argv) > 4 else 7000); print("pozlama", k.round(2)[::12], round(os.path.getsize(sys.argv[3]) / 1e6, 2), "MB")
+    else:
+        _, _, K, D, C, V = sys.argv[:6]; d = oku(D)[..., :3]; im = Image.fromarray(sekiz(ton(parla(d, SAHA_K), SAHA_K))); im.save(C + "/saha.webp", quality=88, method=6); L = sorted(glob.glob(K + "/k*.exr"))
+        if L:
+            j = json.load(open(K + "/yer.json")); a = oku(L[0]); h, en = a.shape[:2]
+            def kare():
+                H = round(en * .625); g = np.asarray(Image.fromarray(np.uint8(0) * np.zeros((1, 1), "uint8")))
+                for i, f in enumerate(L): yield sekiz(ton(parla(oku(f)[..., :3], SAHA_K), SAHA_K), i)
+            yaz(kare(), C + "/saha.mp4", en, h, 24, int(sys.argv[6]) if len(sys.argv) > 6 else 5000); json.dump({"ust": round(1 - j["ust"], 5), "boy": round(j["ust"] - j["alt"], 5)}, open(V, "w")); print(os.path.getsize(C + "/saha.mp4") / 1e6, "MB")

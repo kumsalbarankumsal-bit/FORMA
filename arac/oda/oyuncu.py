@@ -115,6 +115,8 @@ def cek(C_, a, b, ad):
         t = time.time(); S.frame_set(i); S.render.filepath = C_ + "/_gec%d.exr" % os.getpid(); bpy.ops.render.render(write_still=True); os.rename(S.render.filepath, d); print("KARE", i, round(time.time() - t, 1), flush=True)
 def goz_kenar():
     """saha kenarındaki son bakış: yürüyüşün bittiği yer"""
-    k = bpy.context.scene.camera; k.data.lens = 28; k.data.clip_start = .03; k.location = (0, 7.6, G0 + 1.72); k.rotation_euler = (Vector((0, 88, G0 + 2.6)) - k.location).to_track_quat("-Z", "Y").to_euler()
+    k = bpy.context.scene.camera; k.data.lens = 28; k.data.clip_start = .03; k.location = (0, 7.6, G0 + 1.72); k.rotation_euler = (Vector((0, 88, G0 + 2.6)) - k.location).to_track_quat("-Z", "Y").to_euler(); k.data.dof.use_dof = True; k.data.dof.focus_distance = 38.; k.data.dof.aperture_fstop = 2.8
 if __name__ == "__main__":
-    import yol; I = disari.kur(); yol.kalabalik(); [setattr(l, "hide_render", True) for l in I["safak"]]; a, b = int(sys.argv[4]), int(sys.argv[5]); kur_mac(0, a, b); goz_kenar(); ayar(int(sys.argv[2]), int(sys.argv[3])); cek(sys.argv[1], a, b, int(sys.argv[6]) if len(sys.argv) > 6 else 1)
+    import yol, json; disari.YAPRAK = 170000; I = disari.kur(); yol.kalabalik(); [setattr(l, "hide_render", True) for l in I["safak"]]; a, b = int(sys.argv[4]), int(sys.argv[5]); kur_mac(0, a, b); goz_kenar(); ayar(int(sys.argv[2]), int(sys.argv[3]))
+    if os.environ.get("SERIT"): al, us = map(float, os.environ["SERIT"].split(",")); r = bpy.context.scene.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, al, us; os.makedirs(sys.argv[1], exist_ok=True); json.dump({"alt": al, "ust": us}, open(sys.argv[1] + "/yer.json", "w"))
+    cek(sys.argv[1], a, b, int(sys.argv[6]) if len(sys.argv) > 6 else 1)

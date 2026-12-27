@@ -11,6 +11,7 @@ import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
 import { pidDers } from "./dunya/beyin.js";
+import { DERSLER as IB_DERS } from "./ib/veri.js";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
 import { azMi } from "./ib/hareket.js";
 import { calEski, ayarla as dunyaSesAyar, uyandir as sesUyandir, muzikVar, hal as sesHal, sahne as sesSahne } from "./dunya/ses.js";
@@ -12335,7 +12336,7 @@ const ODAK_TUR = [
 const sureYazi = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   return h ? `${h}:${z2(m)}:${z2(x)}` : `${z2(m)}:${z2(x)}`; };
 
-const seansKimlik = (d, pid, konuId, konuAd) => { const p = (d.oyuncular || []).find((x) => x.id === pid) || {}; const did = pidDers(dersGruplari(d), pid); const k = konuId ? (d.konular || []).find((x) => x.id === konuId) : null; return { did, dersAd: p.kisaAd || p.ad || "Çalışma", konuAd: k ? k.ad : konuAd || "" }; };
+const seansKimlik = (d, pid, konuId, konuAd) => { const p = (d.oyuncular || []).find((x) => x.id === pid) || {}; const did = pidDers(dersGruplari(d), pid); const k = konuId ? (d.konular || []).find((x) => x.id === konuId) : null; return { did, dersAd: (did && IB_DERS[did] && (IB_DERS[did].kisa || IB_DERS[did].ad)) || p.kisaAd || p.ad || "Çalışma", konuAd: k ? k.ad : konuAd || "" }; };
 const raporOdul = (r, bugun) => { try { const s = oyunDurum(r.sonraD, bugun); return s && r.once ? s.paketler.filter((p) => !r.once.paketler.some((q) => q.id === p.id)).length : 0; } catch (e) { return 0; } };
 function OdakKatmani({ d, kaydet, bugun, git, genis }) {
   const [kurulum, setKurulum] = useState(null);

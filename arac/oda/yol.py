@@ -53,7 +53,7 @@ def tunel():
     for s in (-1, 1): [kutu("tled", (.02, y2 - y1 - .3, .025), (s * (bg + .13), (y1 + y2) / 2, G0 + z), isiyan("tled%d" % (z * 100), (1., .62, .26), 2.6), .004) for z in (.18,)]; kutu("dikme", (.16, .16, 2.8), (s * 1.55, y2, G0 + 1.4), sac, .01)
     I.append(alan("tl", (0, (y1 + y2) / 2, G0 + 2.7), (0, (y1 + y2) / 2, G0), .3, 5., 9., (1., .70, .42))); return I
 def kur():
-    I = disari.kur(); kalabalik(); I["ic"] = tunel(); oyuncu.kur_mac(-N, -1, N + 1); S = bpy.context.scene; k = S.camera; k.data.lens = 21; k.data.clip_start = .03; G0 = disari.G0
+    disari.YAPRAK = 170000; I = disari.kur(); kalabalik(); I["ic"] = tunel(); oyuncu.kur_mac(-N, -1, N + 1); S = bpy.context.scene; k = S.camera; k.data.lens = 21; k.data.clip_start = .03; G0 = disari.G0
     K = [(0, (0, -20.0, 1.62), (0, -12, 1.55)), (.16, (.05, -17.6, 1.60), (.10, -9, 1.55)), (.40, (-.06, -11.6, 1.60), (0, -2, 1.66)), (.62, (.04, -5.2, 1.62), (0, 12, 1.75)), (.80, (0, 1.4, 1.64), (0, 60, 3.2)), (1.0, (0, 7.6, 1.72), (0, 88, 2.6))]
     def ara(t, j):
         for (a, *A), (b, *B) in zip(K, K[1:]):
