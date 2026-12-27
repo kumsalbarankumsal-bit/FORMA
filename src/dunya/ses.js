@@ -5,7 +5,7 @@
 import { SR } from "./ses/uret.js";
 const kis = (v, a, b) => Math.max(a, Math.min(b, v)), kar = (a, b, t) => a + (b - a) * t, R = (a, b) => a + Math.random() * (b - a);
 let C = null, ana = null, cikis = null, G = null, yankiS = null, yankiT = null, isci = null, acik = true;
-const AY = { genel: 0.9, muzik: 0.8, ortam: 0.7, efekt: 1 };
+const AY = { genel: 0.9, muzik: 0.8, ortam: 0.7, efekt: 1 }; /* kullanıcının ayarı */ const KAZ = { muzik: 2.0, ortam: 1.9, efekt: 1.1 }; /* laptop hoparlöründe ölçülen denge */
 const D = {}, B = {}, istek = {}; /* D: dosyalar, B: işçinin ürettiği eşya sesleri */
 const K = { sahne: "oda", durak: "ana", yakin: 0, t: 0, muzik: false, odak: false, gece: false, gerilim: 0 };
 const simdi = () => C.currentTime; const git = (p, v, sn = 0.6) => { try { p.cancelScheduledValues(simdi()); p.setTargetAtTime(v, simdi(), Math.max(0.01, sn / 3)); } catch (e) {} };
@@ -18,7 +18,7 @@ function al(ad) { if (D[ad]) return Promise.resolve(D[ad]); if (istek[ad]) retur
 function kur() {
   if (typeof window === "undefined" || !acik) return null;
   if (!C) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; C = new A({ latencyHint: "interactive" }); ana = C.createGain(); ana.gain.value = AY.genel; const alt = C.createBiquadFilter(); alt.type = "highpass"; alt.frequency.value = 36; const lim = C.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 5; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.18; cikis = C.createGain(); cikis.gain.value = 0.94; ana.connect(alt); alt.connect(lim); lim.connect(cikis); cikis.connect(C.destination);
-    G = {}; for (const k of ["muzik", "ortam", "efekt"]) { G[k] = C.createGain(); G[k].gain.value = AY[k]; G[k].connect(ana); } G.kis = C.createGain(); G.kis.connect(G.muzik); G.hava = C.createGain(); G.hava.connect(G.ortam); yankiS = C.createGain(); yankiT = C.createGain(); isciKur(); sirala(); }
+    G = {}; for (const k of ["muzik", "ortam", "efekt"]) { G[k] = C.createGain(); G[k].gain.value = AY[k] * KAZ[k]; G[k].connect(ana); } G.kis = C.createGain(); G.kis.connect(G.muzik); G.hava = C.createGain(); G.hava.connect(G.ortam); yankiS = C.createGain(); yankiT = C.createGain(); isciKur(); sirala(); }
   if (C.state === "suspended") C.resume().catch(() => {}); return C.state === "closed" ? null : C;
 }
 function isciKur() { if (isci) return; const al2 = (q) => { if (q.bitti || q.hata || !C) return; try { const b = C.createBuffer(q.k.length, q.k[0].length, SR); q.k.forEach((d, i) => b.copyToChannel(d, i)); if (q.ad.startsWith("yanki-")) { const yr = { "yanki-tunel": yankiT, "yanki-stat": yankiS }[q.ad]; if (!yr) return; const k = C.createConvolver(); k.normalize = false; k.buffer = b; yr.connect(k); k.connect(G.efekt); return; } (B[q.ad] = B[q.ad] || [])[q.i] = b; } catch (e) {} }; try { isci = new Worker(new URL("./ses/isci.js", import.meta.url), { type: "module" }); isci.onmessage = (e) => al2(e.data); isci.onerror = () => { isci = {}; }; isci.postMessage({ hafif }); } catch (e) { isci = {}; } }
@@ -31,8 +31,8 @@ function cal1(ad, { t = 0, v = 1, hiz = 1, sap = 0.02, pan = 0, no, al: kes, yol
   if (!C) return null; let b = D[ad]; if (!b && B[ad]) { const d = B[ad].filter(Boolean); if (!d.length) return null; b = d[no == null ? Math.floor(Math.random() * d.length) : no % d.length]; } if (!b) { if (DOSYA[ad]) al(ad); return null; }
   const s = C.createBufferSource(); s.buffer = b; s.playbackRate.value = hiz * (1 + R(-sap, sap)); const g = C.createGain(); g.gain.value = v; let u = s; if (kes) { const f = C.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = kes; f.Q.value = 0.5; u.connect(f); u = f; } u.connect(g); let c = g; if (pan && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = kis(pan, -0.8, 0.8); g.connect(p); c = p; } c.connect(G[yol]); if (stat) { const e = C.createGain(); e.gain.value = stat; c.connect(e); e.connect(yankiS); } if (tunel) { const e = C.createGain(); e.gain.value = tunel; c.connect(e); e.connect(yankiT); } s.start(simdi() + t, bas); return { s, g, sn: b.duration }; }
 /* kısa müzik işareti: ana müzik altında çekilir, bitince geri gelir */
-let kisT = 0; function ani(ad, v = 1, { t = 0, der = 0.22 } = {}) { const q = cal1("ani-" + ad, { t, v: v * AY.muzik / Math.max(0.05, AY.efekt), sap: 0 }); if (!q) return; git(G.kis.gain, der, 0.25); clearTimeout(kisT); kisT = setTimeout(() => C && git(G.kis.gain, 1, 2.4), (t + q.sn * 0.72) * 1000); return q; }
-const tribunSes = (l, o = {}) => cal1(sec(l), { yol: "ortam", ...o, v: (o.v || 1) * 1.15 });
+let kisT = 0; function ani(ad, v = 1, { t = 0, der = 0.22 } = {}) { const q = cal1("ani-" + ad, { t, yol: "muzik", v: v * 0.62, sap: 0 }); if (!q) return; git(G.kis.gain, der, 0.25); clearTimeout(kisT); kisT = setTimeout(() => C && git(G.kis.gain, 1, 2.4), (t + q.sn * 0.72) * 1000); return q; }
+const tribunSes = (l, o = {}) => cal1(sec(l), { yol: "ortam", ...o, v: (o.v || 1) * 0.72 });
 /* sesin ekrandaki karşılığı */
 const YAZI = {}; function yaz(ad, metin) { const n = Date.now(); if (n - (YAZI[ad] || 0) < 1500) return; YAZI[ad] = n; try { window.dispatchEvent(new CustomEvent("forma-ses", { detail: { ad, metin } })); } catch (e) {} }
 
@@ -46,13 +46,13 @@ let coskun = 0.2, tezBit = 0, uyku = false, dinlen = false, acildi = 0, gerT = 0
 export function sahnele(sn = 1.8) {
   if (!C || !G) return; const sus = !acik || uyku || document.hidden; const S = K.sahne, y = kis(K.yakin, 0, 1), od = K.odak; const ay = D["ani-acilis"] && Date.now() - acildi < 6800;
   /* müzik */
-  const mz = sus || K.muzik || od ? 0 : 1; const ger = mz && K.gerilim > 0 && Date.now() < gerT ? 1 : 0; const gec = mz && !ger && K.gece && S !== "mac" ? 1 : 0; const T = mz && !ger && !gec ? (dinlen && S !== "mac" ? 0 : 1) : 0; const bas = temaBas(); const M = S === "mac" ? [0.30, 0.55, 0.75, 0.50] : S === "eski" ? [0.72, 0.42, 0, 0] : [0.95, kar(0.55, 0.95, y), 0.60 * y * y, 0.62 * y * y]; const kd = (S === "mac" ? 0.62 : 1) * (ay ? 0.35 : 1);
-  ["piyano", "yayli", "ritim", "koro"].forEach((k, i) => kat("tema-" + k, T * M[i] * kd, { sn: ay ? 3 : sn, bas })); kat("gece", gec * 0.95, { sn: sn + 0.6 }); kat("gerilim", ger * 0.85, { sn });
+  const mz = sus || K.muzik || od ? 0 : 1; const ger = mz && K.gerilim > 0 && Date.now() < gerT ? 1 : 0; const gec = mz && !ger && K.gece && S !== "mac" ? 1 : 0; const T = mz && !ger && !gec ? (dinlen && S !== "mac" ? 0 : 1) : 0; const bas = temaBas(); const M = S === "mac" ? [0.35, 0.60, 0.95, 0.70] : S === "eski" ? [0.55, 0.32, 0, 0] : [0.80, kar(0.50, 0.85, y), 0.75 * y * y, 0.70 * y * y]; const kd = (S === "mac" ? 0.48 : S === "oda" ? kar(1, 0.70, y) : 1.25) * (ay ? 0.35 : 1);
+  ["piyano", "yayli", "ritim", "koro"].forEach((k, i) => kat("tema-" + k, T * M[i] * kd, { sn: ay ? 3 : sn, bas })); kat("gece", gec * 0.46, { sn: sn + 0.6 }); kat("gerilim", ger * 0.60, { sn });
   /* tribün: içeride duvarın ardından, sahaya yaklaştıkça açık */
   const tr = sus ? 0 : od ? 0.10 : K.muzik ? 0.22 : 1; const hv = { yol: G.hava, sn }; const c = kis(coskun, 0, 1);
-  if (S === "mac") { kat("tribun", tr * kar(0.85, 0.45, c), { ...hv, al: 15000 }); kat("cosku", tr * kar(0.12, 0.95, c), { ...hv, al: 15000, sn: 0.8 }); }
+  if (S === "mac") { kat("tribun", tr * kar(0.62, 0.34, c), { ...hv, al: 15000 }); kat("cosku", tr * kar(0.10, 0.74, c), { ...hv, al: 15000, sn: 0.8 }); }
   else if (S === "eski") { kat("tribun", tr * 0.17, { ...hv, al: 1500 }); kat("cosku", 0, hv); }
-  else { kat("tribun", tr * kar(0.36, 0.90, y) * (K.gece ? 0.6 : 1), { ...hv, al: kar(1900, 12000, y * y), pan: (1 - y) * -0.18 }); kat("cosku", tr * 0.45 * y * y, { ...hv, al: 9000 }); }
+  else { kat("tribun", tr * kar(0.36, 0.62, y) * (K.gece ? 0.6 : 1), { ...hv, al: kar(1900, 12000, y * y), pan: (1 - y) * -0.18 }); kat("cosku", tr * 0.28 * y * y, { ...hv, al: 9000 }); }
 }
 /* tribün kendi kendine yaşar: arada tezahürat başlar, bir pozisyona ses çıkar. Müzik de iki turdan sonra dinlenir */
 let canT = 0, turT = 0; function canli() { clearTimeout(canT); canT = setTimeout(() => { try { if (C && acik && !uyku && !document.hidden && !K.odak && C.state === "running" && K.sahne !== "eski") { const mac = K.sahne === "mac", y = K.yakin, v = mac ? 0.85 : kar(0.26, 0.75, y), kes = mac ? undefined : kar(1700, 9000, y * y); if (Date.now() > tezBit && Math.random() < (mac ? 0.8 : 0.5)) { tezBit = Date.now() + 34000; tribunSes(["tezahurat1", "tezahurat2"], { v, al: kes }); } else tribunSes(["hey1", "hey2"], { v: v * 0.8, al: kes, pan: R(-0.3, 0.3) }); } } catch (e) {} canli(); }, (K.sahne === "mac" ? R(9, 17) : R(24, 48)) * 1000); }
@@ -100,7 +100,7 @@ export function natEl() {}
 export function muzikVar(v) { if (K.muzik === !!v) return; K.muzik = !!v; sahnele(1.2); }
 /* günün hâli: geç saatte tek piyano, sınava az kala gerilim, odak seansında sessizlik */
 export function hal({ gece, gerilim, odak } = {}) { const e = JSON.stringify([K.gece, K.gerilim, K.odak]); if (gece !== undefined) K.gece = !!gece; if (gerilim !== undefined) { K.gerilim = Number(gerilim) || 0; } if (odak !== undefined) K.odak = !!odak; if (JSON.stringify([K.gece, K.gerilim, K.odak]) !== e && C) sahnele(2.6); }
-export function ayarla(a, genel, or, mz, ef) { const once = acik; acik = a !== false; const s = (v, d, u) => (v == null || !Number.isFinite(Number(v)) ? d : kis(Number(v), 0, u)); AY.genel = s(genel, 0.9, 2.2); if (or !== undefined) AY.ortam = s(or, 0.7, 1.4); if (mz !== undefined) AY.muzik = s(mz, 0.8, 1.4); if (ef !== undefined) AY.efekt = s(ef, 1, 1.4); if (C && G) { git(ana.gain, acik ? AY.genel : 0, 0.15); for (const k of ["muzik", "ortam", "efekt"]) git(G[k].gain, AY[k], 0.15); if (once !== acik) sahnele(0.8); } }
-export function ortamAyar(v) { AY.ortam = v == null ? 0.7 : kis(Number(v) || 0, 0, 1.4); if (C) git(G.ortam.gain, AY.ortam, 0.15); }
+export function ayarla(a, genel, or, mz, ef) { const once = acik; acik = a !== false; const s = (v, d, u) => (v == null || !Number.isFinite(Number(v)) ? d : kis(Number(v), 0, u)); AY.genel = s(genel, 0.9, 2.2); if (or !== undefined) AY.ortam = s(or, 0.7, 1.4); if (mz !== undefined) AY.muzik = s(mz, 0.8, 1.4); if (ef !== undefined) AY.efekt = s(ef, 1, 1.4); if (C && G) { git(ana.gain, acik ? AY.genel : 0, 0.15); for (const k of ["muzik", "ortam", "efekt"]) git(G[k].gain, AY[k] * KAZ[k], 0.15); if (once !== acik) sahnele(0.8); } }
+export function ortamAyar(v) { AY.ortam = v == null ? 0.7 : kis(Number(v) || 0, 0, 1.4); if (C) git(G.ortam.gain, AY.ortam * KAZ.ortam, 0.15); }
 export function uyandir() { if (!acik) return; dinle(); if (!C && !kur()) return; const ac = () => { if (!acildi && C.state === "running") { acildi = Date.now(); al("ani-acilis").then(() => { if (!K.muzik && !K.odak && !K.gece) ani("acilis", 0.9, { der: 0.35 }); if (K.gerilim > 0) { gerT = Date.now() + 75000; setTimeout(() => sahnele(3), 75500); } sahnele(3); setTimeout(() => sahnele(2), 7000); }); } else sahnele(2); }; if (C.state === "suspended") C.resume().then(ac).catch(() => {}); else ac(); }
 export const _ic = { K, B, D, AY, cal, calEski, sahne, ortam, hal, sahnele, cikisAl: () => cikis, baglam: () => C, kat: DN, tez: () => tribunSes(["tezahurat1"], { v: 0.8 }), uyu: (v) => { uyku = v; sahnele(0.5); } };

@@ -248,8 +248,8 @@ def yaz(kl, ad, y, dongu, kbps):
 if __name__ == '__main__':
     kl = sys.argv[1]; ist = sys.argv[2:]; os.makedirs(kl, exist_ok=True); var = lambda a: not ist or a in ist
     if var('tema'):
-        t = tema(); top = sum(t.values()); c = db(-19) / np.sqrt((suz(top, 'highpass', 180) ** 2).mean()); tp = np.abs(top * c).max(); c *= min(1, db(-1.5) / tp * 1.6)
-        for k, y in t.items(): a = np.abs(y * c); y = np.where(a > .6, np.sign(y) * (.6 + .38 * np.tanh((a - .6) / .38)), y * c); yaz(kl, k, y, True, 112)
+        for k, y in tema().items(): # her kat laptop hoparlöründe duyulan bandına göre ayrı ayarlanır
+            y = suz(y, 'highpass', 32); y = y * db({'tema-piyano': -23, 'tema-yayli': -25, 'tema-ritim': -23, 'tema-koro': -25}[k]) / np.sqrt((suz(y, 'highpass', 220, 4) ** 2).mean()); a = np.abs(y); y = np.where(a > .55, np.sign(y) * (.55 + .38 * np.tanh((a - .55) / .38)), y); yaz(kl, k, y, True, 112)
     if var('gece'): yaz(kl, 'gece', ustalik(gece(), -23), True, 112)
     if var('gerilim'): yaz(kl, 'gerilim', ustalik(gerilim(), -20), True, 112)
     for a in ('gol', 'zafer', 'yenilgi', 'yukselme', 'odul', 'acilis', 'mac', 'gunsonu', 'dogru', 'hata', 'uyari', 'haber'):
