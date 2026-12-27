@@ -1,0 +1,16 @@
+/* DERS SEVİYESİ · dakikaları seviyeye çeviren açık kurallar (58, 59, 60). Saf hesap: kayıttan her açılışta yeniden kurulur, hiçbir şey yazmaz.
+   Ham dakikaya dokunulmaz; maç, sözleşme ve hafta hedefi her zaman gerçek dakikayı sayar. */
+import { ustalik, esik, EN_UST } from "./kariyer.js";
+import { pidDers } from "./beyin.js";
+export const KADEME = [[120, 1], [200, 0.75], [Infinity, 0.5]]; export const SORU_DK = 1, SORU_PAY = 0.5, OLCUM_DK = 60, OLCUM_IYI = 100, DINC = 1.1;
+export const USTALIK_KURAL = [["Aynı derste ilk 2 saat", "her dakika tam sayılır"], ["2 saatten sonra", "aynı gün, aynı derste dakikanın dörtte üçü"], ["3 saat 20 dakikadan sonra", "dakikanın yarısı"], ["Çözdüğün her soru", "bir dakika daha, en çok çalışmanın yarısı kadar"], ["Girdiğin her sınav ve deneme sonucu", "bir saat"], ["Yüzde 70 ve üstü sonuç", "1 saat 40 dakika"], ["İyi uyuduğun günün öğlene kadarki çalışması", "yüzde 10 fazla"], ["Uyku saatlerin", "seviye ilerlemez"]];
+/* gün içinde a dakikadan b dakikaya kadar çalışmanın değeri */
+const deger = (a, b) => { let t = 0, bas = 0; for (const [s, k] of KADEME) { const x = Math.max(a, bas), y = Math.min(b, s); if (y > x) t += (y - x) * k; bas = s; } return t; };
+export function ustalikKur(H, d, uykuda, gruplar, uykuHedef) { const M = {}; for (const x of H.dersler) M[x.id] = { dk: 0, gun: {}, son: 0 }; const an = d.antrenman || {}, G = gruplar || H.gruplar; const uy = {}; for (const u of d.uyku || []) if (u && u.tarih) uy[u.tarih] = Number(u.sure) || 0;
+  for (const t of Object.keys(an).sort()) { const ham = {}; const iyi = uykuHedef && uy[t] >= uykuHedef(t) - 0.5 && uy[t] <= 10.5; for (const s of Array.isArray(an[t]) ? an[t] : []) { if (!s) continue; const did = pidDers(G, s.pid), q = did && M[did]; const n = Number(s.dakika) || 0; if (!q || !(n > 0)) continue; const a = ham[did] || 0; let p = 0; const gc = uykuda ? uykuda(s, t) : false; if (!gc) { ham[did] = a + n; p = deger(a, a + n); const sr = Number(s.soru) || 0; if (sr > 0) p += Math.min(sr * SORU_DK, n * SORU_PAY); const h = s.bas ? new Date(s.bas).getHours() : Number(s.saat); if (iyi && h < 12) p *= DINC; } q.dk += p; q.gun[t] = (q.gun[t] || 0) + p; q.son = p; if (t === H.bugun) q.bugun = ham[did] || 0; } }
+  for (const o of H.ib.olcum) { const q = M[o.did]; if (!q) continue; const p = o.puan / o.max >= 0.7 ? OLCUM_IYI : OLCUM_DK; q.dk += p; q.gun[o.tarih] = (q.gun[o.tarih] || 0) + p; }
+  for (const x of H.dersler) { const q = M[x.id]; x.udk = q.dk; x.ugun = q.gun; x.uson = q.son; x.ubugun = q.bugun || 0; } return H; }
+/* bir dersin şimdiki seviyesi; ek: açık seansın dakikası. kalan, bugünün hızıyla gerçekten çalışılacak dakikadır */
+export function seviye(x, ek = 0) { const taban = x.udk == null ? x.dkToplam || 0 : x.udk, b = x.ubugun || 0, t = taban + deger(b, b + ek); const u = ustalik(t); if (u.sv >= EN_UST) return u; let k = esik(u.sv + 1) - t, g = b + ek, n = 0; while (k > 0.001) { const [s, h] = KADEME.find(([q]) => g < q); const al = Math.min(k / h, s - g); n += al; g += al; k -= al * h; } return { ...u, kalan: Math.max(1, Math.ceil(n - 0.001)) }; }
+/* seansın bitişinde: önceki seviye */
+export const seviyeOnce = (x) => ustalik(Math.max(0, (x.udk == null ? x.dkToplam || 0 : x.udk) - (x.uson || 0)));
