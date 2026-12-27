@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { YanPano, saatYaz } from "./pano.jsx";
 import { Ikon, Ayr, Yama } from "./parca.jsx";
 import { OrguForm, OrguSkor, OrguCubuk } from "./orgu.jsx";
+import { Kucuk } from "./kart.jsx";
 import { KESIN, sehirAl } from "../icerik/sehirler.js";
 import { haftaSehir, yildonumu, y81Yaz } from "../evrenVeri.js";
 import { DR, evreBul, EVRE, gunEkle, gunFarki, tarihKisa, MAC_KURAL } from "../beyin.js";
@@ -23,12 +24,13 @@ export function MacRapor({ m, az, kural }) { const [k, setK] = useState(false); 
 
 /* ── BAVUL ── haftanın şehri */
 export function SehirPano(x) {
-  const { d, H, sz, evv, bas, setBas, bugun, kaydet, az, dar, kapat, bildir, git, filmAc, ses } = x; const s = evv.sehir; const tur = evv.turK; const [m, setM] = useState((s && evv.y.not[s.id]) || ""); const dR = useRef(d); dR.current = d; const sId = s && s.id; const son = useRef({ id: sId, m }); 
+  const { d, H, sz, evv, bas, setBas, bugun, kaydet, az, dar, kapat, bildir, git, filmAc, ses, ev, kartL, kartAc } = x; const s = evv.sehir; const tur = evv.turK; const [m, setM] = useState((s && evv.y.not[s.id]) || ""); const dR = useRef(d); dR.current = d; const sId = s && s.id; const son = useRef({ id: sId, m }); 
   useEffect(() => { setM((sId && evv.y.not[sId]) || ""); son.current = { id: sId, m: (sId && evv.y.not[sId]) || "" }; }, [sId]);
   useEffect(() => { if (m === son.current.m || son.current.id !== sId) return; const t = setTimeout(() => { son.current = { id: sId, m }; const y = dR.current; const not = { ...((y.y81 || {}).not || {}) }; if (m.trim()) not[sId] = m; else delete not[sId]; (kaydet.sessiz || kaydet)(y81Yaz(y, { not })); }, 700); return () => clearTimeout(t); }, [m, sId]);
   if (!s) return null; const i = s.i; const y = yildonumu(s, bas); const h = sz.haftalar.find((q) => q.bas === bas); const mc = h && h.mac; const gecti = bas <= bugun; const K = KESIN[s.kesin] || KESIN.belge; const ilk = H.ib.oturum.ilkSinav; const kom = (n) => haftaSehir(tur, gunEkle(bas < tur.bas ? tur.bas : bas, n * 7), ilk); const o = i > 0 ? kom(-1) : null, sn = kom(1);
   return <YanPano id={"bavul" + s.id} bildir={bildir} az={az} dar={dar} kapat={kapat} h1 baslik={s.ad} ust={<p className="iki">{s.ulke}. {s.ev ? "Final haftası, iç sahadayız." : `Deplasman ${i + 1} / ${tur.liste.length}, ${tarihKisa(bas < tur.bas ? tur.bas : bas)} haftası.`}</p>}>
     <div style={{ display: "flex", justifyContent: "space-between", gap: 18, alignItems: "flex-start" }}><div className="e-izg" style={{ gap: 9 }}><h3 style={{ fontSize: 25, lineHeight: 1.12 }}>{s.baslik}</h3><p style={{ fontWeight: 650 }}>{gunYazi(s)} {s.yil}{y ? <><br /><span style={{ color: "var(--ip2)" }}>{y.yas} yıl önce tam bu hafta.</span></> : ""}</p></div>{gecti && !s.ev && <Damga s={s} />}</div>
+    {kartL.some((q) => q.bas === bas) && <button type="button" className="e-krts" style={{ position: "relative" }} onClick={() => kartAc(bas)}><Kucuk ev={ev} s={s} /><span className="cev">{h && mc && (mc.durum === "gecti" || mc.tatil) ? "Kartı çevir" : "Kartpostalı aç"}</span></button>}
     <div className="e-oyku">{s.oyku.map((p, k) => <p key={k} className={/^[A-Za-zÇĞİÖŞÜçğıöşü]/.test(p) ? "bh" : undefined}>{p}</p>)}</div>
     <p className="iki kucuk"><b>{K[0]}.</b> {K[1]}</p>
     <div className="e-kavram"><b>{s.kavram[0]}</b>{s.kavram[1]}</div>

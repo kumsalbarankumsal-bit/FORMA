@@ -3,7 +3,7 @@
 const KAP = "forma-v80";
 self.addEventListener("notificationclick", (e) => { e.notification.close(); const h = (e.notification.data && e.notification.data.hedef) || null; e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => { for (const c of l) if ("focus" in c) { try { c.postMessage({ tip: "forma-bildirim", hedef: h }); } catch (x) {} return c.focus(); } return self.clients.openWindow ? self.clients.openWindow("./") : null; })); });
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(KAP).then((c) => c.addAll(["./", "./index.html", "./manifest.webmanifest"])).then(() => self.skipWaiting())); });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== KAP).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== KAP && k !== "forma-kart-1").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);

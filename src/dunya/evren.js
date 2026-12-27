@@ -4,13 +4,14 @@ import { Motor, gsap } from "./motor.js";
 import { odaKur, PANO, DOLAP, harYer } from "./sahne/oda.js";
 import { macKur } from "./sahne/mac.js";
 import { iplikKur } from "./sahne/iplik.js";
+import { kartSahne } from "./sahne/kart.js";
 import { dik, parca, ip } from "./yapi.js";
 import { sehirAl } from "./icerik/sehirler.js";
 
 /* durak: kamera adı, eşyanın istediği en/boy, Nate'in yeri ve hâli */
 export const DURAK = {
   ana: { k: "ana", gen: 1.42, n: "masa", poz: "or" }, stat: { k: "stat", gen: 1.35, n: "tezgah", poz: "or" }, bavul: { k: "bavul", gen: 0.92, n: "masa", poz: "bekle" }, sehir: { k: "bavulYakin", gen: 0.98, n: "masa", poz: "bekle" }, kayit: { k: "kayit", gen: 1.02, n: "makine", poz: "masa" }, manset: { k: "manset", gen: 0.9, n: "gazete", poz: "bekle" }, tur: { k: "tur", gen: 2.02, n: "tezgah", poz: "or" },
-  plan: { k: "plan", gen: 1.13, n: "tezgah", poz: "or" }, kadro: { k: "kadro", gen: 1.9, n: "tezgah", poz: "or" }, tunel: { k: "tunel", gen: 0.7, n: "tunel", poz: "bekle" }, atki: { k: "atki", gen: 0.9, n: "tezgah", poz: "or" }, vitrin: { k: "vitrin", gen: 1.3, n: "tezgah", poz: "or" }, raf: { k: "raf", gen: 1.35, n: "harita", poz: "dusun" }, cekmece: { k: "cekmece", gen: 1.3, n: "harita", poz: "bekle" }, tezgah: { k: "tezgah", gen: 1.0, n: "tezgah", poz: "or" }, nate: { k: "nate", gen: 0.8, n: "masa", poz: "selam" },
+  plan: { k: "plan", gen: 1.13, n: "tezgah", poz: "or" }, kadro: { k: "kadro", gen: 1.9, n: "tezgah", poz: "or" }, tunel: { k: "tunel", gen: 0.7, n: "tunel", poz: "bekle" }, atki: { k: "atki", gen: 0.9, n: "tezgah", poz: "or" }, vitrin: { k: "vitrin", gen: 1.3, n: "tezgah", poz: "or" }, raf: { k: "raf", gen: 1.35, n: "harita", poz: "dusun" }, cekmece: { k: "cekmece", gen: 1.3, n: "harita", poz: "bekle" }, tezgah: { k: "tezgah", gen: 1.0, n: "tezgah", poz: "or" }, nate: { k: "nate", gen: 0.8, n: "masa", poz: "selam" }, konuk: { k: "konuk", gen: 0.8, n: "masa", poz: "or" },
 };
 const bek = (sn) => new Promise((r) => gsap.delayedCall(sn, r)); const tl2 = (t) => new Promise((r) => t.eventCallback("onComplete", r));
 
@@ -78,6 +79,13 @@ export class Evren {
   async iplikKapat(sonra) { const m = this.m; if (!this.ipS) return; const S = this.ipS; this.ipS = null; this.mesgul = 1; const don = () => { m.ac("oda"); this.mesgul = 0; Object.assign(m.a, { par: 0.62, kar: 1, vig: 0.62, gren: 0.022, doy: 1.08 }); this.git(this.durak, { panel: this.panel, sure: 0 }); S.temizle && S.temizle(); delete m.sahneler.iplik; sonra && sonra(); }; if (this.az) don(); else await new Promise((r) => m.perdele(() => { don(); r(); }, { r: "#10182c", r2: "#26365c", sure: 0.4, bekle: 0.05 })); }
   /* ── FOTOĞRAF ── aynı karede başka bir yerden çekilir; ekranda hiç görünmez. Gazetenin baskısı ve kartpostallar buradan çıkar. */
   foto(B, W, H) { const m = this.m; if (m.sahne !== this.o || m.kayip || this.mesgul) return null; const g = m.rig; const s = { p: g.p.clone(), b: g.b.clone(), f: g.fov, x: g.kay.x, y: g.kay.y, el: g.el, a: g.don.a, e: g.don.e, r: g.don.r, od: m.a.odak, ac: m.a.acik, lr: m.lup.r, tc: this.o.IST }; const c = document.createElement("canvas"); c.width = W; c.height = H; const or = W / H, os = m.w / m.h; try { g.koy(B); g.kay.x = g.kay.y = 0; g.el = 0; m.lup.r = 0; if (or > os) g.fov = (Math.atan(Math.tan((B.fov * Math.PI) / 360) * (or / os)) * 360) / Math.PI; m.kareCiz(0); const t = m.r.domElement; const tw = t.width, th = t.height; const sw = or > os ? tw : th * or, sh = or > os ? tw / or : th; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(t, (tw - sw) / 2, (th - sh) / 2, sw, sh, 0, 0, W, H); } catch (e) { return null; } finally { g.p.copy(s.p); g.b.copy(s.b); g.fov = s.f; g.kay.x = s.x; g.kay.y = s.y; g.el = s.el; g.don.a = s.a; g.don.e = s.e; g.don.r = s.r; m.a.odak = s.od; m.a.acik = s.ac; m.lup.r = s.lr; m.kareCiz(0); } return c; }
+  /* konuk: kapıdan giren kişi; adı değişince eskisi çıkar, yenisi gelir */
+  konuk(ad, hemen) { this.o.konuk(ad || null, hemen || this.az); this.m.uyan(); }
+  konukKonus(sn = 3) { const k = this.o.konukKisi; if (!k || this.az) return; k.konus(1); this.m.uyan(sn * 1000 + 400); if (this._kk) this._kk.kill(); this._kk = gsap.delayedCall(sn, () => k.konus(0)); }
+  /* muhabirin flaşı: tek, yumuşak bir parlama */
+  flas() { if (this.az) return; this.m.uyan(1500); const a = this.m.a, d = a.doy, v = a.vig; gsap.timeline().to(a, { vig: -0.9, duration: 0.07 }).to(a, { vig: v, duration: 0.75, ease: "power2.out" }); this.ses("tik"); a.doy = d; }
+  /* KARTPOSTAL: şehir ayrı bir sahnede tek kare çekilir, oda aynı anda geri gelir; ekranda hiç görünmez */
+  kart(q, W = 1080, H = 720) { const m = this.m; const s = typeof q === "string" ? sehirAl(q) : q; if (!s || !s.maket || m.kayip || this.mesgul || m.sahne !== this.o) return null; const g = m.rig, y = { p: g.p.clone(), b: g.b.clone(), f: g.fov, x: g.kay.x, y: g.kay.y, el: g.el, a: g.don.a, e: g.don.e, r: g.don.r, lr: m.lup.r, m: { ...m.a } }; const c = document.createElement("canvas"); c.width = W; c.height = H; let K = null; try { K = kartSahne(m, s); m.boy(W * 1.2, H * 1.2); m.sahne = K; g.koy(K.B); g.kay.x = g.kay.y = 0; g.el = 0; m.lup.r = 0; Object.assign(m.a, { acik: 0, vig: 0.46, gren: 0.018, doy: 1.18, kar: 1.07 }); m.say = 0; m.kareCiz(0); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(m.r.domElement, 0, 0, W, H); } catch (e) { console.warn("kart", e); return null; } finally { m.boy(); m.sahne = this.o; g.p.copy(y.p); g.b.copy(y.b); g.fov = y.f; g.kay.x = y.x; g.kay.y = y.y; g.el = y.el; g.don.a = y.a; g.don.e = y.e; g.don.r = y.r; m.lup.r = y.lr; Object.assign(m.a, y.m); m.say = 0; m.kareCiz(0); if (K) K.temizle(); } return c; }
   basla() { this.m.basla(); } durdur(v) { this.m.durdu = !!v; if (!v) this.m.uyan(); }
   bitir() { try { gsap.globalTimeline.getChildren(true, true, true).forEach((t) => t.kill()); } catch (e) {} this.m.bitir(); }
 }
