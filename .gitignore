@@ -8,3 +8,5 @@ mac/*.dmg
 forma-yedek*.json
 mac/site
 mac/FORMA-*
+__pycache__/
+*.exr
