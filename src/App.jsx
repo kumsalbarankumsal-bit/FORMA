@@ -11,6 +11,7 @@ import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
 import { azMi } from "./ib/hareket.js";
+import { calEski, ayarla as dunyaSesAyar, uyandir as sesUyandir, muzikVar } from "./dunya/ses.js";
 import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./ib/cozunurluk.jsx";
 
 /* ══════════════════════════════════════════════════════════════
@@ -4432,6 +4433,7 @@ const Ses = (() => {
           clearTimeout(duckT); duckT = setTimeout(() => Calar.geriAl(), 2600);
         }
       } catch (e) {}
+      try { if (calEski(ad)) return; } catch (e) {}
       try { const f = K[ad]; if (f) f(); } catch (e) {} },
     ayarla(a, sv) { acik = a; if (sv != null) seviye = clamp(sv, 0, 2.2); },
     durum() { return { acik, seviye }; },
@@ -16113,7 +16115,8 @@ export default function App() {
     if (e.key === "m" || e.key === "M") { e.preventDefault(); modDegis(); } else if (e.key === "ç" || e.key === "Ç" || e.key === "c" || e.key === "C") { e.preventDefault(); setElle({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [modDegis]);
   useEffect(() => { eskiDagitimiTemizle().then((r) => { if (r.temiz) setTemizlik(r); }); }, []);
   useEffect(() => { Depo.yapimKontrol().then(setYapim); }, []);
-  useEffect(() => { if (d) Ses.ayarla(d.ayarlar.ses !== false, d.ayarlar.sesSeviye); }, [d && d.ayarlar.ses, d && d.ayarlar.sesSeviye]);
+  useEffect(() => { if (d) { Ses.ayarla(d.ayarlar.ses !== false, d.ayarlar.sesSeviye); dunyaSesAyar(d.ayarlar.ses !== false, d.ayarlar.sesSeviye, d.ayarlar.ortamSes); } }, [d && d.ayarlar.ses, d && d.ayarlar.sesSeviye, d && d.ayarlar.ortamSes]);
+  useEffect(() => { const f = () => sesUyandir(); window.addEventListener("pointerdown", f); window.addEventListener("keydown", f); const b = Calar.abone((q) => muzikVar(q.calan || Ses.muzikDurum())); return () => { window.removeEventListener("pointerdown", f); window.removeEventListener("keydown", f); b(); }; }, []);
   useEffect(() => { const f = () => Ses.uyandir();
     window.addEventListener("pointerdown", f, { once: true }); window.addEventListener("keydown", f, { once: true });
     return () => { window.removeEventListener("pointerdown", f); window.removeEventListener("keydown", f); }; }, []);
@@ -23620,6 +23623,14 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
         {[["Kısık", 0.45], ["Orta", 0.9], ["Yüksek", 1.4], ["Azami", 2.0]].map(([ad, sv]) => <Hap key={ad}
           dolu={Math.abs((d.ayarlar.sesSeviye == null ? 0.9 : d.ayarlar.sesSeviye) - sv) < 0.05}
           onClick={() => { Ses.ayarla(d.ayarlar.ses !== false, sv); Ses.cal("pomodoro"); kaydet({ ...d, ayarlar: { ...d.ayarlar, sesSeviye: sv } }); }}>{ad}</Hap>)}
+      </div>
+      <div style={{ ...T.etiket, fontSize: 12.25, margin: "13px 0 6px", color: P.altin }}>ORTAM SESİ</div>
+      <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+        {[["Kapalı", 0], ["Kısık", 0.35], ["Normal", 0.7], ["Belirgin", 1.1]].map(([ad, v]) => <Hap key={ad} dolu={Math.abs((d.ayarlar.ortamSes == null ? 0.7 : d.ayarlar.ortamSes) - v) < 0.05}
+          onClick={() => kaydet({ ...d, ayarlar: { ...d.ayarlar, ortamSes: v } })}>{ad}</Hap>)}
+      </div>
+      <div style={{ ...T.etiket, fontSize: 12.25, marginTop: 6, textTransform: "none", letterSpacing: 0.3, lineHeight: 1.6 }}>
+        Atölyenin havası, tavandan gelen tribün ve tezahürat. Müzik çalarken kendiliğinden kısılır, dört dakika dokunmazsan susar. Terzihanede S tuşu bütün sesi kapatır.
       </div>
       <YedekPaneli d={d} kaydet={kaydet} />
       <RitimAyar d={d} kaydet={kaydet} />
