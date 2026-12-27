@@ -1,12 +1,12 @@
 """MASADAN SAHAYA · koridor, tünel, saha. Tek çekim, kesintisiz. python yol.py <klasör> <en> <örnek> <ilk> <son> [adım]"""
-import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from ortak import *; import disari, oda
+import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from ortak import *; import disari, oda, oyuncu
 FPS, SURE = 24, 7.0; N = int(FPS * SURE)
 def kalabalik():
     """karşı tribünü dolduran seyirci: uzaktan insan gibi okunan basit gövde, baş ve kollar"""
     R = random.Random(9); G0 = disari.G0; ty, tz = 88., G0 + 1.1; dr, yk = .82, .47; V, F = [[] for _ in range(7)], [[] for _ in range(7)]
     def pr(k, x, y, z, rx, ry, h, n=6, ust=.7):
         v, f = V[k], F[k]; a = len(v); v += [(x + rx * math.cos(6.283 * i / n), y + ry * math.sin(6.283 * i / n), z) for i in range(n)] + [(x + rx * ust * math.cos(6.283 * i / n), y + ry * ust * math.sin(6.283 * i / n), z + h) for i in range(n)]; f += [(a + i, a + (i + 1) % n, a + n + (i + 1) % n, a + n + i) for i in range(n)] + [tuple(range(a + n, a + 2 * n))]
-    for i in range(21):
+    for i in range(disari.SIRA):
         for k in range(226):
             if (k % 38) in (0, 1, 2) or R.random() < .07: continue
             x = -56.5 + k * .5 + R.uniform(-.05, .05); y, z = ty + i * dr + .22, tz + (i + 1) * yk; ay = R.random() < .72; h = (.86 if ay else .52) * R.uniform(.92, 1.08); c = R.choices(range(5), (30, 22, 20, 16, 12))[0]; pr(c, x, y, z + (.62 if ay else .36), .19, .12, h * .62, ust=.86); pr(5, x, y, z + (.62 if ay else .36) + h * .64, .085, .095, .20, 7, .72)
@@ -16,12 +16,12 @@ def kalabalik():
     K = [boya("k%d" % i, c, .8, .1, 40) for i, c in enumerate(((.42, .40, .37), (.020, .022, .028), (.30, .02, .025), (.03, .05, .14), (.16, .13, .09)))] + [boya("ten", (.32, .18, .12), .6, .05, 40), boya("bacak", (.022, .026, .040), .8, .05, 40)]
     for i in range(7): nesne("seyirci%d" % i, V[i], F[i], K[i], False)
     tf = isiyan("telisik", (.85, .93, 1.), 34.); vv, ff = [], []
-    for _ in range(330): x, i = R.uniform(-56, 56), R.randrange(21); y, z = ty + i * dr - .02, tz + (i + 1) * yk + 1.42; a = len(vv); vv += [(x - .035, y, z), (x + .035, y, z), (x + .035, y, z + .07), (x - .035, y, z + .07)]; ff.append((a, a + 1, a + 2, a + 3))
+    for _ in range(330): x, i = R.uniform(-56, 56), R.randrange(disari.SIRA); y, z = ty + i * dr - .02, tz + (i + 1) * yk + 1.42; a = len(vv); vv += [(x - .035, y, z), (x + .035, y, z), (x + .035, y, z + .07), (x - .035, y, z + .07)]; ff.append((a, a + 1, a + 2, a + 3))
     nesne("telefonlar", vv, ff, tf, False)
 def tunel():
     G0 = disari.G0; R = random.Random(5); bg = 1.35; y0, y1, y2 = -20.5, -5.4, 4.2; h = 2.62
-    ust = boya("dbadana", (.42, .41, .37), .75, .35, 26, .55, (.20, .17, .13)); alt = boya("dyagli", (.022, .050, .046), .30, .10, 34, .60, (.10, .12, .11), .35); zm = boya("dzemin", (.085, .085, .082), .30, .22, 18, .5, (.03, .032, .032), .25); tv = boya("dtavan", (.16, .16, .15), .8, .3, 20, .5, (.05, .05, .05)); sac = boya("sac", (.018, .020, .024), .35, .12, 30, .7, (.10, .075, .05), .15); cel = metal("dcelik", (.42, .43, .44), .34, .7, .25, 30)
-    kutu("dz", (bg * 2, y1 - y0, .1), (0, (y0 + y1) / 2, G0 - .02), zm, 0); kutu("dt", (bg * 2, y1 - y0, .1), (0, (y0 + y1) / 2, G0 + h + .05), tv, 0); kutu("arka", (bg * 2, .1, h), (0, y0 - .05, G0 + h / 2), ust, 0)
+    ust = boya("dbadana", (.42, .41, .37), .75, .35, 26, .55, (.20, .17, .13)); alt = boya("dyagli", (.022, .050, .046), .30, .10, 34, .60, (.10, .12, .11), .35); zm = boya("dzemin", (.085, .085, .082), .30, .22, 18, .5, (.03, .032, .032), .25); tv = boya("dtavan", (.16, .16, .15), .8, .3, 20, .5, (.05, .05, .05)); sac = boya("sac", (.018, .020, .024), .52, .12, 30, .7, (.10, .075, .05), .15); cel = metal("dcelik", (.42, .43, .44), .34, .7, .25, 30)
+    kutu("dz", (bg * 2, y1 - y0, .1), (0, (y0 + y1) / 2, G0 - .02), zm, 0); kutu("dt", (bg * 2 + 1.2, y1 - y0 + .3, .3), (0, (y0 + y1) / 2, G0 + h + .15), tv, 0); kutu("arka", (bg * 2 + 1., .3, h + .6), (0, y0 - .15, G0 + h / 2), ust, 0); [kutu("ortu", (.3, y1 - y0 + .4, h + .8), (s_ * (bg + .26), (y0 + y1) / 2, G0 + h / 2), tv, 0) for s_ in (-1, 1)]
     for s in (-1, 1): kutu("dua", (.1, y1 - y0, 1.22), (s * (bg + .05), (y0 + y1) / 2, G0 + .61), alt, 0); kutu("duu", (.1, y1 - y0, h - 1.22), (s * (bg + .05), (y0 + y1) / 2, G0 + 1.22 + (h - 1.22) / 2), ust, 0); kutu("serit", (.012, y1 - y0, .045), (s * (bg - .004), (y0 + y1) / 2, G0 + 1.23), boya("serit%d" % s, (.42, .30, .05), .4, .05, 40, .5, (.2, .15, .05)), .003); kutu("supurge", (.02, y1 - y0, .11), (s * (bg - .01), (y0 + y1) / 2, G0 + .055), sac, .003)
     # borular, kablo tavası
     for x, r in ((-1.12, .055), (-.98, .032), (1.10, .045)): boru("boru", [(x, y0, G0 + h - .10), (x, y0 + 4, G0 + h - .10), (x, y1 - 1, G0 + h - .10), (x, y1, G0 + h - .10)], r, cel if r > .04 else metal("bakir", (.45, .18, .08), .3))
@@ -53,21 +53,15 @@ def tunel():
     for s in (-1, 1): [kutu("tled", (.02, y2 - y1 - .3, .025), (s * (bg + .13), (y1 + y2) / 2, G0 + z), isiyan("tled%d" % (z * 100), (1., .62, .26), 2.6), .004) for z in (.18,)]; kutu("dikme", (.16, .16, 2.8), (s * 1.55, y2, G0 + 1.4), sac, .01)
     I.append(alan("tl", (0, (y1 + y2) / 2, G0 + 2.7), (0, (y1 + y2) / 2, G0), .3, 5., 9., (1., .70, .42))); return I
 def kur():
-    I = disari.kur(); kalabalik(); I["ic"] = tunel(); S = bpy.context.scene; k = S.camera; k.data.lens = 21; k.data.clip_start = .03; G0 = disari.G0
-    K = [(0, (0, -20.0, 1.62), (0, -12, 1.55)), (.16, (.05, -17.6, 1.60), (.10, -9, 1.55)), (.40, (-.06, -11.6, 1.60), (0, -2, 1.66)), (.62, (.04, -5.2, 1.62), (0, 12, 1.75)), (.80, (0, 1.4, 1.64), (0, 60, 3.2)), (1.0, (0, 7.6, 1.72), (0, 88, 5.4))]
+    I = disari.kur(); kalabalik(); I["ic"] = tunel(); oyuncu.kur_mac(-N, -1, N + 1); S = bpy.context.scene; k = S.camera; k.data.lens = 21; k.data.clip_start = .03; G0 = disari.G0
+    K = [(0, (0, -20.0, 1.62), (0, -12, 1.55)), (.16, (.05, -17.6, 1.60), (.10, -9, 1.55)), (.40, (-.06, -11.6, 1.60), (0, -2, 1.66)), (.62, (.04, -5.2, 1.62), (0, 12, 1.75)), (.80, (0, 1.4, 1.64), (0, 60, 3.2)), (1.0, (0, 7.6, 1.72), (0, 88, 2.6))]
     def ara(t, j):
         for (a, *A), (b, *B) in zip(K, K[1:]):
             if t <= b: i = K.index((a, *A)); P = [K[max(0, i - 1)], K[i], K[i + 1], K[min(len(K) - 1, i + 2)]]; u = (t - a) / (b - a); return Vector([.5 * ((2 * P[1][j][q]) + (-P[0][j][q] + P[2][j][q]) * u + (2 * P[0][j][q] - 5 * P[1][j][q] + 4 * P[2][j][q] - P[3][j][q]) * u * u + (-P[0][j][q] + 3 * P[1][j][q] - 3 * P[2][j][q] + P[3][j][q]) * u ** 3) for q in range(3)])
         return Vector(K[-1][j])
     k.rotation_mode = "QUATERNION"; son = None
     for f in range(-1, N + 2):
-        t = max(0, min(1, f / (N - 1))); t = t * t * (3 - 2 * t) * .35 + t * .65; ad = 2 * math.pi * 2.05 * f / FPS; hz = 1 - max(0, (f / N - .86) / .14); p = ara(t, 1) + Vector((.020 * math.sin(ad / 2) * hz, 0, .024 * abs(math.sin(ad / 2)) * hz)); b = ara(t, 2) + Vector((.05 * math.sin(ad / 2 + .6) * hz, 0, .05 * math.sin(ad) * hz)); p.z += G0; b.z += G0; k.location = p; q = (b - p).to_track_quat("-Z", "Y"); q = q if son is None or q.dot(son) > 0 else -q; son = q; k.rotation_quaternion = q; k.keyframe_insert("location", frame=f); k.keyframe_insert("rotation_quaternion", frame=f)
+        t = max(0, min(1, f / (N - 1))); t = t * t * (3 - 2 * t) * .35 + t * .65; ad = 2 * math.pi * 2.05 * f / FPS; hz = 1 - max(0, (f / N - .86) / .14); p = ara(t, 1) + Vector((.020 * math.sin(ad / 2) * hz, 0, .024 * abs(math.sin(ad / 2)) * hz)); b = ara(t, 2) + Vector((.05 * math.sin(ad / 2 + .6) * hz, 0, .05 * math.sin(ad) * hz)); p.z += G0; b.z += G0; k.location = p; q = (b - p).to_track_quat("-Z", "Y"); q = q if son is None or q.dot(son) > 0 else -q; son = q; k.rotation_quaternion = q; o_ = max(0., min(1., (f / (N - 1) - .66) / .34)); k.data.lens = 21 + 7 * o_ * o_ * (3 - 2 * o_); k.data.keyframe_insert("lens", frame=f); k.keyframe_insert("location", frame=f); k.keyframe_insert("rotation_quaternion", frame=f)
     return I
 if __name__ == "__main__":
-    C_, en, orn, a, b = sys.argv[1], *map(int, sys.argv[2:6]); ad = int(sys.argv[6]) if len(sys.argv) > 6 else 1; os.makedirs(C_, exist_ok=True); I = kur(); S = bpy.context.scene; S.render.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = orn; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.transparent_max_bounces = 6; c.volume_max_steps = 48; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4.; c.sample_clamp_direct = 40.; S.render.use_motion_blur = True; S.render.motion_blur_shutter = .42; S.render.use_persistent_data = True; S.world.node_tree.nodes["Background"].inputs[1].default_value = 0.
-    for l in I["safak"]: l.hide_render = True
-    S.render.resolution_x = en; S.render.resolution_y = round(en * .625); f = S.render.image_settings; f.file_format = "OPEN_EXR"; f.color_depth = "16"; S.view_settings.view_transform = "Standard"
-    for i in range(a, b, ad):
-        d = f"{C_}/k{i:04d}.exr"
-        if os.path.exists(d): continue
-        t = time.time(); S.frame_set(i); S.render.filepath = C_ + "/_gec.exr"; bpy.ops.render.render(write_still=True); os.rename(C_ + "/_gec.exr", d); print("KARE", i, round(time.time() - t, 1), flush=True)
+    C_, en, orn, a, b = sys.argv[1], *map(int, sys.argv[2:6]); ad = int(sys.argv[6]) if len(sys.argv) > 6 else 1; I = kur(); [setattr(l, "hide_render", True) for l in I["safak"]]; oyuncu.ayar(en, orn); oyuncu.cek(C_, a, b, ad)
