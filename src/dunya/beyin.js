@@ -118,21 +118,21 @@ export function simGirdi(H) {
     const kanit = x.kaynak === "olcum" ? (x.bilinen > 60 ? "iyi" : "az") : x.kaynak === "tahmin" ? "tahmin" : "yok";
     return { id: x.id, ad: x.kisa, duzey: x.duzey, sinir: x.sinir, hedef: x.hedef, bil, kendi, kanit, sa28: x.dk28 / 60 / 4 }; });
 }
-export function simule(H, saatler, { hiz = "orta", n = SIM_N, girdi = null } = {}) {
-  const G = girdi || simGirdi(H); const z = normaller(); const hafta = Math.max(0, gunFarki(H.ib.oturum.ilkSinav, H.bugun) / 7); const kH = (HIZ.find((h) => h.id === hiz) || HIZ[1]).k; const toplam = new Uint8Array(n); const ders = {}; let zi = 0;
+export function simule(H, saatler, { hiz = "orta", n = SIM_N, girdi = null, ornek = 0 } = {}) {
+  const G = girdi || simGirdi(H); const z = normaller(); const hafta = Math.max(0, gunFarki(H.ib.oturum.ilkSinav, H.bugun) / 7); const kH = (HIZ.find((h) => h.id === hiz) || HIZ[1]).k; const toplam = new Uint8Array(n); const ders = {}; let zi = 0; const orn = ornek ? { not: new Uint8Array(ornek * G.length), top: new Uint8Array(ornek) } : null;
   for (const g of G) { const sa = Math.max(0, saatler[g.id] || 0); const tavan = 96; const yari = g.duzey === "HL" ? 330 : 220; let k = kH / yari;
     const ort = g.bil.reduce((s, b) => s + b.m * b.w, 0); if (g.kendi != null && g.sa28 > 0.7 && ort < 92) { const kk = g.kendi / ((tavan - ort) * g.sa28); k = 0.5 * k + 0.5 * kis(kk, k * 0.35, k * 2.2) * kH; }
     const kazanc = 1 - Math.exp(-k * sa * hafta); const nb = g.bil.length; const mu = g.bil.map((b) => (b.m >= tavan ? b.m : b.m + (tavan - b.m) * kazanc * (b.tur === "sinav" ? 1 : 0.7))); const sg = g.bil.map((b, i) => Math.sqrt(b.s * b.s * (1 - 0.35 * kazanc) + ((mu[i] - b.m) * 0.3) ** 2 + 16));
     const say = new Uint32Array(8); const b0 = zi * SIM_N; let top = 0; const S = g.sinir; const gz = 0.32 * mu.reduce((q, m, i) => q + (m - g.bil[i].m) * g.bil[i].w, 0); /* öğrenme hızın altı derste birlikte iyi ya da kötü gidebilir */
     for (let j = 0; j < n; j++) { const ort2 = z[b0 + j] * 0.62; let y = 0; for (let i = 0; i < nb; i++) { const q = mu[i] + sg[i] * (ort2 + 0.785 * z[((zi + 1 + (i % 3)) * SIM_N + j + (i > 2 ? 37 : 0)) % z.length]); y += (q < 0 ? 0 : q > 100 ? 100 : q) * g.bil[i].w; }
-      y += gz * z[27 * SIM_N + j] - 1.8 * z[(28 * SIM_N + j + zi * 11) % z.length]; let no = 1; for (let i = 0; i < 6; i++) if (y >= S[i]) no = i + 2; say[no]++; toplam[j] += no; top += no; }
+      y += gz * z[27 * SIM_N + j] - 1.8 * z[(28 * SIM_N + j + zi * 11) % z.length]; let no = 1; for (let i = 0; i < 6; i++) if (y >= S[i]) no = i + 2; say[no]++; toplam[j] += no; top += no; if (orn && j < ornek) orn.not[j * G.length + zi / 4] = no; }
     ders[g.id] = { p: Array.from(say, (v) => v / n), p7: say[7] / n, pHedef: Array.from(say).slice(g.hedef).reduce((a, b) => a + b, 0) / n, ort: top / n, bek: mu.reduce((s, m, i) => s + m * g.bil[i].w, 0), simdi: ort, kazanc }; zi += 4; }
   /* çekirdek: harfler belliyse sabit, değilse 0–3 arası açık bir dağılım */
   const c = H.cek.puan; const r0 = 24 * SIM_N; const hist = new Uint32Array(46); let top = 0;
-  for (let j = 0; j < n; j++) { let e = c; if (c == null) { const q = z[r0 + j]; e = q < -1.28 ? 0 : q < -0.25 ? 1 : q < 0.84 ? 2 : 3; } const t = toplam[j] + e; hist[t]++; top += t; }
+  for (let j = 0; j < n; j++) { let e = c; if (c == null) { const q = z[r0 + j]; e = q < -1.28 ? 0 : q < -0.25 ? 1 : q < 0.84 ? 2 : 3; } const t = toplam[j] + e; hist[t]++; top += t; if (orn && j < ornek) orn.top[j] = t; }
   const yuzdelik = (p) => { let s = 0; for (let i = 0; i < 46; i++) { s += hist[i]; if (s >= p * n) return i; } return 45; };
   const pEn = (t) => { let s = 0; for (let i = Math.max(0, t); i < 46; i++) s += hist[i]; return s / n; };
-  return { n, hist: Array.from(hist), ders, ort: top / n, p10: yuzdelik(0.1), p50: yuzdelik(0.5), p90: yuzdelik(0.9), pEn, hafta };
+  return { n, hist: Array.from(hist), ders, ort: top / n, p10: yuzdelik(0.1), p50: yuzdelik(0.5), p90: yuzdelik(0.9), pEn, hafta, ornek: orn };
 }
 /* haftaya bir saat daha verilse en çok hangi derste karşılığı var? */
 export function enDegerli(H, saatler, ayar = {}) { const girdi = simGirdi(H); const a = simule(H, saatler, { ...ayar, girdi }); return H.dersler.map((x) => { const b = simule(H, { ...saatler, [x.id]: (saatler[x.id] || 0) + 1 }, { ...ayar, girdi }); return { id: x.id, ad: x.kisa, puan: b.ort - a.ort, p7: b.ders[x.id].p7 - a.ders[x.id].p7 }; }).sort((p, q) => q.puan - p.puan); }
