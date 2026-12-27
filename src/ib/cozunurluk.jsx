@@ -27,7 +27,7 @@ const GRAFIK = [["ultra", "Ultra"], ["yuksek", "Yüksek"], ["dengeli", "Dengeli"
 const yuzde = (v) => `%${Math.round(v * 100)}`;
 
 export const COZ_CSS = `
-.cz-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; max-height: 236px; overflow: auto; padding: 2px; }
+.cz-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; padding: 2px; }
 .cz-oge { border: none; cursor: pointer; text-align: left; padding: 9px 11px; border-radius: 10px; background: rgba(150,190,255,.07); color: #DCE6FA; font: inherit; box-shadow: inset 0 0 0 1px rgba(150,190,255,.16); transition: background .15s, transform .12s, box-shadow .15s; }
 .cz-oge b { display: block; font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .cz-oge small { color: #A9BADB; font-size: 13px; } .cz-not { margin: 9px 0 0; font-size: 14px; line-height: 1.5; color: #A9BADB; } .cz-not b { color: #DCE6FA; }
 .cz-oge:hover { background: rgba(150,190,255,.13); } .cz-oge:active { transform: scale(.97); }

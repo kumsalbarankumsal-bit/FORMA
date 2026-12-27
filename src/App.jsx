@@ -12066,7 +12066,7 @@ function HikayeIzleyici({ d, od, hikayeler, baslangic, kapat, git, kaydet, bugun
   if (!h) return null;
   const sl = h.slaytlar[si];
   const gitVe = (e) => { kapat(); if (e && e[0] === "odak") odakAc(); else if (e && e.length) git(e[0], e[1]); };
-  return <div role="dialog" aria-modal="true" aria-label={`${h.ad} hikâyesi`} style={{ position: "fixed", inset: 0, zIndex: 210, background: "#06080E",
+  return <div role="dialog" aria-modal="true" aria-label={`${h.ad} hikâyesi`} style={{ position: "fixed", inset: 0, zoom: "var(--gz, 1)", zIndex: 210, background: "#06080E",
     display: "flex", alignItems: "center", justifyContent: "center", animation: "arSol .2s ease-out both" }}>
     <div style={{ position: "relative", width: "100%", maxWidth: 460, height: "100%", maxHeight: typeof window !== "undefined" && window.innerWidth > 520 ? 860 : "none", overflow: "hidden",
       borderRadius: typeof window !== "undefined" && window.innerWidth > 520 ? 22 : 0,
@@ -12235,7 +12235,7 @@ function PaketAcilisV71({ d, kaydet, bugun, paket, kapat, sonraki, acici, gorsel
   const n = icerik.length;
   const kartBoy = genisEkran ? (n >= 5 ? 128 : n >= 4 ? 152 : 172) : n >= 5 ? 78 : n >= 3 ? 96 : 118;
   const isinAcik = asama !== "hazir";
-  return <div role="dialog" aria-modal="true" aria-label={`${baslik || T.ad} açılıyor`} style={{ position: "fixed", inset: 0, zIndex: 220, overflow: "hidden",
+  return <div role="dialog" aria-modal="true" aria-label={`${baslik || T.ad} açılıyor`} style={{ position: "fixed", inset: 0, zoom: "var(--gz, 1)", zIndex: 220, overflow: "hidden",
     background: `radial-gradient(90% 70% at 50% 45%, ${asama === "hazir" ? T.isik + "22" : G.isik.replace(/[\d.]+\)$/, "0.30)")}, transparent 70%), #020308`,
     display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", animation: "arSol .25s ease-out both", transition: "background .6s ease" }}>
     {isinAcik && <span aria-hidden style={{ position: "absolute", left: "50%", top: "46%", width: "160vmax", height: "160vmax", pointerEvents: "none",
@@ -13165,7 +13165,7 @@ function TopluAcilis({ sonuc, kapat, genis }) {
   const setler = sonuc.flatMap((s) => s.icerik.filter((x) => x.tip === "set"));
   const enIyi = sirali[0] ? NADIR_SIRA.indexOf(sirali[0].nadir) : 0;
   useEffect(() => { Ses.cal(enIyi >= 3 ? "efsane" : enIyi >= 2 ? "destansi" : "odul"); const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
-  return <div role="dialog" aria-modal="true" aria-label="Toplu açılış" style={{ position: "fixed", inset: 0, zIndex: 221, background: "radial-gradient(80% 60% at 50% 30%, rgba(124,92,255,0.18), transparent 70%), #020308",
+  return <div role="dialog" aria-modal="true" aria-label="Toplu açılış" style={{ position: "fixed", inset: 0, zoom: "var(--gz, 1)", zIndex: 221, background: "radial-gradient(80% 60% at 50% 30%, rgba(124,92,255,0.18), transparent 70%), #020308",
     overflowY: "auto", padding: genis ? "22px 26px 40px" : "14px 12px 40px", animation: "arSol .25s both" }}>
     <div style={{ maxWidth: 1100, margin: "0 auto" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -15759,7 +15759,7 @@ function PaketAcilis({ d, kaydet, bugun, paket, kapat, sonraki, acici, gorsel, b
 }
 function PsStil() {
   return <style>{`
-    .ps-kok { position: fixed; inset: 0; z-index: 220; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: arSol .25s ease-out both; transition: background .6s ease; }
+    .ps-kok { position: fixed; inset: 0; zoom: var(--gz, 1); z-index: 220; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: arSol .25s ease-out both; transition: background .6s ease; }
     .ps-zemin { position: absolute; left: 50%; bottom: -30vh; width: 160vw; height: 60vh; transform: translateX(-50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--t) 28%, transparent), transparent 70%); filter: blur(10px); pointer-events: none; }
     .ps-spot { position: absolute; left: 50%; top: -12vh; width: 70vmin; height: 110vh; transform: translateX(-50%); pointer-events: none; opacity: .55;
       background: conic-gradient(from 180deg at 50% 0%, transparent 162deg, rgba(255,255,255,0.13) 172deg, rgba(255,255,255,0.22) 180deg, rgba(255,255,255,0.13) 188deg, transparent 198deg); animation: psSpot 7s ease-in-out infinite alternate; }
@@ -15798,7 +15798,7 @@ function PsStil() {
     .ps-arka { transform: rotateY(180deg); overflow: hidden; display: grid; place-items: center; }
     .ps-arka-ik { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
     .ps-on { display: flex; align-items: center; justify-content: center; }
-    .ps-yuruyus { position: fixed; inset: 0; z-index: 225; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 46%, rgba(255,196,61,0.18), rgba(0,0,0,0.94) 70%); animation: arSol .3s both; cursor: pointer; }
+    .ps-yuruyus { position: fixed; inset: 0; zoom: var(--gz, 1); z-index: 225; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 46%, rgba(255,196,61,0.18), rgba(0,0,0,0.94) 70%); animation: arSol .3s both; cursor: pointer; }
     .ps-yur-isik { position: absolute; left: 50%; top: -10%; width: 60vmin; height: 120vh; transform: translateX(-50%); background: conic-gradient(from 180deg at 50% 0%, transparent 165deg, rgba(255,214,107,0.35) 180deg, transparent 195deg); animation: psSpot 3s ease-in-out infinite alternate; pointer-events: none; }
     .ps-yur-ic { position: relative; text-align: center; display: grid; gap: 14px; justify-items: center; padding: 0 20px; }
     .ps-yur-satir { font-family: ${FN}; font-weight: 800; letter-spacing: 0.05em; color: #FFE7A8; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; animation: psHarf .7s cubic-bezier(.2,.8,.2,1) both; }
@@ -15830,7 +15830,7 @@ function SeviyeAtlama({ bilgi, d, od, git, kapat }) {
   }, []);
   return <div role="dialog" aria-modal="true" aria-label={`Seviye ${bilgi.yeni}`} onClick={kapat} className="sv-kok" ref={kok}>
     <style>{`
-      .sv-kok { position: fixed; inset: 0; z-index: 230; overflow: hidden; background: radial-gradient(70% 60% at 50% 42%, rgba(59,227,255,0.22), transparent 70%), rgba(2,3,8,0.93);
+      .sv-kok { position: fixed; inset: 0; zoom: var(--gz, 1); z-index: 230; overflow: hidden; background: radial-gradient(70% 60% at 50% 42%, rgba(59,227,255,0.22), transparent 70%), rgba(2,3,8,0.93);
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; animation: arSol .25s both; }
       .sv-ust { font-family: ${FN}; font-weight: 800; font-size: 14px; letter-spacing: 0.05em; color: var(--vurgu); animation: psHarf .8s .2s both; }
       .sv-rozet { position: relative; animation: svRozet 1.1s cubic-bezier(.2,1.25,.3,1) both; }
@@ -15983,7 +15983,7 @@ function OdulKatmani({ d, od, git }) {
 function SurprizDusus({ bilgi, git, kapat }) {
   useEffect(() => { const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); const t = setTimeout(kapat, 9000);
     return () => { window.removeEventListener("keydown", f); clearTimeout(t); }; }, []);
-  return <div role="dialog" aria-label="Sürpriz düşüş" onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 215, display: "flex", alignItems: "center", justifyContent: "center",
+  return <div role="dialog" aria-label="Sürpriz düşüş" onClick={kapat} style={{ position: "fixed", inset: 0, zoom: "var(--gz, 1)", zIndex: 215, display: "flex", alignItems: "center", justifyContent: "center",
     background: "radial-gradient(60% 50% at 50% 45%, rgba(255,79,163,0.20), transparent 70%), rgba(4,7,13,0.72)", animation: "arSol .2s both", padding: 20 }}>
     <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center", maxWidth: 360 }}>
       <span aria-hidden style={{ position: "absolute", left: "50%", top: "34%", width: 420, height: 420, transform: "translate(-50%,-50%)", pointerEvents: "none",
@@ -16003,7 +16003,7 @@ function SeviyeAtlamaV71({ bilgi, d, od, git, kapat }) {
   const tur = bilgi.yeni % 25 === 0 ? "ikon" : bilgi.yeni % 10 === 0 ? "elit" : bilgi.yeni % 5 === 0 ? "altin" : "gumus";
   const K = kutlamaAl(d);
   useEffect(() => { const f = (e) => { if (e.key === "Escape" || e.key === "Enter") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
-  return <div role="dialog" aria-modal="true" aria-label={`Seviye ${bilgi.yeni}`} onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 230, overflow: "hidden",
+  return <div role="dialog" aria-modal="true" aria-label={`Seviye ${bilgi.yeni}`} onClick={kapat} style={{ position: "fixed", inset: 0, zoom: "var(--gz, 1)", zIndex: 230, overflow: "hidden",
     background: "radial-gradient(70% 60% at 50% 42%, rgba(59,227,255,0.20), transparent 70%), rgba(2,3,8,0.92)",
     display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: 20, animation: "arSol .25s both" }}>
     <span aria-hidden style={{ position: "absolute", left: "50%", top: "42%", width: "150vmax", height: "150vmax", transform: "translate(-50%,-50%)", pointerEvents: "none",
@@ -16101,6 +16101,8 @@ export default function App() {
   const motorRef = useRef(null), eylemRef = useRef(null);
   const [coz, setCoz] = useState(false); const [olcekOnay, setOlcekOnay] = useState(null);
   const olcekE = useOlcek(d);
+  /* tam ekran gösteriler (paket, seviye, hikâye) kaydırılmaz: büyütme, sahne ekrana sığacak kadarına iner */
+  useEffect(() => { const f = () => document.documentElement.style.setProperty("--gz", Math.max(0.3, Math.min(1, window.innerHeight / (olcekE * 620), window.innerWidth / (olcekE * 380))).toFixed(3)); f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [olcekE]);
   useEffect(() => { const m = bildirimMotoru({ al: () => bildirimD.current, y: bildirimYardim }); motorRef.current = m; m.basla(); return () => m.dur(); }, []);
   /* bildirime tıklama, servis çalışanı, Mac menüsü ve ayar ekranlarından gelen eylemler tek kapıdan geçer */
   useEffect(() => {
