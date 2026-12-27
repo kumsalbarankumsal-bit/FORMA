@@ -13,7 +13,7 @@ export const FORMA_DESEN = { tr: "duz", bio: "zikzak", mat: "cubuk", en: "kusak"
 export const DIGER_RENK = "#8f97a8";
 
 /* ── bu sürümün kaydı: d.y81 ── tur bir kez kurulur ve değişmez; defter, gardırop ve izlenenler kullanıcının malıdır */
-export function y81Al(d) { const y = nes(d && d.y81); return { tur: y.tur && Array.isArray(y.tur.liste) ? y.tur : null, not: nes(y.not), gardrop: nes(y.gardrop), izlenen: nes(y.izlenen), acilis: y.acilis || 0, ipucu: nes(y.ipucu), sehir: nes(y.sehir) }; }
+export function y81Al(d) { const y = nes(d && d.y81); return { tur: y.tur && Array.isArray(y.tur.liste) ? y.tur : null, not: nes(y.not), gardrop: nes(y.gardrop), izlenen: nes(y.izlenen), acilis: y.acilis || 0, acilis2: y.acilis2 || 0, ipucu: nes(y.ipucu), sehir: nes(y.sehir) }; }
 export const y81Yaz = (d, ek) => ({ ...d, y81: { ...nes(d.y81), ...ek } });
 
 /* ── deplasman turu ── ilk açılışta kurulur; hafta sonuysa ilk düdük pazartesi */

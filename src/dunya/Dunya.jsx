@@ -154,7 +154,7 @@ export function Dunya(p) {
       {yeni && !ana && !dar && <div className={"e-mezk" + (mezGor ? "" : " in")}><Mezura hafta={hafta} bu={buI} sec={secI} degis={(i) => { const h = sz.haftalar[i]; if (h && h.bas !== bas) setBas(h.bas); }} bilgi={mezBilgi} olcek={net} az={az} ses={ses} renk={renk[0]} kutu={ana} sol={ana ? 690 : 0} mer={ana ? 0.5 : orta ? 0.27 : 0.29} key={ana ? "a" : "b"} /></div>}
       {devam && kat && <Serit {...{ d, H, gun, kutu, sz, gruplar, simdi, kaydet, is, git, ev, kat, az, dar, ses }} makara={(r) => ev && ev.oda.makaraTak(r)} kapat={() => { setDevam(false); panelR.current = null; }} />}
       {film && kat && <Film {...{ H, d, evv, kaydet, ev, kat, az, dar, ses, ortam, is }} m={film} kulup={ad} desen={api.formaDesen ? api.formaDesen(ad) : "duz"} hafif={kal < 2} kapat={() => setFilm(null)} />}
-      {dar && !sinema && <AltCubuk sekme={sekme} git={git} devam={devamAc} l={ODA.slice(1).map(([id, a]) => ({ id, ad: a, say: id === "manset" ? kr.length : id === "vitrinoda" ? pk : 0 }))} />}
+      {dar && !sinema && !ana && <AltCubuk sekme={sekme} git={git} devam={devamAc} l={ODA.slice(1).map(([id, a]) => ({ id, ad: a, say: id === "manset" ? kr.length : id === "vitrinoda" ? pk : 0 }))} />}
       {acl && ev && <DunyaAcilis {...{ ev, az, ses, ad }} bitti={() => { setAcl(false); if (!y81Al(dR.current).acilis2) sessiz(y81Yaz(dR.current, { acilis2: Date.now() })); }} />}
       <Imlec ac={yeni && !az && !dar && !film && !lup && !acl} />
     </div>
