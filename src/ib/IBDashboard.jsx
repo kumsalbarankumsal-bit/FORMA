@@ -14,6 +14,7 @@ import { DERSLER, DERS_SIRA } from "./veri.js";
 import { Kokpit, Dersler } from "./ekran1.jsx";
 import { Cekirdek, IcDeger, Takvim } from "./ekran2.jsx";
 import { Olcumler, Koc, Zihin, Araclar } from "./ekran3.jsx";
+import { useYer, useGiz } from "../dunya/piksel.js";
 
 const EKRAN = [
   { id: "kokpit", ad: "Kokpit", ik: "kokpit", alt: (H, ib) => `${ib.oturum.ad} oturumu · ilk sınava ${Math.max(0, H.kalanGun)} gün` },
@@ -57,7 +58,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const ib = ibAl(d); const dRef = useRef(d); dRef.current = d;
   const yaz = useCallback((f) => { const cur = dRef.current; const eski = ibAl(cur); const yeni = typeof f === "function" ? f(eski) : { ...eski, ...f }; const y = { ...cur, ib: yeni }; dRef.current = y; kaydet(y); }, [kaydet]);
   const H = ibHesap(ib, bugun, api);
-  const [dar, setDar] = useState(() => window.innerWidth < 1000); useEffect(() => { const f = () => setDar(window.innerWidth < 1000); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  const yer = useYer((olcek || 1) * 1.08); const dar = yer.uW < 1000; const kis = yer.uH < 520 && yer.uW < 880;
   const [ekran, setEkran] = useState(() => { const e = oku("forma:ib:ekran", "kokpit"); return EKRAN.some((x) => x.id === e) ? e : "kokpit"; });
   const [arg, setArg] = useState(null); const [pen, setPen] = useState(null); const [hizli, setHizli] = useState(false); const [tostEl, tost] = useTost();
   const az = useMemo(() => azMi() || (d.ayarlar && d.ayarlar.hareket === false), [d.ayarlar && d.ayarlar.hareket]);
@@ -86,10 +87,13 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const ortak = { H, ib, yaz, bugun, api, git, ac, arg, tost };
   const olcumKaydet = (o) => { const yeni = !ib.olcum.some((q) => q.id === o.id); yaz((s) => ({ ...s, olcum: [...s.olcum.filter((q) => q.id !== o.id), o] })); tost(yeni ? "Ölçüm kaydedildi" : "Ölçüm güncellendi"); try { api.ses(yeni ? "odul" : "tik"); } catch (e) {} };
   const silGeri = (anahtar, id, ad) => { const eski = ib[anahtar]; yaz((s) => ({ ...s, [anahtar]: s[anahtar].filter((q) => q.id !== id) })); tost(`${ad} silindi`, () => yaz((s) => ({ ...s, [anahtar]: eski }))); };
+  const giz = useGiz(kis, ekran); const dok = useRef(null);
+  /* seçili bölüm alt çubukta hep görünür kalır */
+  useEffect(() => { const n = dok.current, b = n && n.querySelector("[aria-current]"); if (b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }, [ekran, yer.uW]);
   const temaDegis = () => yaz((s) => ({ ...s, tema: s.tema === "gece" ? "gunduz" : "gece" }));
   const baslik = ekran === "dersler" && arg && arg.did && DERSLER[arg.did] ? DERSLER[arg.did].ad : E.ad;
   return <IBOrtam.Provider value={{ tema: ib.tema, kalite: 2, az }}>
-    <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} style={{ "--olcek": olcek || 1 }}>
+    <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} data-kis={kis ? 1 : 0} data-giz={giz ? 1 : 0} style={{ "--olcek": olcek || 1 }}>
       <style>{IB_CSS + IB_CSS2 + SM_CSS + KILIM_CSS}</style>
       <div className="ib-iskelet">
         <nav className="ib-ray" aria-label="IB bölümleri" ref={ray}>
@@ -133,7 +137,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
           </main>
         </div>
       </div>
-      <nav className="ib-dock" aria-label="IB bölümleri">{EKRAN.map((x) => <button key={x.id} type="button" aria-current={ekran === x.id ? "page" : undefined} onClick={() => git(x.id)}><Ik ad={x.ik} boy={21} />{x.ad}</button>)}</nav>
+      <nav className="ib-dock" ref={dok} aria-label="IB bölümleri">{EKRAN.map((x) => <button key={x.id} type="button" aria-current={ekran === x.id ? "page" : undefined} onClick={() => git(x.id)}><Ik ad={x.ik} boy={21} />{x.ad}</button>)}</nav>
       {pen && pen.tur === "olcum" && <OlcumFormu ib={ib} bugun={bugun} on={pen.on} kapat={() => setPen(null)} kaydet={olcumKaydet} sil={(id) => silGeri("olcum", id, "Ölçüm")} />}
       {pen && pen.tur === "takvim" && <TakvimFormu bugun={bugun} on={pen.on} kapat={() => setPen(null)} kaydet={(t) => { yaz((s) => ({ ...s, takvim: [...s.takvim.filter((q) => q.id !== t.id), t] })); tost("Takvime yazıldı"); }} sil={(id) => silGeri("takvim", id, "Tarih")} />}
       {pen && pen.tur === "cas" && <CasFormu bugun={bugun} on={pen.on} kapat={() => setPen(null)} kaydet={(c) => { yaz((s) => ({ ...s, cas: { ...s.cas, bas: s.cas.bas || c.bas, deneyim: [...s.cas.deneyim.filter((q) => q.id !== c.id), c] } })); tost("Deneyim kaydedildi"); }}

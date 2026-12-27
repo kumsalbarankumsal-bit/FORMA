@@ -44,7 +44,9 @@ export const IB_CSS2 = `
 .ib-ders-kart { padding: 14px 14px 12px; box-shadow: inset 0 3px 0 var(--dr), inset 0 0 0 1px var(--cizgi), var(--golge); }
 .ib-ders-kart::before { display: none; }
 .ib-ders-serit { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); } @container ibk (max-width: 620px) { .ib-ders-serit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container ibk (max-width: 880px) { .ib-dock { right: 62px; } }
+@container ibk (max-width: 880px) { .ib-dock { right: 62px; scrollbar-width: none; } .ib-dock::-webkit-scrollbar { display: none; } }
+/* büyütülmüş, basık ekran: başlık sayfayla kayar, alt çubuk incelir ve okurken çekilir */
+.ib-kok[data-kis="1"] .ib-ust { position: relative; padding: 12px 0 6px; } .ib-kok[data-kis="1"] .ib-dock { right: 48px; padding: 4px; transition: transform .3s cubic-bezier(.3,.8,.3,1); } .ib-kok[data-kis="1"] .ib-dock svg { display: none; } .ib-kok[data-kis="1"] .ib-dock button { min-height: 40px; flex: 1 0 auto; padding: 0 12px; font-size: 14.5px; align-content: center; } .ib-kok[data-giz="1"] .ib-dock { transform: translateY(90px); } .ib-kok[data-kis="1"] .ib-ana { padding-bottom: 64px; }
 .ib-ekle-kap { position: relative; display: inline-flex; } .ib-ekle { min-height: 40px; padding: 0 14px 0 11px; } @container ibk (max-width: 560px) { .ib-ekle span { display: none; } .ib-ekle { padding: 0 11px; } }
 .ib-ekle svg { transition: transform .3s var(--yay); } .ib-ekle[aria-expanded="true"] svg { transform: rotate(45deg); }
 .ib-ekle-perde { position: fixed; inset: 0; z-index: 29; } .ib-ekle-menu { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); display: grid; gap: 6px; justify-items: stretch; min-width: 190px; }

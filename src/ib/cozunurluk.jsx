@@ -8,7 +8,9 @@ const OK = "forma:olcek", OLAY = "forma-olcek";
 const sayi = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v));
 export const OLCEK_MIN = 0.5, OLCEK_MAX = 3;
 const sinirla = (v) => Math.round(Math.min(OLCEK_MAX, Math.max(OLCEK_MIN, v)) * 100) / 100;
-export function olcekAl(d) { let v = null; try { v = sayi(window.localStorage.getItem(OK)); } catch (e) {} return v != null ? sinirla(v) : (d && d.ayarlar && sayi(d.ayarlar.olcek)) || 0.85; }
+export function olcekAl(d) { let v = null; try { v = sayi(window.localStorage.getItem(OK)); } catch (e) {} return v != null ? sinirla(v) : Math.max((d && d.ayarlar && sayi(d.ayarlar.olcek)) || 0.85, buyukEkran()); }
+/* 4K gibi çok geniş pencerede hiçbir şey seçilmediyse yazılar kendiliğinden okunur boya gelir */
+const buyukEkran = () => { const W = typeof window !== "undefined" ? window.innerWidth : 0; return W >= 2200 ? Math.min(2.5, Math.floor((W / 1700) * 4) / 4) : 0; };
 export function olcekYaz(v) { const y = sinirla(v); try { window.localStorage.setItem(OK, String(y)); } catch (e) {} try { window.dispatchEvent(new CustomEvent(OLAY, { detail: y })); } catch (e) {} return y; }
 export function useOlcek(d) {
   const [v, setV] = useState(() => olcekAl(d));
@@ -67,7 +69,7 @@ export function Cozunurluk({ d, kaydet, kapat, mac }) {
   const coz = (v) => `${Math.round(W / v)} × ${Math.round(H / v)}`;
   const uygula = (v) => olcekSec(v, d);
   useEffect(() => { const f = () => tazele((x) => x + 1); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
-  const oneri = useMemo(() => { const w = W; return w >= 1700 ? 1 : w >= 1300 ? 0.9 : w >= 900 ? 0.85 : 0.8; }, [W]);
+  const oneri = useMemo(() => { const w = W; return w >= 2200 ? buyukEkran() : w >= 1700 ? 1 : w >= 1300 ? 0.9 : w >= 900 ? 0.85 : 0.8; }, [W]);
   const grafik = (d && d.ayarlar && d.ayarlar.grafik) || "yuksek";
   const cozSec = (v) => { setCoz3(v); cozYaz(v); };
   const kl = grafik === "pil" ? [1.1, 2.2] : grafik === "yuksek" || grafik === "ultra" ? [2, 6.2] : [1.5, 4];

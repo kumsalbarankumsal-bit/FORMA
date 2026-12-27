@@ -36,7 +36,7 @@ import { KART_CSS, KartPencere } from "./arayuz/kart.jsx";
 import { KONUK_CSS, KonukPano } from "./arayuz/konuk.jsx";
 import { KONUK, konuklar, kartlar, ekHaber } from "./soz.js";
 import { KABUK_CSS, Kulup, MacKarti, Araclar, Etiketler, Imlec, Gosteri, AltCubuk } from "./arayuz/kabuk.jsx";
-import { useYer } from "./piksel.js";
+import { useYer, useGiz } from "./piksel.js";
 
 /* sekme adı, görünen ad, dünyadaki durak. İlk dokuzu ipte asılıdır. */
 export const ODA = [["ana", "Masa", "ana"], ["kayitmasa", "Kayıt", "kayit"], ["plan", "Plan", "plan"], ["oyuncular", "Kadro", "kadro"], ["sezonyolu", "Tur", "tur"], ["simulator", "Bin İplik", "tunel"], ["atkiduvar", "Atkı", "atki"], ["dokuma", "Diploma", "tezgah"], ["kulupoda", "Çekmece", "cekmece"], ["manset", "Manşet", "manset"], ["kasnak", "Stat", "stat"], ["bavul", "Bavul", "bavul"], ["yunraf", "Konular", "raf"], ["vitrinoda", "Vitrin", "vitrin"], ["natemasa", "Nate", "nate"], ["konuk", "Konuk", "konuk"]];
@@ -134,15 +134,15 @@ export function Dunya(p) {
   const notu = siradaYazi({ d, H, gun, kutu, simdi, gruplar }); const no = Math.round(gunFarki(bas, evv.turK.bas) / 7) + 1;
   const hedefYaz = (v) => { const o = d; const ib = ibAl(d); kaydet({ ...d, ib: { ...ib, plan: { ...ib.plan, haftaSaat: v } } }); tost(`Haftalık hedefin ${v} saat oldu`, () => kaydet(o)); };
   /* basık ekranda eski odalar: aşağı kaydırınca tepe ve alt çubuk çekilir, yukarı kaydırınca döner */
-  const [giz, setGiz] = useState(false); useEffect(() => { if (yeni || !yer.kis) { setGiz(false); return; } let o = window.scrollY; const f = () => { const y = window.scrollY; if (y < 60) setGiz(false); else if (y > o + 6) setGiz(true); else if (y < o - 14) setGiz(false); o = y; }; window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [yeni, yer.kis, sekme]);
+  const giz = useGiz(!yeni && yer.kis, sekme);
   const pano = !yeni || devam || film || acl ? null : { kayit: () => <KayitPano {...O} api={api} dik={dik} ilk={ilk} makara={(r) => ev && ev.oda.makaraTak(r)} />, plan: () => <PlanPano {...O} blokAc={setBlok} />, kadro: () => <KadroPano {...O} did={did} setDid={setDid} />, tur: () => <TurPano {...O} />, bavul: () => <SehirPano {...O} />, tunel: () => <IplikPano {...O} renk={renk} hedefYaz={hedefYaz} />, atki: () => <AtkiPano {...O} />, tezgah: () => <TezgahPano {...O} ibAc={() => modDegis("ib", { x: window.innerWidth / 2, y: window.innerHeight / 2 })} />, cekmece: () => <CekmecePano {...O} nav={nav} grupBildirim={grupBildirim} ac={cek} setAc={setCek} />, manset: () => <MansetPano {...O} kutu={kutu} okundu={okundu} kulup={ad} />, stat: () => <StatPano {...O} />, raf: () => <RafPano {...O} kh={kh} api={api} />, vitrin: () => <VitrinPano {...O} />, konuk: () => <KonukPano {...O} kim={knkBu} sira={knk} setKim={setKim} sonra={knkSonra} kulup={ad} key={knkBu} />, nate: () => <NatePano {...O} gun={gun} kh={kh} api={api} /> }[durak];
-  return <><style>{CSS}</style><div ref={kokE} className={"e" + (dar ? " dar" : "") + (yer.yan ? " yan" : "") + (yer.kis ? " kis" : "") + (yer.mini ? " mini" : "") + (pano ? " acik" : "") + (giz && !yeni ? " giz" : "") + (az ? " e-az" : "")} style={{ display: "contents" }}>
+  return <><style>{CSS}</style><div ref={kokE} className={"e" + (dar ? " dar" : "") + (yer.yan ? " yan" : "") + (yer.kis ? " kis" : "") + (yer.mini ? " mini" : "") + (orta && !dar ? " sik" : "") + (pano ? " acik" : "") + (giz && !yeni ? " giz" : "") + (az ? " e-az" : "")} style={{ display: "contents" }}>
     <div className={"e-dunya" + (yok ? " bos" : "")} ref={yuva} data-eski={yeni ? 0 : 1} />
     {!yeni && <div className="e-esk" data-eski-ekran="1">{children}</div>}
     <div className="e-kat" ref={setKat} id="oda">
       {yeni && !film && !gos && !acl && ev && <Etiketler ev={ev} l={etk} us={devam || lup ? null : us} sec={(id) => git(SEK[id])} az={az} key={devam ? "d" : "e"} />}
       <div className="e-ui e-tam" data-sinema={sinema ? 1 : 0} data-sakla={sakla ? 1 : 0}>
-        <div className="e-tepe">{!yeni && <div className="e-bant" />}{!dar && <IpMenu liste={IPTE.map(([id, a], i) => ({ id, ad: a.toLocaleUpperCase("tr"), kisa: String(i + 1) }))} sec={ipSec} degis={(id) => git(id)} sol={orta ? 226 : 334} sag={orta ? 246 : 310} olcek={net} az={az} />}
+        <div className="e-tepe">{!yeni && <div className="e-bant" />}{!dar && <IpMenu liste={IPTE.map(([id, a], i) => ({ id, ad: a.toLocaleUpperCase("tr"), kisa: String(i + 1) }))} sec={ipSec} degis={(id) => git(id)} sol={orta ? 279 : 334} sag={orta ? 222 : 310} olcek={net} az={az} />}
           <div className="e-ust"><Kulup Arma={api.Arma} ad={ad} od={od} git={git} dar={dar} />{ana && !dar && <div style={{ paddingTop: 12 }}><MacKarti H={H} m={macBak} renk={renk} bas={bas} sehir={haftaSehir(evv.turK, bas, ilkSinav)} no={no} ac={() => filmAc(bas)} az={az} key={bas} /></div>}</div>
           <Araclar {...{ od, git, dar }} paletAc={p.paletAc} zilAc={p.zilAc} geriAl={() => { ses("makara"); p.geriAl(); }} geriSayi={p.geriSayi} sesAcik={d.ayarlar.ses !== false} sesDegis={() => { const ac = dR.current.ayarlar.ses === false; sessiz({ ...dR.current, ayarlar: { ...dR.current.ayarlar, ses: ac } }); if (ac) setTimeout(() => ses("isik"), 60); tost(ac ? "Ses açıldı" : "Ses kapandı"); }} lup={lup} lupDegis={() => setLup((q) => !q)} ib={(e) => { const r = e.currentTarget.getBoundingClientRect(); const z = zoomTam() ? 1 : net; modDegis("ib", { x: (r.left + r.width / 2) * z, y: (r.top + r.height / 2) * z }); }} /></div>
         {pano && pano()}

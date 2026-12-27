@@ -57,7 +57,7 @@ export function Durum({ tur = "bilgi", children, boy = 16 }) {
 /* ── kayan haplı sekmeler ── */
 export function Sekmeler({ ogeler, secili, sec, etiket = "Görünüm" }) {
   const kap = useRef(null); const [hap, setHap] = useState({ x: 0, w: 0 });
-  useLayoutEffect(() => { const el = kap.current && kap.current.querySelector('[aria-selected="true"]'); if (el) setHap({ x: el.offsetLeft, w: el.offsetWidth }); }, [secili, ogeler.length]);
+  useLayoutEffect(() => { const el = kap.current && kap.current.querySelector('[aria-selected="true"]'); if (!el) return; const f = () => setHap((o) => (o.x === el.offsetLeft && o.w === el.offsetWidth ? o : { x: el.offsetLeft, w: el.offsetWidth })); f(); const g = new ResizeObserver(f); [...kap.current.children].forEach((c) => g.observe(c)); return () => g.disconnect(); }, [secili, ogeler.length]);
   return <div className="ib-sekmeler" role="tablist" aria-label={etiket} ref={kap}>
     <span className="ib-sekme-hap" style={{ transform: `translateX(${hap.x}px)`, width: hap.w }} aria-hidden="true" />
     {ogeler.map((o) => <button key={o.id} type="button" role="tab" aria-selected={secili === o.id} onClick={() => sec(o.id)}>{o.ad}{o.say != null && <span style={{ opacity: 0.7, marginLeft: 6 }}>{o.say}</span>}</button>)}
