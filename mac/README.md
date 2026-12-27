@@ -12,7 +12,7 @@ Uygulamanın kendisi sitededir; buradaki dosyalar yalnız Mac'e özgü işleri y
 ```bash
 cd mac
 npm init -y >/dev/null; npm i -D electron@33.2.1 @electron/packager
-npx @electron/packager . FORMA --platform=darwin --arch=arm64 --app-bundle-id=com.baranca.forma --app-version=74.0 --icon=forma.icns --overwrite
+npx @electron/packager . FORMA --platform=darwin --arch=arm64 --app-bundle-id=com.baranca.forma --app-version=80.0 --icon=forma.icns --overwrite
 codesign --force --deep -s - FORMA-darwin-arm64/FORMA.app
 hdiutil create -volname FORMA -srcfolder FORMA-darwin-arm64/FORMA.app -ov -format UDZO FORMA.dmg
 ```

@@ -18,9 +18,10 @@ export default function SenkronDugme() {
   return <>
     {d.yeniVar && <div style={{ position: "fixed", left: "50%", top: 12, transform: "translateX(-50%)", zIndex: 99999, display: "flex", gap: 10, alignItems: "center", padding: "10px 14px", borderRadius: 14, background: "#141829", color: "#fff", boxShadow: "0 12px 40px rgba(0,0,0,.6), inset 0 0 0 1px #FFCB52", font: "600 13.5px system-ui" }}>
       Diğer cihazda daha yeni kayıt var.<button style={{ ...B, background: "#FFCB52", color: "#1A1204" }} onClick={async () => { await cek(); location.reload(); }}>Yükle</button></div>}
-    <button aria-label={"Eşitleme: " + yaz} title={yaz} onClick={() => setAcik(!acik)} style={{ position: "fixed", right: 12, bottom: 12, zIndex: 99998, width: 40, height: 40, borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(10,12,22,.9)", boxShadow: `inset 0 0 0 1.5px ${renk}`, color: renk, display: "grid", placeItems: "center" }}>
+    <style>{".senkron-d { bottom: 12px; } @media (max-width: 760px) { .senkron-d { bottom: 104px; } .senkron-p { bottom: 152px !important; } }"}</style>
+    <button aria-label={"Eşitleme: " + yaz} title={yaz} onClick={() => setAcik(!acik)} className="senkron-d" style={{ position: "fixed", right: 12, zIndex: 99998, width: 40, height: 40, borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(9,18,16,.9)", boxShadow: `inset 0 0 0 1.5px ${renk}`, color: renk, display: "grid", placeItems: "center" }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" />{d.ad === "tamam" && <path d="m9.5 13.5 2 2 3.5-4" />}</svg></button>
-    {acik && <div style={{ position: "fixed", right: 12, bottom: 60, zIndex: 99998, width: "min(340px, calc(100vw - 24px))", padding: 16, borderRadius: 18, background: "#11141F", color: "#F4F6FB", boxShadow: "0 20px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1)", font: "14px/1.5 system-ui" }}>
+    {acik && <div className="senkron-p" style={{ position: "fixed", right: 12, bottom: 60, zIndex: 99998, width: "min(340px, calc(100vw - 24px))", padding: 16, borderRadius: 18, background: "#11141F", color: "#F4F6FB", boxShadow: "0 20px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1)", font: "14px/1.5 system-ui" }}>
       <div style={{ font: "900 17px system-ui" }}>Hesap ve eşitleme</div>
       <div style={{ color: renk, fontSize: 12.5, margin: "2px 0 10px" }}>{yaz}</div>
       {kod ? <>

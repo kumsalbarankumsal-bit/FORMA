@@ -7,6 +7,8 @@ import { ibYaziYukle } from "./ib/stil.js";
 import { ibAl } from "./ib/motor.js";
 import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
 import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
+import { kodAl as senkronKodu } from "./senkron.js";
+import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./ib/cozunurluk.jsx";
 
 /* ══════════════════════════════════════════════════════════════
@@ -15,10 +17,10 @@ import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl } from "./i
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v74 · Bildirim";
+const SURUM = "v80 · Tifo";
 const YAPIM = "2026-09-01";
-const YAPIM_ID = "TD-74-1221";
-const YAPIM_NO = 74;                       /* her sürümde artar — eski build tespiti için */
+const YAPIM_ID = "TD-80-1227";
+const YAPIM_NO = 80;                       /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 const DOSYA_AD = "Baran Şimşek çalışma v1.jsx";   /* her sürüm ayrı dosya adı = ayrı bağlantı */
 
@@ -5254,31 +5256,28 @@ function scoutRaporu(d, fx, bugun) {
 /* ───────── AI katmanı (spec §8) ───────── */
 /* ── NATE BAĞLANTISI ──
    Eski hali API hata döndürdüğünde sessizce boş metin veriyordu: Nate "düşünüyor" deyip
-   hiçbir şey göstermiyordu. Şimdi 90 sn zaman aşımı var, aşırı yük ve hız sınırında bir kez
+   hiçbir şey göstermiyordu. İstek kendi sunucumuzdan geçer (api/nate.js); anahtar tarayıcıda durmaz. 90 sn zaman aşımı var, aşırı yük ve hız sınırında bir kez
    bekleyip yeniden deneniyor, ve hatanın ne olduğu okunur bir cümleye çevriliyor. Çağıranların
    sözleşmesi korunuyor: API hatasında yine boş metin döner, ağ kopukluğu yine fırlatılır. */
 let sonNateHata = null;
-async function claude(mesajlar, maxTokens = 1000) {
+async function claude(mesajlar) {
   sonNateHata = null;
   const dene = async () => {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const zt = ctl ? setTimeout(() => ctl.abort(), 90000) : null;
     try {
-      const r = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: maxTokens, messages: mesajlar }),
-        signal: ctl ? ctl.signal : undefined });
+      const r = await fetch("/api/nate", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ k: senkronKodu(), mesajlar }), signal: ctl ? ctl.signal : undefined });
       let j = null;
       try { j = await r.json(); } catch (e) { j = null; }
-      if (!r.ok || !j || j.type === "error") return { hata: { durum: r.status, tip: (j && j.error && j.error.type) || "bilinmiyor" } };
-      const metin = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-      return metin ? { metin } : { hata: { durum: r.status, tip: "bos" } };
+      if (!r.ok || !j) return { hata: { durum: r.status, tip: (j && j.tip) || (r.status === 404 ? "kurulu_degil" : "bilinmiyor") } };
+      return j.metin ? { metin: j.metin } : { hata: { durum: r.status, tip: "bos" } };
     } catch (e) {
       if (e && e.name === "AbortError") return { hata: { durum: 0, tip: "zaman" } };
       throw e;
     } finally { if (zt) clearTimeout(zt); }
   };
-  const yogun = (h) => h && (h.durum === 429 || h.durum === 529 || h.tip === "overloaded_error" || h.tip === "rate_limit_error");
+  const yogun = (h) => h && (h.tip === "overloaded_error" || h.tip === "rate_limit_error");
   let y = await dene();
   if (y.hata && yogun(y.hata)) { await new Promise((ok) => setTimeout(ok, 2500)); y = await dene(); }
   if (y.hata) { sonNateHata = y.hata; return ""; }
@@ -5288,6 +5287,11 @@ function nateHataMetni(e) {
   if (e && (e.name === "TypeError" || /fetch|network|failed/i.test(String(e.message || "")))) return "Bağlantı kurulamadı — internet açık mı?";
   const h = sonNateHata;
   if (!h) return "Nate'e ulaşılamadı. Biraz sonra tekrar dene.";
+  if (h.tip === "kurulu_degil" || h.tip === "anahtar") return "Nate'in bağlantısı daha kurulmadı: Vercel'de ANTHROPIC_API_KEY tanımlanınca konuşmaya başlar.";
+  if (h.tip === "hesap") return "Nate için önce giriş yap: sağ alttaki bulut düğmesi.";
+  if (h.tip === "gunluk") return "Bugünkü Nate hakkın doldu. Yarın devam ederiz.";
+  if (h.tip === "ret") return "Nate bu isteğe yanıt vermedi. Başka türlü sorup dene.";
+  if (h.tip === "uzun") return "Metin çok uzun. Kısaltıp dene.";
   if (h.tip === "zaman") return "Yanıt 90 saniyede gelmedi. Metni kısaltıp tekrar dene.";
   if (h.durum === 429 || h.tip === "rate_limit_error") return "Kısa sürede çok istek gitti. Bir dakika bekleyip tekrar dene.";
   if (h.durum === 529 || h.tip === "overloaded_error") return "Sunucu şu an çok yoğun. Birkaç dakika sonra tekrar dene.";
@@ -5821,7 +5825,7 @@ const P = {
   kirmizi: "#FF8B96", turuncu: "#FFB27E",
   pembe: "#FF9ACB", limon: "#D6F27A", cim: "#2E6A49",
   cizgi: "rgba(200,210,255,0.10)", cizgiSert: "rgba(242,205,120,0.32)",
-  panel: "#131626", kati: "#1A1E31", derin: "#0B0D18", gece: "#06070E", yuzey: "#232840", kenar: "#343A52",
+  panel: "#10261C", kati: "#163125", derin: "#091811", gece: "#050E0A", yuzey: "#1E4030", kenar: "#2D5241",
   ozIyi: "#2F7A55", ozOrta: "#34568A", ozZayif: "#7A3F4B",
 };
 
@@ -5834,7 +5838,7 @@ const GOLGE = {
 };
 /* cam yüzey: üstten ışık, altta koyulaşma, kenarda ince parlama */
 const CAM = (a = 1) => ({
-  background: `linear-gradient(176deg, rgba(44,52,86,${0.34 * a}) 0%, rgba(20,24,40,${0.90 * a}) 30%, rgba(11,13,24,${0.95 * a}) 100%)`,
+  background: `linear-gradient(176deg, rgba(38,86,63,${0.34 * a}) 0%, rgba(17,40,29,${0.90 * a}) 30%, rgba(9,24,17,${0.95 * a}) 100%)`,
   boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), inset 0 0 0 1px rgba(255,255,255,0.075), 0 20px 44px -24px rgba(0,0,0,0.85)`,
 });
 /* üst kenarda renkli ışık çizgisi — kartlara kimlik verir */
@@ -5900,9 +5904,9 @@ const TIP = {
 };
 const DURUM_AD = { hazir: "Hazır", yorgun: "Yorgun", sakat: "Sakat", cezali: "Cezalı" };
 function renkOVR(v) {
-  if (v >= 95) return { bg: "#E8D9C2", fg: "#1E2C39", parla: true };
-  if (v >= 90) return { bg: "#C9B37E", fg: "#1E2C39" };
-  if (v >= 80) return { bg: "#A08A5B", fg: "#1E2C39" };
+  if (v >= 95) return { bg: "#E8D9C2", fg: "#1A392A", parla: true };
+  if (v >= 90) return { bg: "#C9B37E", fg: "#1A392A" };
+  if (v >= 80) return { bg: "#A08A5B", fg: "#1A392A" };
   if (v >= 70) return { bg: "#9C9382", fg: "#E8D9C2" };
   if (v >= 60) return { bg: "#6E6A5E", fg: "#E8D9C2" };
   return { bg: "#A85A50", fg: "#F4EDE1" };
@@ -5920,8 +5924,8 @@ function sahaYerlesim(oyuncular) {
   return out;
 }
 const T = {
-  kok: { position: "relative", minHeight: "100vh", width: "100%", overflowX: "hidden", color: P.hi, ...TIP.govde(14),
-    background: "radial-gradient(150% 105% at 12% -12%, #1C2552 0%, #0F1433 34%, #080B1D 64%, #04050C 100%)" },
+  kok: { position: "relative", minHeight: "100vh", width: "100%", overflowX: "clip", color: P.hi, ...TIP.govde(14),
+    background: "#0A2A1A" },
   serit: { position: "absolute", inset: 0, zIndex: 1, overflow: "hidden", pointerEvents: "none" },
   logo: { fontFamily: FD, fontWeight: 700, fontStyle: "italic", fontSize: 22, color: "#EFECF4", letterSpacing: "0.01em" },
   /* FM panel: düz yüzey, ince kenar, dairesel ikon başlık */
@@ -6044,172 +6048,13 @@ function Flap({ deger, gecikme = 0, boy = 66 }) {
   const [g, setG] = useState(0);
   useEffect(() => { const h = Number(deger) || 0; let n = 0; const t0 = setTimeout(() => { const iv = setInterval(() => { n++; setG(n % 10); if (n > 8 + h) { clearInterval(iv); setG(h); } }, 58); }, gecikme); return () => clearTimeout(t0); }, [deger, gecikme]);
   return <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: boy * 0.78, height: boy, clipPath: CS,
-    background: "linear-gradient(180deg,#2A3D4D 0%,#1B2836 49%,#111B25 50%,#0B131B 100%)",
+    background: "linear-gradient(180deg,#244D3A 0%,#173627 49%,#0F251A 50%,#091B13 100%)",
     boxShadow: `inset 0 1px 0 rgba(232,217,194,0.14), inset 0 0 0 1px ${P.cizgiSert}, 0 3px 12px rgba(0,0,0,0.5)`,
     fontFamily: FD, fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: boy * 0.74, color: P.altin, textShadow: `0 0 22px ${P.altin}66, 0 1px 0 rgba(0,0,0,0.6)` }}>
     <span style={{ position: "absolute", left: 0, right: 0, top: "50%", height: 1, background: "rgba(0,0,0,0.55)", boxShadow: "0 1px 0 rgba(232,217,194,0.07)" }} />
     <span style={{ position: "relative" }}>{g}</span></span>;
 }
 /* AAA hissi: ince film greni + vinyet — tüm uygulamanın üstünde tek katman */
-/* ═══════════ YAŞAYAN STADYUM · dinamik arka plan ═══════════
-   Sekiz katman. Hepsi verinden besleniyor:
-   · gökyüzü        → gerçek saat (senin çalışma bloklarınla aynı ritim) + sezon ilerlemesi
-   · aurora         → devamlılık serisi (seri büyüdükçe gökyüzü canlanır)
-   · stadyum        → kademe (alt ligde küçük, üst ligde dev)
-   · projektör      → maç günü ve gece yanar
-   · tribün ışıkları→ taraftar duygusu
-   · çim            → perspektifli, ileri kayan biçme şeritleri
-   · hava           → sıradaki maçın saha koşulu
-   · zerreler       → haftalık çalışma hacmi
-   Saf CSS/SVG · sadece transform ve opacity · prefers-reduced-motion'a saygılı. */
-const GOK = {
-  safak:  { ust: "#2A2238", orta: "#4E3F55", alt: "#8E6A62", isik: "rgba(214,150,110,0.14)", ad: "şafak" },
-  sabah:  { ust: "#212B42", orta: "#3C4E6C", alt: "#7F92A8", isik: "rgba(150,185,215,0.12)", ad: "sabah" },
-  gunduz: { ust: "#1E2B44", orta: "#3A4E6E", alt: "#7789A0", isik: "rgba(168,196,220,0.11)", ad: "gündüz" },
-  altin:  { ust: "#2E2440", orta: "#5C4453", alt: "#A08165", isik: "rgba(216,163,100,0.17)", ad: "altın saat" },
-  aksam:  { ust: "#20192F", orta: "#362B49", alt: "#55415A", isik: "rgba(160,130,200,0.14)", ad: "akşam" },
-  gece:   { ust: "#100E16", orta: "#191527", alt: "#261F38", isik: "rgba(130,110,190,0.11)", ad: "gece" },
-};
-function gokDilim(saat) {
-  if (saat < 5) return "gece"; if (saat < 7) return "safak"; if (saat < 11) return "sabah";
-  if (saat < 16) return "gunduz"; if (saat < 19) return "altin"; if (saat < 21) return "aksam"; return "gece";
-}
-const Arkaplan = React.memo(function Arkaplan({ d, bugun, simdi, genis, seviye = "tam" }) {
-  if (seviye === "kapali") return null;
-  const sade = seviye === "sade";
-  const veri = useMemo(() => {
-    const bos = { dilim: "gece", seri: 0, canlilik: 0, macGunu: false, kademe: 4, duygu: 50, hava: null, hacim: 0, form: 0, sezonOran: 0 };
-    if (!d || !d.kulup) return bos;
-    try {
-      const saat = typeof simdi === "number" ? Math.floor(simdi / 60) % 24 : simdi && simdi.getHours ? simdi.getHours() : 20;
-      const seri = seriGun(d, bugun);
-      const fx = (d.sezon.fikstur || []).find((f) => !f.oynandi);
-      const macGunu = !!(fx && fx.tarih === bugun);
-      const son5 = (d.maclar || []).slice(-5);
-      const gal = son5.filter((m) => m.sonuc === "G").length;
-      const form = son5.length ? (gal / son5.length) * 2 - 1 : 0;
-      const c = haftalikCikti(d, bugun);
-      const sm = (d.sosyal || {}).taraftarEk || 0;
-      const hafta = clamp(Math.floor(gunFark(bugun, d.sezon.baslangic) / 7), 0, 34);
-          const havaIx = fx ? Math.abs(hashStr("kos|" + fx.tarih + "|" + fx.no)) % KOSULLAR.length : 0;
-      return { dilim: gokDilim(saat), seri, canlilik: clamp(seri / 21, 0, 1), macGunu, havaIx,
-        kademe: d.kulup.kademe || 4, duygu: clamp(50 + sm * 1.6 + gal * 8, 10, 100),
-        hava: fx ? KOSULLAR[havaIx] : null,
-        hacim: clamp((c.dk || 0) / 900, 0, 1), form, sezonOran: hafta / 34 };
-    } catch (e) { return bos; }
-  }, [d, bugun, simdi]);
-  const G = GOK[veri.dilim] || GOK.gece;
-  const gece = veri.dilim === "gece" || veri.dilim === "aksam";
-  const projektorAcik = gece || veri.macGunu;
-  /* form rengi — kazanan takımın gökyüzü ısınır */
-  const formTon = veri.form > 0.3 ? "rgba(217,245,91,0.14)" : veri.form < -0.3 ? "rgba(255,95,109,0.13)" : "rgba(139,92,246,0.13)";
-  /* deterministik öğeler */
-  const zerre = useMemo(() => Array.from({ length: sade ? 5 : genis ? 12 : 8 }, (_, i) => {
-    const h = hashStr("z" + i) >>> 0;
-    return { l: h % 100, s: 15 + ((h >>> 7) % 24), g: (h >>> 12) % 22, b: 2 + ((h >>> 17) % 3), o: 0.10 + ((h >>> 21) % 22) / 100 };
-  }), [genis, sade]);
-  const tribun = useMemo(() => Array.from({ length: sade ? 0 : genis ? 26 : 14 }, (_, i) => {
-    const h = hashStr("t" + i) >>> 0;
-    return { l: 4 + (h % 92), t: (h >>> 8) % 100, s: 2 + ((h >>> 14) % 5), g: ((h >>> 18) % 40) / 10 };
-  }), [genis, sade]);
-  const damla = useMemo(() => {
-    if (sade || !veri.hava || veri.hava.zemin >= 0.98) return [];
-    const kar = veri.hava.ad.includes("Soğuk");
-    return Array.from({ length: genis ? 16 : 10 }, (_, i) => {
-      const h = hashStr("d" + i) >>> 0;
-      return { kar, l: h % 100, s: (kar ? 6 : 0.9) + ((h >>> 7) % 9) / 10, g: ((h >>> 12) % 30) / 10, o: 0.10 + ((h >>> 17) % 16) / 100 };
-    });
-  }, [veri.hava, genis, sade]);
-  /* stadyum ölçeği kademeye göre */
-  const buyuk = veri.kademe <= 2;
-  const pylonY = buyuk ? 26 : 34;
-  return <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
-    {/* 1 · GÖKYÜZÜ — saate göre */}
-    <div className="td-gok" style={{ position: "absolute", inset: 0,
-      background: `linear-gradient(178deg, ${G.ust} 0%, ${G.orta} 46%, ${G.alt} 100%)`, opacity: 0.55 }} />
-    <div style={{ position: "absolute", inset: 0, transition: "background 3s ease",
-      background: `radial-gradient(120% 78% at 20% -6%, ${formTon}, transparent 60%), radial-gradient(95% 65% at 84% 6%, ${G.isik}, transparent 58%)` }} />
-
-    {/* 2 · AURORA — devamlılık serisi büyüdükçe canlanır */}
-    {!sade && veri.canlilik > 0.06 && (genis ? [0, 1] : [0]).map((i) => <div key={i} className={`td-aurora td-aurora${i}`} style={{
-      position: "absolute", left: "-25%", right: "-25%", top: `${4 + i * 11}%`, height: `${20 + i * 7}%`,
-      opacity: veri.canlilik * (0.5 - i * 0.11),
-      background: `linear-gradient(${96 + i * 8}deg, transparent, ${[P.teal, P.morAcik, P.altin][i]}, transparent)`,
-      filter: `blur(${18 + i * 5}px)`, borderRadius: "50%" }} />)}
-
-    {/* 3 · STADYUM SİLUETİ + PROJEKTÖR KULELERİ */}
-    <svg style={{ position: "absolute", left: 0, right: 0, bottom: 0, width: "100%", height: "62%" }}
-      viewBox="0 0 100 60" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="tdStad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0B0818" stopOpacity="0.55" /><stop offset="1" stopColor="#080614" stopOpacity="0.95" /></linearGradient>
-        <radialGradient id="tdLamba"><stop offset="0" stopColor="#FFF6D0" stopOpacity="0.95" /><stop offset="1" stopColor="#FFD166" stopOpacity="0" /></radialGradient>
-      </defs>
-      {/* tribün çatı hattı */}
-      <path d={`M0 ${pylonY + 12} L6 ${pylonY + 7} L18 ${pylonY + 5} L34 ${pylonY + 3} L50 ${pylonY + 2.4} L66 ${pylonY + 3} L82 ${pylonY + 5} L94 ${pylonY + 7} L100 ${pylonY + 12} L100 60 L0 60 Z`}
-        fill="url(#tdStad)" />
-      {/* projektör kuleleri */}
-      {[12, 34, 66, 88].map((x, i) => <g key={x}>
-        <rect x={x - 0.5} y={pylonY - 8} width="1" height={20} fill="#0A0818" opacity="0.9" />
-        <rect x={x - 4} y={pylonY - 12} width="8" height="4.5" rx="0.8" fill="#0A0818" opacity="0.95" />
-        {projektorAcik && <>
-          {[0, 1, 2, 3].map((j) => <circle key={j} cx={x - 2.6 + j * 1.75} cy={pylonY - 9.8} r="0.62" fill="#FFF3C4"
-            className="td-lamba" style={{ animationDelay: `${i * 0.7 + j * 0.15}s` }} />)}
-          <ellipse cx={x} cy={pylonY - 9.8} rx="9" ry="7" fill="url(#tdLamba)" opacity={veri.macGunu ? 0.4 : 0.24} className="td-hale" />
-        </>}
-      </g>)}
-    </svg>
-
-    {/* 4 · TRİBÜN IŞILTISI — taraftar duygusuna göre */}
-    {tribun.slice(0, Math.round(tribun.length * (veri.duygu / 100))).map((t, i) =>
-      <span key={i} className="td-isilti" style={{ position: "absolute", left: `${t.l}%`, top: `${52 + t.t * 0.16}%`,
-        width: t.s, height: t.s, borderRadius: "50%",
-        background: i % 5 === 0 ? P.altin : i % 5 === 1 ? P.morAcik : i % 5 === 2 ? "#FFF" : P.teal,
-        animationDelay: `${t.g}s` }} />)}
-
-    {/* 5 · PERSPEKTİFLİ ÇİM — ileri kayan biçme şeritleri */}
-    <div style={{ position: "absolute", left: "-50%", right: "-50%", bottom: "-12%", height: "46%",
-      perspective: "260px", perspectiveOrigin: "50% 0%", opacity: 0.5, overflow: "hidden" }}>
-      <div className="td-cim" style={{ position: "absolute", inset: "-60% -10% -10%", transform: "rotateX(72deg)",
-        transformOrigin: "50% 0%",
-        background: `repeating-linear-gradient(90deg, rgba(74,222,128,0.055) 0 5%, rgba(74,222,128,0.018) 5% 10%)` }} />
-    </div>
-    {/* saha yan çizgisi ışığı */}
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: "30%", height: 1,
-      background: `linear-gradient(90deg, transparent, rgba(199,178,255,0.20), transparent)` }} />
-
-    {/* 6 · PROJEKTÖR HUZMELERİ */}
-    {projektorAcik && !sade && genis && [0].map((i) => <div key={i} className={`td-huzme td-huzme${i}`} style={{
-      position: "absolute", top: "-30%", left: `${i ? 58 : 6}%`, width: "34%", height: "150%",
-      background: `linear-gradient(${i ? 96 : 84}deg, transparent, rgba(255,246,208,${veri.macGunu ? 0.075 : 0.045}) 48%, transparent)`,
-      filter: "blur(16px)" }} />)}
-
-    {/* 7 · HAVA — sıradaki maçın koşulu */}
-    {damla.map((x, i) => <span key={i} className={x.kar ? "td-kar" : "td-yagmur"} style={{ position: "absolute",
-      left: `${x.l}%`, top: "-8%", opacity: x.o, animationDuration: `${x.s}s`, animationDelay: `${x.g}s`,
-      width: x.kar ? 3 : 1, height: x.kar ? 3 : 16, borderRadius: x.kar ? "50%" : 1,
-      background: x.kar ? "#FFF" : "linear-gradient(180deg, transparent, rgba(200,225,255,0.85))" }} />)}
-
-    {/* 8 · ZERRELER — haftalık çalışma hacmi kadar */}
-    {zerre.slice(0, Math.max(4, Math.round(zerre.length * (0.35 + veri.hacim * 0.65)))).map((z, i) =>
-      <span key={i} className="td-zerre" style={{ position: "absolute", left: `${z.l}%`, bottom: "-6%",
-        width: z.b, height: z.b, borderRadius: "50%",
-        background: i % 3 === 0 ? P.altin : i % 3 === 1 ? P.morAcik : P.teal,
-        opacity: z.o * (0.5 + veri.canlilik * 0.5), animationDuration: `${z.s}s`, animationDelay: `${z.g}s`,
-        boxShadow: `0 0 ${z.b * 3}px currentColor` }} />)}
-
-    {/* 9 · MAÇ GÜNÜ NABZI */}
-    {veri.macGunu && <div className="td-nabiz" style={{ position: "absolute", inset: 0,
-      background: `radial-gradient(120% 70% at 50% 108%, ${P.altin}22, transparent 62%)` }} />}
-
-    {/* 10 · VİNYET */}
-    <div style={{ position: "absolute", inset: 0,
-      background: "radial-gradient(140% 100% at 50% 2%, transparent 40%, rgba(5,3,14,0.72) 100%)" }} />
-  </div>;
-}, (a, b) => a.seviye === b.seviye && a.genis === b.genis && a.bugun === b.bugun
-  && Math.floor((Number(a.simdi) || 0) / 60) === Math.floor((Number(b.simdi) || 0) / 60)
-  && (a.d && a.d.kulup && a.d.kulup.ad) === (b.d && b.d.kulup && b.d.kulup.ad)
-  && ((a.d && a.d.maclar) || []).length === ((b.d && b.d.maclar) || []).length);
 function Doku() {
   return <><svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
     <filter id="td-gren"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
@@ -6219,17 +6064,7 @@ function Doku() {
   <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 1, pointerEvents: "none",
     background: "radial-gradient(85% 52% at 50% -10%, rgba(167,139,250,0.26), transparent 60%), radial-gradient(60% 40% at 88% 8%, rgba(45,212,191,0.12), transparent 62%)" }} />
   <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 2, pointerEvents: "none",
-    background: "radial-gradient(135% 100% at 50% 0%, transparent 46%, rgba(6,3,16,0.60) 100%)" }} /></>;
-}
-function Serit() {
-  const b = (s) => ({ position: "absolute", filter: "blur(2px)", ...s });
-  return <div style={T.serit} aria-hidden>
-    <div style={b({ top: "-8%", left: "-6%", width: "52%", height: "13%", transform: "rotate(-24deg)", background: "linear-gradient(90deg,#A08A5B,#A08A5B00)", opacity: 0.55 })} />
-    <div style={b({ top: "3%", left: "-9%", width: "43%", height: "7.5%", transform: "rotate(-24deg)", background: "linear-gradient(90deg,#E8D9C2,#E8D9C200)", opacity: 0.22 })} />
-    <div style={b({ top: "10.5%", left: "-11%", width: "35%", height: "5%", transform: "rotate(-24deg)", background: "linear-gradient(90deg,#6E5C3A,#6E5C3A00)", opacity: 0.7 })} />
-    <div style={b({ bottom: "-4%", left: "-8%", width: "48%", height: "12%", transform: "rotate(-24deg)", background: "linear-gradient(90deg,#33495B,#33495B00)", opacity: 0.55 })} />
-    <div style={{ position: "absolute", inset: 0, background: "radial-gradient(56% 56% at 3% 100%, rgba(160,138,91,0.20), transparent 62%)" }} />
-  </div>;
+    background: "radial-gradient(135% 100% at 50% 0%, transparent 46%, rgba(3,15,9,0.60) 100%)" }} /></>;
 }
 /* — SAHA — */
 function Saha({ oyuncular, sec, onSec, yukseklik }) {
@@ -6354,7 +6189,7 @@ const FM_NAV = [
   /* v69 · 10 grup 8'e indi: çalışma araçları Kadro'dan çıktı, Akademi Ajanda ile Çalışma'ya, Transfer Kulüp'e katıldı.
      Yinelenen etiketler (iki Motivasyon, iki Sistem) ayrıştırıldı. Hiçbir ekran menüden düşmedi. */
   { id: "portal", ad: "Portal", ik: "⌂", alt: [
-    { ad: "Lobi", s: "ana" }, { ad: "Genel Bakış", s: "bulten" }, { ad: "Antrenman", s: "bugun" }, { ad: "Tekrar Kuyruğu", s: "kuyruk" }, { ad: "Nate Konsolu", s: "nate" }, { ad: "Nate Sohbet", s: "kulup", a: "antrenor" }, { ad: "Sosyal Medya", s: "sosyal" },
+    { ad: "Lobi", s: "lobi" }, { ad: "Genel Bakış", s: "bulten" }, { ad: "Antrenman", s: "bugun" }, { ad: "Tekrar Kuyruğu", s: "kuyruk" }, { ad: "Nate Konsolu", s: "nate" }, { ad: "Nate Sohbet", s: "kulup", a: "antrenor" }, { ad: "Sosyal Medya", s: "sosyal" },
   ] },
   { id: "oduller", ad: "Ödüller", ik: "✦", alt: [
     { ad: "Paketler", s: "paket" }, { ad: "Sandık ve Çark", s: "sandik" }, { ad: "Mağaza", s: "magaza" }, { ad: "Sezon Bileti", s: "sezon" },
@@ -6388,7 +6223,7 @@ const FM_NAV = [
   ] },
 ];
 const SIK_KULLANILAN = [
-  { ik: "⌂", ad: "Genel Bakış", s: "ana" },
+  { ik: "⌂", ad: "Saha", s: "ana" },
   { ik: "◷", ad: "Antrenman", s: "bugun" },
   { ik: "↻", ad: "Tekrar Kuyruğu", s: "kuyruk" },
   { ik: "▦", ad: "Konu Haritası", s: "konu" },
@@ -6468,7 +6303,7 @@ function kulupTema(d) {
   }
 }
 const MENU = [
-  { id: "ana", ad: "Lobi", ik: "⌂" }, { id: "bulten", ad: "Genel Bakış", ik: "▤" }, { id: "bugun", ad: "Antrenman", ik: "◷" }, { id: "kadro", ad: "Takım", ik: "▤" },
+  { id: "ana", ad: "Saha", ik: "⌂" }, { id: "plan", ad: "Haftanın planı", ik: "▦" }, { id: "oyuncular", ad: "Oyuncu sayfaları", ik: "◍" }, { id: "sezonyolu", ad: "Kasım yolu", ik: "▲" }, { id: "simulator", ad: "Kasım simülatörü", ik: "◎" }, { id: "kulupoda", ad: "Kulüp · bütün odalar", ik: "▣" }, { id: "lobi", ad: "Lobi", ik: "⌂" }, { id: "bulten", ad: "Genel Bakış", ik: "▤" }, { id: "bugun", ad: "Antrenman", ik: "◷" }, { id: "kadro", ad: "Takım", ik: "▤" },
   { id: "paket", ad: "Paketler", ik: "✦" }, { id: "sezon", ad: "Sezon Bileti", ik: "◈" }, { id: "koleksiyon", ad: "Koleksiyon", ik: "▣" }, { id: "profil", ad: "Oyuncu Kartım", ik: "★" },
   { id: "sandik", ad: "Sandık ve Çark", ik: "▣" }, { id: "magaza", ad: "Mağaza", ik: "◇" }, { id: "kupalar", ad: "Kupalar", ik: "♛" }, { id: "guc", ad: "Güçlendiriciler", ik: "⚡" },
   { id: "lig", ad: "Haftalık Lig", ik: "▲" }, { id: "meydan", ad: "Meydan Okuma", ik: "⚑" }, { id: "yol", ad: "Boğaziçi Yolu", ik: "➜" },
@@ -6511,7 +6346,6 @@ const MENU = [
   { id: "arsiv", ad: "Arşiv", ik: "▦" }, { id: "kulup", ad: "Ayarlar", alt: "veri", anahtar: "ayar", ik: "⚙" },
 ];
 const MOBIL_NAV = [["ana", "Lobi"], ["bugun", "Çalış"], ["paket", "Ödüller"], ["mac", "Maç"], ["kadro", "Takım"]];
-const menuAnahtar = (m) => m.anahtar || m.id;
 
 function UstBar({ d, bugun, kilitli, simdi, kayit, ileri, genis = false, menuAc, paletAc, geriAl, geriSayi = 0 }) {
   const hafta = Math.floor(gunFark(bugun, d.sezon.baslangic) / 7) + 1;
@@ -6528,7 +6362,7 @@ function UstBar({ d, bugun, kilitli, simdi, kayit, ileri, genis = false, menuAc,
       <span><span style={{ display: "block", ...T.sayi, fontSize: 16, color: vurgu === "yesil" ? P.yesil : "#F4EDE1", lineHeight: 1.15 }}>{ust}</span>
         <span style={{ display: "block", ...T.etiket, fontSize: 9.5 }}>{alt}</span></span>
     </div>);
-  return <header style={{ position: "sticky", top: 0, zIndex: 45, background: "linear-gradient(180deg, rgba(36,30,56,0.97), rgba(26,22,41,0.95))",
+  return <header style={{ position: "sticky", top: 0, zIndex: 45, background: "linear-gradient(180deg, rgba(26,56,42,0.97), rgba(19,41,31,0.95))",
     backdropFilter: "blur(14px) saturate(1.3)", borderBottom: `1px solid ${P.cizgi}`,
     boxShadow: "0 1px 0 rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.34)", padding: genis ? "9px 18px" : "8px 12px" }}>
     <div style={{ display: "flex", alignItems: "center", gap: genis ? 12 : 8, maxWidth: 1720, margin: "0 auto",
@@ -6550,7 +6384,7 @@ function UstBar({ d, bugun, kilitli, simdi, kayit, ileri, genis = false, menuAc,
         <Arma k={d.kimlik} ad={d.kulup.ad} boy={32} />
         {genis && <span style={{ display: "flex", flexDirection: "column", gap: 1, color: P.lo, fontSize: 8, lineHeight: 1 }}><span>▲</span><span>▼</span></span>}
         <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 42, padding: "0 15px",
-          background: "rgba(18,15,31,0.72)", border: `1px solid ${P.cizgi}`, borderRadius: 999, boxShadow: "inset 0 1px 3px rgba(0,0,0,0.35)" }}>
+          background: "rgba(13,31,22,0.72)", border: `1px solid ${P.cizgi}`, borderRadius: 999, boxShadow: "inset 0 1px 3px rgba(0,0,0,0.35)" }}>
           <span style={{ color: P.lo, fontSize: 13 }}>⌕</span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontFamily: FT, fontWeight: 700, fontSize: 14.5, color: "#F4EDE1", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.kulup.ad}</span>
@@ -6561,7 +6395,7 @@ function UstBar({ d, bugun, kilitli, simdi, kayit, ileri, genis = false, menuAc,
       {genis && <span style={{ width: 1, height: 34, background: P.cizgi }} />}
       {genis && <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px", clipPath: CS, background: "rgba(255,255,255,0.04)", boxShadow: `inset 0 0 0 1px ${P.cizgi}`, minWidth: 190 }}>
         <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: "50%",
-          background: `linear-gradient(180deg, ${P.altin}, ${P.altinKoyu})`, color: "#16212B", fontFamily: FN, fontWeight: 700, fontSize: 14 }}>{d.sezon.no}</span>
+          background: `linear-gradient(180deg, ${P.altin}, ${P.altinKoyu})`, color: "#132B20", fontFamily: FN, fontWeight: 700, fontSize: 14 }}>{d.sezon.no}</span>
         <span style={{ flex: 1 }}>
           <span style={{ display: "block", ...T.etiket, fontSize: 10, color: P.mid }}>{haftaDk} / {HAFTALIK_DK} dk</span>
           <span style={{ display: "block", height: 5, marginTop: 4, background: "rgba(255,255,255,0.08)", clipPath: CS }}>
@@ -6813,7 +6647,7 @@ function AnaSayfa(props) {
 /* yatay kaydırmalı, yapışkan sekme şeridi — her ekranda aynı */
 function Serit2({ sekmeler, aktif, sec, ust }) {
   return <div style={{ position: "sticky", top: ust || 0, zIndex: 20, marginBottom: 13,
-    background: "linear-gradient(180deg, rgba(23,19,39,0.98) 76%, rgba(23,19,39,0))", borderBottom: `1px solid ${P.cizgi}` }}>
+    background: "linear-gradient(180deg, rgba(16,39,28,0.98) 76%, rgba(16,39,28,0))", borderBottom: `1px solid ${P.cizgi}` }}>
     <div className="td-kaydir" style={{ display: "flex", gap: 0, overflowX: "auto" }}>
       {sekmeler.map(([k, v]) => { const a = aktif === k; return (
         <button key={k} className="pes-ray" onClick={() => sec(k)} aria-current={a ? "true" : undefined}
@@ -6834,29 +6668,6 @@ function Katla({ baslik, children, acikBasla = true }) {
       <span style={{ color: P.lo, fontSize: 13, transform: a ? "rotate(180deg)" : "none", transition: "transform .18s" }}>▾</span></button>
     {a && children}</div>;
 }
-/* mobil çekmece menü — tüm ekranlara erişim */
-function MobilMenu({ acik, kapat, sekme, altSekme, git, d, bugun }) {
-  if (!acik) return null;
-  return <div onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(8,14,22,0.72)", backdropFilter: "blur(3px)" }}>
-    <div onClick={(e) => e.stopPropagation()} style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "min(84vw, 320px)", overflowY: "auto",
-      background: "linear-gradient(180deg, #1E2C39, #131D26)", boxShadow: `inset -1px 0 0 ${P.cizgiSert}`, padding: "16px 12px calc(16px + env(safe-area-inset-bottom))" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <Arma k={d.kimlik} ad={d.kulup.ad} boy={38} />
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontFamily: FN, fontWeight: 600, fontSize: 16, color: "#F4EDE1" }}>{d.kulup.ad}</span>
-          <span style={{ display: "block", ...T.etiket, fontSize: 10 }}>{KADEME_AD[d.kulup.kademe]} · {siramiz(d)}. sıra</span></span>
-        <button onClick={kapat} aria-label="Menüyü kapat" style={{ minWidth: 44, minHeight: 44, background: "transparent", border: "none", color: P.mid, fontSize: 22, cursor: "pointer" }}>×</button>
-      </div>
-      {MENU.map((m) => { const a = sekme === m.id && (m.alt ? altSekme === m.alt : !altSekme || m.id !== "kulup"); return (
-        <button key={menuAnahtar(m)} className="pes-ray" onClick={() => { git(m.id, m.alt); kapat(); }} style={{ position: "relative", display: "block", width: "100%",
-          textAlign: "left", border: "none", cursor: "pointer", minHeight: 50, padding: "0 16px", marginBottom: 4, clipPath: CS,
-          background: a ? "linear-gradient(90deg, rgba(160,138,91,0.26), rgba(160,138,91,0.03))" : "rgba(255,255,255,0.028)",
-          color: a ? P.altin : P.hi, fontFamily: FT, fontSize: 15.5 }}>
-          {a && <span style={{ position: "absolute", left: 0, top: 8, bottom: 8, width: 3, background: P.altin, boxShadow: `0 0 10px ${P.altin}` }} />}
-          {m.ad}</button>); })}
-      <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${P.cizgi}` }}><Sinir><MiniOzet d={d} bugun={bugun} /></Sinir></div>
-    </div></div>;
-}
 /* uzun ekranlarda başa dön */
 function YukariBtn({ genis = false }) {
   const [gor, setGor] = useState(false);
@@ -6864,7 +6675,7 @@ function YukariBtn({ genis = false }) {
   if (!gor) return null;
   return <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Yukarı dön"
     style={{ position: "fixed", right: 14, bottom: genis ? 20 : 74, zIndex: 35, width: 46, height: 46, clipPath: CS, border: "none", cursor: "pointer",
-      background: "linear-gradient(180deg, rgba(24,28,46,0.94), rgba(10,12,22,0.96))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.12), 0 8px 22px rgba(0,0,0,0.5)",
+      background: "linear-gradient(180deg, rgba(21,46,34,0.94), rgba(9,22,16,0.96))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.12), 0 8px 22px rgba(0,0,0,0.5)",
       color: "var(--vurgu)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ikon ad="ileri" boy={20} kalin={2.4} style={{ transform: "rotate(-90deg)" }} /></button>;
 }
 
@@ -9703,7 +9514,7 @@ const FA = "'Big Shoulders Display','Big Shoulders'," + FD;
       l.href = "https://fonts.googleapis.com/css2?family=" + aile + "&display=swap"; document.head.appendChild(l); } catch (e) {}
   }
 })();
-const AR = { zemin: "#05060B", hi: "#F4F6FB", mid: "#A9B0C6", lo: "#6E7591", cizgi: "rgba(255,255,255,0.08)", cizgi2: "rgba(255,255,255,0.14)",
+const AR = { zemin: "#040B08", hi: "#F4F6FB", mid: "#A9B0C6", lo: "#6E7591", cizgi: "rgba(255,255,255,0.08)", cizgi2: "rgba(255,255,255,0.14)",
   uv: "#7C5CFF", uvAcik: "#B3A2FF", aqua: "#3BE3FF", altin: "#FFCB52", alev: "#FF7A2B", alev2: "#FF2E63", yesil: "#39E58C", kirmizi: "#FF4D5E" };
 const ARK = (r = 14) => ({ borderRadius: r });
 const HEX = "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%)";
@@ -9715,13 +9526,13 @@ function ArenaStil({ vurgu }) {
   return <>
     <style>{`
     .ar-kok { --vurgu: ${v.renk}; --vurgu-yazi: ${v.yazi}; --vurgu-golge: ${v.renk}66; --vurgu-sis: ${v.renk}1F; }
-    .ar-cam { background: linear-gradient(180deg, rgba(24,28,46,0.80), rgba(11,13,23,0.90)); border: 1px solid rgba(255,255,255,0.075);
+    .ar-cam { background: linear-gradient(180deg, rgba(21,46,34,0.80), rgba(9,23,17,0.90)); border: 1px solid rgba(255,255,255,0.075);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 44px -24px rgba(0,0,0,0.85); }
     .gq-ultra .ar-cam { backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35);
-      background: linear-gradient(180deg, rgba(24,28,46,0.62), rgba(11,13,23,0.76)); }
-    .ar-cam-hud { background: linear-gradient(180deg, rgba(9,11,20,0.94), rgba(7,8,15,0.96)); }
+      background: linear-gradient(180deg, rgba(21,46,34,0.62), rgba(9,23,17,0.76)); }
+    .ar-cam-hud { background: linear-gradient(180deg, rgba(8,20,14,0.94), rgba(6,15,11,0.96)); }
     .gq-ultra .ar-cam-hud, .gq-yuksek .ar-cam-hud { backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
-      background: linear-gradient(180deg, rgba(9,11,20,0.70), rgba(7,8,15,0.80)); }
+      background: linear-gradient(180deg, rgba(8,20,14,0.70), rgba(6,15,11,0.80)); }
     @keyframes arGir { from { opacity: 0; transform: translate3d(0,14px,0) scale(.985); } to { opacity: 1; transform: none; } }
     /* "backwards": bitince dönüşüm bırakmaz — aksi hâlde kalan kimlik matrisi, içerideki sabit katmanları (paket açılışı, hikâye) ekrana değil içerik alanına hapseder */
     .ar-ekran { animation: arGir .38s cubic-bezier(.16,1,.3,1) backwards; }
@@ -10129,7 +9940,7 @@ function PaketGorsel({ tur = "bronz", boy = 110, salla = false, suzul = false, s
 /* ── BİLDİRİM NOKTASI ── */
 const Nokta = ({ n, style }) => n > 0 ? <span className="ar-nokta" style={{ position: "absolute", top: -3, right: -3, minWidth: 17, height: 17, padding: "0 4px",
   borderRadius: 999, background: AR.kirmizi, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FA,
-  fontWeight: 900, fontSize: 11, lineHeight: 1, boxShadow: "0 0 0 2px #07080F", ...style }}>{n > 99 ? "99+" : n}</span> : null;
+  fontWeight: 900, fontSize: 11, lineHeight: 1, boxShadow: "0 0 0 2px #060F0B", ...style }}>{n > 99 ? "99+" : n}</span> : null;
 
 /* ══════════════════════════════════════════════════════════════════════
    ARENA 2.0 · v71 — GÖRSEL BİLEŞENLER
@@ -12239,9 +12050,9 @@ function HikayeSeridi({ hikayeler, gorulen, ac, genis }) {
         style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, flex: "0 0 auto", scrollSnapAlign: "start" }}>
         <span className={g ? "" : "ar-halka"} style={{ width: boy + 6, height: boy + 6, borderRadius: "50%", padding: 3, display: "flex",
           background: g ? "rgba(255,255,255,0.14)" : undefined, boxShadow: g ? "none" : "0 0 18px rgba(255,120,90,0.35)" }}>
-          <span style={{ width: "100%", height: "100%", borderRadius: "50%", padding: 3, background: "#07080F", display: "flex" }}>
+          <span style={{ width: "100%", height: "100%", borderRadius: "50%", padding: 3, background: "#060F0B", display: "flex" }}>
             <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
-              background: `linear-gradient(145deg, ${h.renk[0]}, ${h.renk[1]})`, color: "#0B0B10" }}>
+              background: `linear-gradient(145deg, ${h.renk[0]}, ${h.renk[1]})`, color: "#0A100D" }}>
               {h.foto ? <img src={NATE_FOTO} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Ikon ad={h.ik} boy={Math.round(boy * 0.42)} kalin={2.1} />}
             </span></span></span>
         <span style={{ fontFamily: FN, fontWeight: 700, fontSize: 11.5, color: g ? AR.lo : AR.hi, letterSpacing: "0.02em" }}>{h.ad}</span>
@@ -12270,11 +12081,11 @@ function HikayeIzleyici({ d, od, hikayeler, baslangic, kapat, git, kaydet, bugun
   if (!h) return null;
   const sl = h.slaytlar[si];
   const gitVe = (e) => { kapat(); if (e && e[0] === "odak") odakAc(); else if (e && e.length) git(e[0], e[1]); };
-  return <div role="dialog" aria-modal="true" aria-label={`${h.ad} hikâyesi`} style={{ position: "fixed", inset: 0, zIndex: 210, background: "#030409",
+  return <div role="dialog" aria-modal="true" aria-label={`${h.ad} hikâyesi`} style={{ position: "fixed", inset: 0, zIndex: 210, background: "#030906",
     display: "flex", alignItems: "center", justifyContent: "center", animation: "arSol .2s ease-out both" }}>
     <div style={{ position: "relative", width: "100%", maxWidth: 460, height: "100%", maxHeight: typeof window !== "undefined" && window.innerWidth > 520 ? 860 : "none", overflow: "hidden",
       borderRadius: typeof window !== "undefined" && window.innerWidth > 520 ? 22 : 0,
-      background: `radial-gradient(120% 70% at 50% 0%, ${h.renk[0]}55, transparent 60%), radial-gradient(120% 70% at 50% 100%, ${h.renk[1]}44, transparent 62%), #07080F`,
+      background: `radial-gradient(120% 70% at 50% 0%, ${h.renk[0]}55, transparent 60%), radial-gradient(120% 70% at 50% 100%, ${h.renk[1]}44, transparent 62%), #060F0B`,
       boxShadow: "0 30px 80px rgba(0,0,0,0.7)" }}
       onPointerDown={() => setDur(true)} onPointerUp={() => setDur(false)} onPointerLeave={() => setDur(false)}>
       <div style={{ position: "absolute", left: 12, right: 12, top: 12, display: "flex", gap: 4, zIndex: 3 }}>
@@ -12285,7 +12096,7 @@ function HikayeIzleyici({ d, od, hikayeler, baslangic, kapat, git, kaydet, bugun
       </div>
       <div style={{ position: "absolute", left: 14, right: 14, top: 24, display: "flex", alignItems: "center", gap: 10, zIndex: 3 }}>
         <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
-          background: `linear-gradient(145deg, ${h.renk[0]}, ${h.renk[1]})`, color: "#0B0B10" }}>
+          background: `linear-gradient(145deg, ${h.renk[0]}, ${h.renk[1]})`, color: "#0A100D" }}>
           {h.foto ? <img src={NATE_FOTO} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Ikon ad={h.ik} boy={18} kalin={2.2} />}</span>
         <span style={{ fontFamily: FN, fontWeight: 800, fontSize: 14, color: "#fff" }}>{h.ad}</span>
         <span style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>{si + 1}/{h.slaytlar.length}</span>
@@ -12392,7 +12203,7 @@ function OdulOge({ x, boy = 132, sv = 1 }) {
     filter: `drop-shadow(0 8px 16px rgba(0,0,0,0.55)) drop-shadow(0 0 ${f(0.07)}px ${G.isik})` }}>
     <span style={{ position: "absolute", inset: 0, borderRadius: f(0.08), background: `linear-gradient(160deg, ${G.renk}, ${G.koyu} 55%, ${G.renk})` }} />
     <span className={x.nadir !== "siradan" ? "ar-parilti" : ""} style={{ position: "absolute", inset: 2, borderRadius: f(0.07), overflow: "hidden",
-      background: `radial-gradient(120% 80% at 50% 0%, ${G.renk}33, transparent 60%), linear-gradient(170deg, #0D1020, ${G.koyu})`,
+      background: `radial-gradient(120% 80% at 50% 0%, ${G.renk}33, transparent 60%), linear-gradient(170deg, #0B2016, ${G.koyu})`,
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, textAlign: "center" }}>
       <span style={{ height: f(0.66), display: "flex", alignItems: "center", justifyContent: "center" }}>{icerik}</span>
       <span style={{ fontFamily: FA, fontWeight: 800, fontSize: f(0.1), color: AR.hi, lineHeight: 1.05, textTransform: "uppercase" }}>{baslik}</span>
@@ -12579,10 +12390,10 @@ function OdakKurulum({ d, bugun, ayar, kapat, basla, genis }) {
     style={{ border: "none", borderRadius: 12, padding: "9px 13px", minHeight: 42, fontFamily: FN, fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 7,
       background: a ? "linear-gradient(180deg, var(--vurgu-sis), rgba(255,255,255,0.03))" : "rgba(255,255,255,0.05)", color: a ? "#fff" : AR.mid,
       boxShadow: a ? `inset 0 0 0 2px ${renk || "var(--vurgu)"}` : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>{children}</button>;
-  return <div role="dialog" aria-modal="true" aria-label="Odak seansı kur" onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 236, background: "rgba(2,3,8,0.88)",
+  return <div role="dialog" aria-modal="true" aria-label="Odak seansı kur" onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 236, background: "rgba(2,8,5,0.88)",
     display: "flex", alignItems: "center", justifyContent: "center", padding: genis ? 24 : 10, animation: "arSol .2s both" }}>
     <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ width: "100%", maxWidth: 760, maxHeight: "94vh", overflowY: "auto", borderRadius: 24, padding: genis ? "22px 24px" : 16,
-      background: "radial-gradient(80% 60% at 100% 0%, rgba(200,255,61,0.12), transparent 60%), linear-gradient(180deg, rgba(20,24,40,0.97), rgba(8,10,18,0.98))", animation: "arGir .35s both" }}>
+      background: "radial-gradient(80% 60% at 100% 0%, rgba(200,255,61,0.12), transparent 60%), linear-gradient(180deg, rgba(17,40,29,0.97), rgba(7,18,13,0.98))", animation: "arGir .35s both" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span style={{ width: 46, height: 46, borderRadius: 14, background: "var(--vurgu)", color: "var(--vurgu-yazi)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ikon ad="oyna" boy={24} /></span>
         <div style={{ flex: 1 }}><div style={{ fontFamily: FN, fontWeight: 800, fontSize: 10.5, letterSpacing: "0.18em", color: "var(--vurgu)" }}>MAÇ ÖNCESİ</div>
@@ -12685,7 +12496,7 @@ function OdakEkrani({ d, as, simdi, bugun, genis, duraklat, kucult, bitir, vazge
     if (e.key === " ") { e.preventDefault(); h.duraklat(); } else if (e.key === "Escape") h.kucult(); };
     window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
   return <div role="dialog" aria-modal="true" aria-label="Odak seansı" style={{ position: "fixed", inset: 0, zIndex: 234, overflowY: "auto", overflowX: "hidden",
-    background: `radial-gradient(70% 55% at 50% 38%, ${altin ? "rgba(255,203,82,0.22)" : "rgba(59,227,255,0.10)"}, transparent 70%), radial-gradient(90% 60% at 50% 110%, rgba(124,92,255,0.18), transparent 60%), #03040A`,
+    background: `radial-gradient(70% 55% at 50% 38%, ${altin ? "rgba(255,203,82,0.22)" : "rgba(59,227,255,0.10)"}, transparent 70%), radial-gradient(90% 60% at 50% 110%, rgba(124,92,255,0.18), transparent 60%), #030A06`,
     animation: "arSol .25s both", transition: "background 1s ease" }}>
     {altin && <span aria-hidden style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, willChange: "opacity",
       background: "radial-gradient(60% 50% at 50% 42%, rgba(255,203,82,0.30), transparent 70%)", boxShadow: "inset 0 0 120px rgba(255,203,82,0.35)", animation: "arNabizOp 1.6s ease-in-out infinite" }} />}
@@ -12736,7 +12547,7 @@ function OdakEkrani({ d, as, simdi, bugun, genis, duraklat, kucult, bitir, vazge
               {KOZ_AKTIF.odak && !uzatma && <defs><linearGradient id="odakKozGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={KOZ_AKTIF.odak.r[0]} /><stop offset="1" stopColor={KOZ_AKTIF.odak.r[1] || KOZ_AKTIF.odak.r[0]} /></linearGradient></defs>}
               <circle cx={R + 15} cy={R + 15} r={R} fill="none" stroke={uzatma ? AR.altin : KOZ_AKTIF.odak ? "url(#odakKozGrad)" : "var(--vurgu)"} strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - oran)}
                 style={{ transition: "stroke-dashoffset 1s linear", filter: `drop-shadow(0 0 10px ${uzatma ? AR.altin : KOZ_AKTIF.odak ? KOZ_AKTIF.odak.r[0] : "var(--vurgu)"})` }} />
-              {Array.from({ length: Math.ceil(as.hedef / 25) - 1 }, (_, i) => { const a = (((i + 1) * 25) / as.hedef) * Math.PI * 2; return <circle key={i} cx={R + 15 + Math.cos(a) * R} cy={R + 15 + Math.sin(a) * R} r="4" fill="#03040A" />; })}
+              {Array.from({ length: Math.ceil(as.hedef / 25) - 1 }, (_, i) => { const a = (((i + 1) * 25) / as.hedef) * Math.PI * 2; return <circle key={i} cx={R + 15 + Math.cos(a) * R} cy={R + 15 + Math.sin(a) * R} r="4" fill="#030A06" />; })}
             </svg>
             <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
               <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 86 : 60, color: "#fff", lineHeight: 0.9, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>{sureYazi(aktifMs)}</div>
@@ -12782,7 +12593,7 @@ function OdakEkrani({ d, as, simdi, bugun, genis, duraklat, kucult, bitir, vazge
       </div>
       <div style={{ textAlign: "center", fontSize: 11.5, color: AR.lo, marginTop: "auto" }}>Boşluk: mola · Esc: küçült · Uygulamayı kapatsan da seans sürer; döndüğünde kaldığın yerden devam eder.</div>
     </div>
-    {form && <div onClick={() => setForm(null)} style={{ position: "fixed", inset: 0, zIndex: 238, background: "rgba(2,3,8,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+    {form && <div onClick={() => setForm(null)} style={{ position: "fixed", inset: 0, zIndex: 238, background: "rgba(2,8,5,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ width: "100%", maxWidth: 420, borderRadius: 22, padding: 20, animation: "arGir .3s both" }}>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 28, color: "#fff", textTransform: "uppercase", lineHeight: 1 }}>Son düdük</div>
         <div style={{ fontSize: 13, color: AR.mid, marginTop: 6 }}>{Math.round(Math.min(aktifDk, tavan))} dakika kaydedilecek. Arada çalışmadığın zaman olduysa dakikayı düşür; soru çözdüysen ekle, isabet XP'si de işlensin.</div>
@@ -12811,7 +12622,7 @@ function OdakMini({ d, as, simdi, ac, genis }) {
   const altin = !durakli && !canli.gece ? odakAltinSimdi(as, aktifDk) : null;
   return <button type="button" className="ar-btn" onClick={ac} aria-label="Odak seansına dön"
     style={{ position: "fixed", right: genis ? 22 : 12, bottom: genis ? 22 : 86, zIndex: 180, border: "none", borderRadius: 999, padding: "10px 16px 10px 12px",
-      display: "flex", alignItems: "center", gap: 10, background: altin ? "linear-gradient(90deg,#FFE08A,#F2B53A)" : "linear-gradient(180deg, rgba(24,28,46,0.96), rgba(10,12,22,0.98))",
+      display: "flex", alignItems: "center", gap: 10, background: altin ? "linear-gradient(90deg,#FFE08A,#F2B53A)" : "linear-gradient(180deg, rgba(21,46,34,0.96), rgba(9,22,16,0.98))",
       color: altin ? "#241703" : "#fff", boxShadow: `inset 0 0 0 1px ${altin ? "#FFF1B8" : "rgba(255,255,255,0.14)"}, 0 14px 34px rgba(0,0,0,0.55), 0 0 26px ${altin ? "rgba(255,203,82,0.6)" : "var(--vurgu-golge)"}` }}>
     <span className="ar-canli-nokta" style={{ background: durakli ? AR.altin : "#FF4D5E" }} />
     <span style={{ fontFamily: FA, fontWeight: 900, fontSize: 20, fontVariantNumeric: "tabular-nums" }}>{sureYazi(aktifDk * DK_MS)}</span>
@@ -12838,10 +12649,10 @@ function SeansRaporu({ d, once, seans, bugun, kapat, git, yeni, genis }) {
   const Satir = ({ ad, v, renk, ik }) => v > 0 ? <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: `1px solid ${AR.cizgi}` }}>
     <span style={{ color: renk || AR.mid }}><Ikon ad={ik} boy={15} /></span><span style={{ flex: 1, fontSize: 13, color: AR.hi }}>{ad}</span>
     <span style={{ fontFamily: FA, fontWeight: 800, fontSize: 17, color: renk || "#fff" }}>+{binlik(v)}</span></div> : null;
-  return <div role="dialog" aria-modal="true" aria-label="Seans raporu" style={{ position: "fixed", inset: 0, zIndex: 225, background: "rgba(2,3,8,0.9)", overflowY: "auto",
+  return <div role="dialog" aria-modal="true" aria-label="Seans raporu" style={{ position: "fixed", inset: 0, zIndex: 225, background: "rgba(2,8,5,0.9)", overflowY: "auto",
     display: "flex", alignItems: genis ? "center" : "flex-start", justifyContent: "center", padding: genis ? 20 : 10, animation: "arSol .25s both" }}>
     <div className="ar-cam" style={{ width: "100%", maxWidth: 880, borderRadius: 26, padding: genis ? 24 : 16, position: "relative", overflow: "hidden",
-      background: "radial-gradient(70% 60% at 50% 0%, rgba(59,227,255,0.16), transparent 60%), linear-gradient(180deg, rgba(20,24,40,0.97), rgba(8,10,18,0.98))", animation: "arGir .4s both" }}>
+      background: "radial-gradient(70% 60% at 50% 0%, rgba(59,227,255,0.16), transparent 60%), linear-gradient(180deg, rgba(17,40,29,0.97), rgba(7,18,13,0.98))", animation: "arGir .4s both" }}>
       <div style={{ textAlign: "center" }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.3em", color: "var(--vurgu)" }}>MAÇ SONU · {p.kisaAd || p.ad || "SEANS"}</div>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 84 : 62, color: "#fff", lineHeight: 0.95, marginTop: 6 }}>+<SayacSayi deger={toplam} sure={1300} /> <span style={{ fontSize: genis ? 36 : 28, color: AR.aqua }}>XP</span></div>
@@ -12877,7 +12688,7 @@ function SeansRaporu({ d, once, seans, bugun, kapat, git, yeni, genis }) {
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
         <ArDugme nabiz ikon="oyna" onClick={yeni}>Yeni seans</ArDugme>
-        <ArDugme tip="hayalet" ikon="ev" onClick={() => git("ana")}>Lobi</ArDugme>
+        <ArDugme tip="hayalet" ikon="ev" onClick={() => git("ana")}>Saha</ArDugme>
         <ArDugme tip="hayalet" onClick={kapat}>Kapat</ArDugme>
       </div>
     </div>
@@ -12911,7 +12722,7 @@ function OdakKonuSec({ d, bugun, pid, konuId, sec }) {
       .oks-cip > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .oks-cip[aria-pressed="true"] { background: color-mix(in srgb, var(--r) 22%, transparent); box-shadow: inset 0 0 0 1.5px var(--r); color: #fff; }
       .oks-kutu { max-height: 236px; overflow-y: auto; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); padding: 4px 6px 6px; overscroll-behavior: contain; }
-      .oks-unite { position: sticky; top: 0; z-index: 1; padding: 8px 6px 5px; font-family: ${FN}; font-weight: 800; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--r); background: linear-gradient(180deg, #10131f 70%, transparent); }
+      .oks-unite { position: sticky; top: 0; z-index: 1; padding: 8px 6px 5px; font-family: ${FN}; font-weight: 800; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--r); background: linear-gradient(180deg, #0E1F17 70%, transparent); }
       .oks-satir { width: 100%; display: flex; align-items: center; gap: 9px; border: none; border-radius: 10px; min-height: 40px; padding: 5px 8px; background: transparent; color: ${AR.hi}; text-align: left; }
       .oks-satir:hover { background: rgba(255,255,255,0.05); }
       .oks-satir[aria-pressed="true"] { background: color-mix(in srgb, var(--r) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--r); color: #fff; }
@@ -13238,7 +13049,7 @@ function Lobi(p) {
 function HalkaPaneli({ od, genis, yatay }) {
   const h = od.halka;
   return <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? 18 : 16, display: "flex", flexDirection: yatay ? "row" : "column", alignItems: "center", gap: yatay ? 18 : 14, flexWrap: "wrap",
-    background: h.tamam ? "radial-gradient(80% 70% at 50% 0%, rgba(255,203,82,0.2), transparent 60%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))" : undefined }}>
+    background: h.tamam ? "radial-gradient(80% 70% at 50% 0%, rgba(255,203,82,0.2), transparent 60%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))" : undefined }}>
     <HalkaUclu halka={h} boy={yatay ? 110 : 150} etiket />
     <div style={{ display: "grid", gap: 9, flex: "1 1 200px", minWidth: 0, width: yatay ? undefined : "100%" }}>
       <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 10.5, letterSpacing: "0.16em", color: h.tamam ? AR.altin : AR.mid }}>{h.tamam ? "MÜKEMMEL GÜN · PAKET KAZANDIN" : "GÜNLÜK HALKALAR"}</div>
@@ -13268,7 +13079,7 @@ function PaketEkrani({ d, kaydet, bugun, genis, git, w }) {
     <ArBaslik ust="Ödüller" sag={<JetonRozet n={od.o.jeton} />}>Paketler</ArBaslik>
     <div className="ar-cam" style={{ borderRadius: 24, padding: genis ? "26px 28px" : 20, display: "grid", gridTemplateColumns: genis ? "250px minmax(0,1fr)" : "1fr", gap: genis ? 28 : 18,
       alignItems: "center", position: "relative", overflow: "hidden",
-      background: `radial-gradient(60% 90% at 14% 50%, ${one ? T1.isik + "38" : "rgba(255,255,255,0.05)"}, transparent 70%), linear-gradient(180deg, rgba(18,20,34,0.94), rgba(8,9,17,0.96))` }}>
+      background: `radial-gradient(60% 90% at 14% 50%, ${one ? T1.isik + "38" : "rgba(255,255,255,0.05)"}, transparent 70%), linear-gradient(180deg, rgba(16,34,25,0.94), rgba(7,17,12,0.96))` }}>
       <div style={{ display: "flex", justifyContent: "center", padding: "6px 0" }}>
         {one ? <button type="button" onClick={() => setAcilan(one)} aria-label={`${T1.ad} aç`} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}>
           <PaketGorsel tur={one.tur} boy={genis ? 168 : 140} suzul sayi={liste.length} /></button>
@@ -13303,7 +13114,7 @@ function PaketEkrani({ d, kaydet, bugun, genis, git, w }) {
       </div>
     </ArPanel>}
     <div style={{ display: "grid", gridTemplateColumns: genis ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 14 }}>
-      <ArPanel style={{ background: `radial-gradient(80% 90% at 0% 0%, ${HS.renk}26, transparent 60%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))` }}>
+      <ArPanel style={{ background: `radial-gradient(80% 90% at 0% 0%, ${HS.renk}26, transparent 60%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))` }}>
         <ArBaslik ust="Bu hafta">Haftanın seti</ArBaslik>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span style={{ width: 56, height: 56, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: HS.renk + "22", color: HS.renk }}><Ikon ad={HS.ik} boy={30} /></span>
@@ -13410,7 +13221,7 @@ function SandikEkrani({ d, kaydet, bugun, genis, git, altSekme }) {
   };
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <ArBaslik ust="Ödüller" sag={<JetonRozet n={o.jeton} />}>Sandık odası</ArBaslik>
-    <ArPanel style={{ background: "radial-gradient(70% 90% at 50% 0%, rgba(255,203,82,0.16), transparent 60%), linear-gradient(180deg, rgba(20,20,30,0.94), rgba(8,8,14,0.96))" }}>
+    <ArPanel style={{ background: "radial-gradient(70% 90% at 50% 0%, rgba(255,203,82,0.16), transparent 60%), linear-gradient(180deg, rgba(17,30,24,0.94), rgba(7,14,11,0.96))" }}>
       <div style={{ display: "grid", gridTemplateColumns: genis ? "repeat(4, minmax(0,1fr))" : "repeat(2, minmax(0,1fr))", gap: 12 }}>
         {Array.from({ length: SANDIK_YUVA }, (_, i) => { const x = sd.yuva[i]; const ac = x && sd.acilis && sd.acilis.x.id === x.id; const T = x && SANDIK_TUR[x.tur];
           return <div key={i} style={{ borderRadius: 18, padding: "16px 12px 14px", minHeight: 214, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center",
@@ -13439,7 +13250,7 @@ function SandikEkrani({ d, kaydet, bugun, genis, git, altSekme }) {
       </div>
     </ArPanel>
     <div ref={carkRef}><ArPanel style={{ display: "grid", gridTemplateColumns: genis ? "auto minmax(0,1fr)" : "1fr", gap: 22, alignItems: "center",
-      background: "radial-gradient(60% 80% at 20% 50%, rgba(255,203,82,0.16), transparent 70%), linear-gradient(180deg, rgba(20,20,30,0.94), rgba(8,8,14,0.96))" }}>
+      background: "radial-gradient(60% 80% at 20% 50%, rgba(255,203,82,0.16), transparent 70%), linear-gradient(180deg, rgba(17,30,24,0.94), rgba(7,14,11,0.96))" }}>
       <div style={{ display: "flex", justifyContent: "center" }}><CarkGorsel aci={aci} boy={genis ? 300 : 250} sure={donuyor ? 4200 : 0} /></div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: "var(--vurgu)" }}>GÜNÜN ÇARKI · {od.cark.hak} HAK</div>
@@ -13477,7 +13288,7 @@ function MagazaEkrani({ d, kaydet, bugun, genis, git }) {
     : t.tip === "soz" ? <SozKarti x={SOZ_KART_ID[t.id]} adet={1} boy={boy * 0.8} /> : <ArmaKarti x={ARMA_KART_ID[t.id]} adet={1} boy={boy * 0.8} />;
   const Kart2 = ({ t, buyuk }) => { const G = NADIR_GORUNUM[t.nadir] || NADIR_GORUNUM.siradan; const yetmez = od.o.jeton < t.fiyat;
     return <div className="ar-cam" style={{ borderRadius: 20, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center", minWidth: 0,
-      background: `radial-gradient(80% 60% at 50% 0%, ${G.renk}22, transparent 65%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))`, boxShadow: `inset 0 0 0 1px ${G.renk}44` }}>
+      background: `radial-gradient(80% 60% at 50% 0%, ${G.renk}22, transparent 65%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))`, boxShadow: `inset 0 0 0 1px ${G.renk}44` }}>
       <div style={{ display: "flex", gap: 6, alignSelf: "stretch", justifyContent: "space-between" }}><NadirEtiket n={t.nadir} kucuk /><span style={{ fontSize: 10.5, color: AR.lo }}>{KATEGORI_AD[t.tip] || "Paket"}</span></div>
       <div style={{ height: buyuk ? 220 : 150, display: "flex", alignItems: "center", justifyContent: "center" }}>{onizle(t, buyuk ? 180 : 120)}</div>
       <div style={{ fontFamily: FA, fontWeight: 800, fontSize: buyuk ? 24 : 17, color: "#fff", textTransform: "uppercase", lineHeight: 1.05 }}>{teklifAd(t)}</div>
@@ -13491,7 +13302,7 @@ function MagazaEkrani({ d, kaydet, bugun, genis, git }) {
     {m.indirim > 0 && <div className="ar-cam" style={{ borderRadius: 14, padding: "10px 14px", fontSize: 13, color: "#FFE3A3", boxShadow: "inset 0 0 0 1px rgba(255,203,82,0.45)", display: "flex", alignItems: "center", gap: 8 }}>
       <Ikon ad="magaza" boy={16} /> Sponsor Kuponu etkin: bugün bütün fiyatlar %{m.indirim} indirimli.</div>}
     {m.vitrin && <ArPanel style={{ display: "grid", gridTemplateColumns: genis ? "minmax(0,1fr) 300px" : "1fr", gap: 18, alignItems: "center",
-      background: "radial-gradient(70% 90% at 90% 50%, rgba(255,79,216,0.18), transparent 60%), radial-gradient(60% 80% at 0% 0%, rgba(255,203,82,0.14), transparent 60%), linear-gradient(180deg, rgba(20,20,32,0.95), rgba(8,8,14,0.97))" }}>
+      background: "radial-gradient(70% 90% at 90% 50%, rgba(255,79,216,0.18), transparent 60%), radial-gradient(60% 80% at 0% 0%, rgba(255,203,82,0.14), transparent 60%), linear-gradient(180deg, rgba(17,32,25,0.95), rgba(7,14,11,0.97))" }}>
       <div><div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: "#FF7AD9" }}>HAFTANIN VİTRİNİ · PAZARTESİ DEĞİŞİR</div>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 46 : 34, color: "#fff", textTransform: "uppercase", lineHeight: 0.98, marginTop: 6 }}>{(KOZMETIK[m.vitrin.id] || {}).ad}</div>
         <div style={{ ...TIP.govde(13.5), color: AR.mid, marginTop: 8 }}>{KOZ_TUR[(KOZMETIK[m.vitrin.id] || {}).tur].ad} · {kozKaynakAd(KOZMETIK[m.vitrin.id])}. Paketlerden çıkmayan, yalnız jetonla alınan parçalar burada döner.</div></div>
@@ -13534,7 +13345,7 @@ function SezonEkrani({ d, kaydet, bugun, genis, git }) {
     </button>; };
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? "22px 24px" : 18, position: "relative", overflow: "hidden",
-      background: "radial-gradient(70% 90% at 90% 0%, rgba(124,92,255,0.35), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(59,227,255,0.18), transparent 60%), linear-gradient(180deg, rgba(18,20,36,0.94), rgba(8,9,18,0.96))" }}>
+      background: "radial-gradient(70% 90% at 90% 0%, rgba(124,92,255,0.35), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(59,227,255,0.18), transparent 60%), linear-gradient(180deg, rgba(15,36,26,0.94), rgba(7,18,13,0.96))" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 300px", minWidth: 0 }}>
           <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: "var(--vurgu)" }}>SEZON BİLETİ · {s.kalanGun} GÜN KALDI</div>
@@ -13599,14 +13410,14 @@ function GucAileKarti({ baz, o, boy, onClick }) {
   return <button type="button" className="ar-btn" onClick={onClick} aria-label={`${A.ad}: ${adetler.map((n, i) => `${GUC_ROMA[i]} ${n}`).join(", ")}`}
     style={{ position: "relative", width: boy, flex: "0 0 auto", border: "none", borderRadius: 18, padding: "12px 10px 10px", textAlign: "center", cursor: "pointer",
       display: "flex", flexDirection: "column", alignItems: "center", gap: 7, opacity: top > 0 ? 1 : 0.55,
-      background: `radial-gradient(90% 60% at 50% 20%, ${N.renk}33, transparent 65%), linear-gradient(170deg, rgba(20,22,38,0.96), rgba(8,9,16,0.98))`,
+      background: `radial-gradient(90% 60% at 50% 20%, ${N.renk}33, transparent 65%), linear-gradient(170deg, rgba(17,38,28,0.96), rgba(7,16,12,0.98))`,
       boxShadow: top > 0 ? `inset 0 0 0 1px ${N.renk}66, 0 10px 22px -12px ${N.renk}` : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
     <span style={{ width: 50, height: 50, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff",
       background: `radial-gradient(circle at 35% 30%, #FFFFFF55, ${N.renk}AA 45%, ${N.koyu})`, boxShadow: top > 0 ? `0 0 16px ${N.renk}88` : "none" }}><Ikon ad={A.ik} boy={25} kalin={2} /></span>
     <span style={{ fontFamily: FA, fontWeight: 800, fontSize: 14.5, lineHeight: 1.02, color: AR.hi, textTransform: "uppercase", minHeight: 30, display: "flex", alignItems: "center" }}>{A.ad}</span>
     <span style={{ display: "flex", gap: 4 }}>{uyeler.map((id, i) => { const Ni = NADIR_GORUNUM[GUC[id].nadir]; const n = adetler[i];
       return <span key={id} style={{ minWidth: 30, padding: "3px 5px", borderRadius: 8, fontFamily: FA, fontWeight: 800, fontSize: 11.5, lineHeight: 1,
-        color: n ? "#0B0B10" : AR.lo, background: n ? Ni.renk : "rgba(255,255,255,0.05)", boxShadow: n ? "none" : `inset 0 0 0 1px ${Ni.renk}44` }}>{GUC_ROMA[i]}{n ? ` ·${n}` : ""}</span>; })}</span>
+        color: n ? "#0A100D" : AR.lo, background: n ? Ni.renk : "rgba(255,255,255,0.05)", boxShadow: n ? "none" : `inset 0 0 0 1px ${Ni.renk}44` }}>{GUC_ROMA[i]}{n ? ` ·${n}` : ""}</span>; })}</span>
   </button>;
 }
 function GucEkraniV71({ d, kaydet, bugun, genis, git }) {
@@ -13625,7 +13436,7 @@ function GucEkraniV71({ d, kaydet, bugun, genis, git }) {
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <ArBaslik ust="Ödüller" sag={<span style={{ fontFamily: FS, fontSize: 12, color: AR.mid }}>{adetTop} adet · {GUC_AILE_ID.length} aile · {GUC_ID.length} tür</span>}>Güçlendiriciler</ArBaslik>
     {mesaj && <div className="ar-cam" style={{ borderRadius: 14, padding: "10px 14px", fontSize: 13, color: AR.hi, animation: "arGir .3s both" }}>{mesaj}</div>}
-    <ArPanel style={{ background: "radial-gradient(70% 90% at 0% 0%, rgba(57,229,140,0.16), transparent 60%), linear-gradient(180deg, rgba(18,22,30,0.94), rgba(8,10,14,0.96))" }}>
+    <ArPanel style={{ background: "radial-gradient(70% 90% at 0% 0%, rgba(57,229,140,0.16), transparent 60%), linear-gradient(180deg, rgba(16,30,23,0.94), rgba(7,14,11,0.96))" }}>
       <ArBaslik ust="Şu an">Etkin güçlendiriciler</ArBaslik>
       {aktif.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10 }}>{aktif.map((a, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, background: "rgba(57,229,140,0.08)", boxShadow: "inset 0 0 0 1px rgba(57,229,140,0.3)" }}>
         <span style={{ color: AR.yesil }}><Ikon ad={a.G.ik} boy={22} /></span>
@@ -13643,7 +13454,7 @@ function GucEkraniV71({ d, kaydet, bugun, genis, git }) {
     <ArPanel><ArBaslik ust="Kurallar">Nasıl işler</ArBaslik>
       <div style={{ ...TIP.govde(13), color: AR.mid }}>Her ailenin üç kademesi var: I, II, III. Kademe yükseldikçe süre ya da etki büyür, nadirlik artar. Pencere güçlendiricileri, pencereyle çakışan çalışma dakikalarına işler; seansın başı pencereden önceyse yalnız çakışan kısmı sayılır. Bir seansa binen bütün güçlendirici eklerinin toplamı en çok +%200'dür. Aynı aileden (hangi kademe olursa olsun) art arda açtığın pencereler üst üste binmez, arka arkaya eklenir; paket tılsımları da sıraya girer. Aynı günün aynı hedefine binen günlük güçlendiricilerden yalnız en güçlüsü işler. Uyku penceresine düşen dakikalara hiçbir güçlendirici, paket ya da sandık ilerlemesi işlemez. Güçlendiriciler paketten, çarktan, mağazadan ve sezon bileti ile Altın Bilet'ten gelir; satın alınmaz.</div></ArPanel>
     {sec && (() => { const A = GUC_AILE[sec]; const uyeler = gucAileUyeleri(sec);
-      return <div role="dialog" aria-modal="true" aria-label={A.ad} onClick={() => setSec(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,3,8,0.86)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14, overflowY: "auto" }}>
+      return <div role="dialog" aria-modal="true" aria-label={A.ad} onClick={() => setSec(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,8,5,0.86)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14, overflowY: "auto" }}>
         <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ borderRadius: 24, padding: genis ? 22 : 16, maxWidth: 720, width: "100%", animation: "arGir .3s both" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
             <span style={{ width: 52, height: 52, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.07)", color: "#fff" }}><Ikon ad={A.ik} boy={28} /></span>
@@ -13693,7 +13504,7 @@ function KoleksiyonEkrani({ d, kaydet, bugun, genis, w, git, altSekme }) {
   const rozet = (id) => { const y = rozetTak(d, id, od.kupa.acik, od.kozAcik); if (y !== d) { kaydet(y); Ses.cal("tik"); } };
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? "20px 24px" : 16, display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap",
-      background: "radial-gradient(70% 90% at 100% 0%, rgba(176,124,255,0.28), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(255,203,82,0.12), transparent 60%), linear-gradient(180deg, rgba(18,20,36,0.94), rgba(8,9,18,0.96))" }}>
+      background: "radial-gradient(70% 90% at 100% 0%, rgba(176,124,255,0.28), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(255,203,82,0.12), transparent 60%), linear-gradient(180deg, rgba(15,36,26,0.94), rgba(7,18,13,0.96))" }}>
       <div style={{ flex: "1 1 280px", minWidth: 0 }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: "var(--vurgu)" }}>KOLEKSİYON SKORU</div>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 56 : 42, color: "#fff", lineHeight: 0.95 }}><SayacSayi deger={K.skor} /></div>
@@ -13713,7 +13524,7 @@ function KoleksiyonEkrani({ d, kaydet, bugun, genis, w, git, altSekme }) {
         const eksik = l.length - n; const haf = sid === od.haftaSet;
         return <button key={sid} type="button" className="ar-btn ar-karo" onClick={() => setSetSec(sid)} aria-label={`${S.ad}, ${n}/${l.length}`} style={{ border: "none", textAlign: "left", borderRadius: 18, padding: 14, minHeight: 150,
           position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: 8, cursor: "pointer",
-          background: `radial-gradient(90% 70% at 100% 0%, ${S.renk}30, transparent 60%), linear-gradient(170deg, rgba(20,22,38,0.96), rgba(8,9,16,0.98))`,
+          background: `radial-gradient(90% 70% at 100% 0%, ${S.renk}30, transparent 60%), linear-gradient(170deg, rgba(17,38,28,0.96), rgba(7,16,12,0.98))`,
           boxShadow: tam ? `inset 0 0 0 1.5px ${S.renk}, 0 0 24px -8px ${S.renk}` : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
           <KartDesen tip={S.desen || "mermer"} renk={S.renk} op={0.08} />
           <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
@@ -13729,7 +13540,7 @@ function KoleksiyonEkrani({ d, kaydet, bugun, genis, w, git, altSekme }) {
     </div>}
     {sek === "efsane" && setSec && (() => { const S = KOLEKSIYON_SET[setSec]; const l = KOLEKSIYON.filter((k) => k.set === setSec).sort((a, b) => NADIR_SIRA.indexOf(b.nadir) - NADIR_SIRA.indexOf(a.nadir));
       const n = l.filter((k) => o.kartlar[k.id]).length;
-      return <ArPanel style={{ background: `radial-gradient(70% 80% at 100% 0%, ${S.renk}22, transparent 60%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))` }}>
+      return <ArPanel style={{ background: `radial-gradient(70% 80% at 100% 0%, ${S.renk}22, transparent 60%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
           <ArDugme tip="hayalet" ikon="sol" onClick={() => setSetSec(null)}>Setler</ArDugme>
           <span style={{ width: 40, height: 40, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", background: S.renk + "22", color: S.renk }}><Ikon ad={S.ik} boy={22} /></span>
@@ -13767,7 +13578,7 @@ function KoleksiyonEkrani({ d, kaydet, bugun, genis, w, git, altSekme }) {
         </ArPanel></>; })()}
     {sek === "dolap" && <DolapBolumu d={d} od={od} genis={genis} tur={dolap} setTur={setDolap} giy={giy} rozet={rozet} git={git} />}
     {kart && (() => { const k = kart; const adet = o.kartlar[k.id] || 0; const S = KOLEKSIYON_SET[k.set]; const bedel = TAKAS_BEDEL[k.nadir];
-      return <div role="dialog" aria-modal="true" aria-label={k.ad} onClick={() => setKart(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,3,8,0.86)",
+      return <div role="dialog" aria-modal="true" aria-label={k.ad} onClick={() => setKart(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,8,5,0.86)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 18, animation: "arSol .2s both" }}>
         <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ borderRadius: 24, padding: 22, maxWidth: 580, width: "100%", display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", animation: "arGir .35s both" }}>
           <KoleksiyonKarti k={k} adet={adet} boy={170} tamGoster={adet > 0} />
@@ -13797,7 +13608,7 @@ function MufredatAlbumu({ d, od, genis, ders, setDers, konuSec, setKonuSec, git 
   const renk = DERS_RENK[secili.ders] || AR.aqua;
   return <>
     <ArSekme secili={secili.ders} sec={setDers} liste={M.dersler.map((x) => [x.ders, x.ad, `${x.sayi.b + x.sayi.g + x.sayi.a + x.sayi.h}/${x.konu * 4}`])} />
-    <ArPanel style={{ background: `radial-gradient(70% 80% at 100% 0%, ${renk}22, transparent 60%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))` }}>
+    <ArPanel style={{ background: `radial-gradient(70% 80% at 100% 0%, ${renk}22, transparent 60%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))` }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}><div style={{ fontFamily: FA, fontWeight: 900, fontSize: 26, color: "#fff", textTransform: "uppercase", lineHeight: 1 }}>{secili.ad}</div>
           <div style={{ fontSize: 12.5, color: AR.mid, marginTop: 4 }}>{secili.konu} konu · her konunun dört çıkartması: Bronz (işlendi), Gümüş (tekrar), Altın (oturdu), Holografik (oturdu + kapalı kitap anlatma)</div></div>
@@ -13814,7 +13625,7 @@ function MufredatAlbumu({ d, od, genis, ders, setDers, konuSec, setKonuSec, git 
       </div>)}</div>
       <div style={{ ...TIP.govde(12), color: AR.lo, marginTop: 12 }}>Bir ünitenin bütün konuları bir kademeye ulaşınca paket düşer: Bronz → Gümüş paket · Gümüş → Altın · Altın → Elit · Holografik → Efsane. Çıkartmalar senin gerçek ilerlemenden türetilir; kazanmanın tek yolu konuyu çalışmak.</div>
     </ArPanel>
-    {konuSec && <div role="dialog" aria-modal="true" onClick={() => setKonuSec(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,3,8,0.86)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
+    {konuSec && <div role="dialog" aria-modal="true" onClick={() => setKonuSec(null)} style={{ position: "fixed", inset: 0, zIndex: 205, background: "rgba(2,8,5,0.86)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
       <div onClick={(e) => e.stopPropagation()} className="ar-cam" style={{ borderRadius: 22, padding: 20, maxWidth: 460, width: "100%", animation: "arGir .3s both" }}>
         <div style={{ fontFamily: FS, fontSize: 12, color: renk }}>{konuSec.k.dersTr} · {konuSec.k.kod}</div>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 26, color: "#fff", textTransform: "uppercase", lineHeight: 1.02, marginTop: 4 }}>{konuSec.k.ad}</div>
@@ -13896,7 +13707,7 @@ function KupaEkrani({ d, kaydet, bugun, genis, git }) {
   const rozetler = od.o.secili.rozetler || [];
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? "22px 26px" : 16, display: "grid", gridTemplateColumns: genis ? "auto minmax(0,1fr) auto" : "1fr", gap: 20, alignItems: "center",
-      background: "radial-gradient(60% 90% at 10% 50%, rgba(255,203,82,0.2), transparent 60%), linear-gradient(180deg, rgba(20,20,30,0.94), rgba(8,8,14,0.96))" }}>
+      background: "radial-gradient(60% 90% at 10% 50%, rgba(255,203,82,0.2), transparent 60%), linear-gradient(180deg, rgba(17,30,24,0.94), rgba(7,14,11,0.96))" }}>
       <div style={{ display: "flex", justifyContent: "center" }}><Kupa tip="kapakli" boy={genis ? 120 : 96} maden="platin" kazanildi={U.acik.has("b-platin")} /></div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: AR.altin }}>KUPA DOLABI · SEVİYE {U.seviye}</div>
@@ -13913,7 +13724,7 @@ function KupaEkrani({ d, kaydet, bugun, genis, git }) {
     <div style={{ display: "grid", gridTemplateColumns: genis ? "repeat(2, minmax(0,1fr))" : "1fr", gap: 10 }}>
       {liste.map(({ k, v, ok, oran }) => { const Tt = KUPA_TIER[k.tier]; const od2 = odulOf(k.id);
         return <div key={k.id} className="ar-cam" style={{ borderRadius: 16, padding: "12px 14px", display: "flex", alignItems: "center", gap: 12, minWidth: 0,
-          background: ok ? `linear-gradient(90deg, ${Tt.renk}1F, rgba(10,12,22,0.92) 60%)` : undefined, boxShadow: ok ? `inset 0 0 0 1px ${Tt.renk}55` : undefined }}>
+          background: ok ? `linear-gradient(90deg, ${Tt.renk}1F, rgba(9,22,16,0.92) 60%)` : undefined, boxShadow: ok ? `inset 0 0 0 1px ${Tt.renk}55` : undefined }}>
           <Kupa tip={KUPA_TIP[k.kat] || "klasik"} boy={50} maden={k.tier === "platin" ? "platin" : k.tier} kazanildi={ok} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: FA, fontWeight: 800, fontSize: 17, color: ok ? "#fff" : AR.hi, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{k.ad}</span>
@@ -13950,7 +13761,7 @@ function ProfilEkrani({ d, kaydet, bugun, genis, git }) {
   </button>; };
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 24, padding: genis ? 26 : 18, display: "flex", gap: genis ? 34 : 18, flexWrap: "wrap", alignItems: "center", justifyContent: "center",
-      background: `radial-gradient(60% 80% at 25% 40%, ${KART_TASARIM[od.kademe.id].isik.replace(/[\d.]+\)$/, "0.25)")}, transparent 70%), linear-gradient(180deg, rgba(18,20,36,0.94), rgba(8,9,18,0.96))` }}>
+      background: `radial-gradient(60% 80% at 25% 40%, ${KART_TASARIM[od.kademe.id].isik.replace(/[\d.]+\)$/, "0.25)")}, transparent 70%), linear-gradient(180deg, rgba(15,36,26,0.94), rgba(7,18,13,0.96))` }}>
       <OyuncuKarti d={d} od={od} boy={genis ? 280 : 230} sahne />
       <div style={{ flex: "1 1 320px", minWidth: 0, maxWidth: 600 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -14020,7 +13831,7 @@ function LigEkrani({ d, bugun, genis, git }) {
   let hayaletYer = c.tablo.findIndex((x) => x.xp < c.hayalet); if (hayaletYer < 0) hayaletYer = c.tablo.length;
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? "22px 26px" : 16, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap",
-      background: `radial-gradient(60% 90% at 8% 50%, ${B.renk}33, transparent 60%), linear-gradient(180deg, rgba(18,20,36,0.94), rgba(8,9,18,0.96))` }}>
+      background: `radial-gradient(60% 90% at 8% 50%, ${B.renk}33, transparent 60%), linear-gradient(180deg, rgba(15,36,26,0.94), rgba(7,18,13,0.96))` }}>
       <LigTasi bolum={L.bolum} boy={genis ? 110 : 84} />
       <div style={{ flex: "1 1 280px", minWidth: 0 }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: B.renk }}>HAFTALIK LİG · {L.bolum + 1}/10 · <span className="ar-canli-nokta" style={{ verticalAlign: "middle", width: 7, height: 7 }} /> CANLI</div>
@@ -14087,7 +13898,7 @@ function MeydanEkrani({ d, bugun, genis, git }) {
     <div style={{ display: "grid", gridTemplateColumns: genis ? "repeat(3, minmax(0,1fr))" : "1fr", gap: 12 }}>
       {od.meydan.map((m) => { const [za, zr] = ZR[m.zor]; const T = PAKET_TUR[m.paket];
         return <div key={m.id} className="ar-cam" style={{ borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, position: "relative", overflow: "hidden",
-          background: m.tamam ? "radial-gradient(80% 70% at 50% 0%, rgba(57,229,140,0.2), transparent 60%), linear-gradient(180deg, rgba(16,24,22,0.95), rgba(8,12,12,0.97))" : `radial-gradient(80% 70% at 100% 0%, ${zr}22, transparent 60%), linear-gradient(180deg, rgba(20,22,36,0.94), rgba(9,10,18,0.96))`,
+          background: m.tamam ? "radial-gradient(80% 70% at 50% 0%, rgba(57,229,140,0.2), transparent 60%), linear-gradient(180deg, rgba(16,24,22,0.95), rgba(8,12,12,0.97))" : `radial-gradient(80% 70% at 100% 0%, ${zr}22, transparent 60%), linear-gradient(180deg, rgba(17,36,27,0.94), rgba(8,18,13,0.96))`,
           boxShadow: m.tamam ? `inset 0 0 0 1.5px ${AR.yesil}` : undefined }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontFamily: FN, fontWeight: 800, fontSize: 10.5, letterSpacing: "0.16em", color: zr }}>{za}</span><span style={{ flex: 1 }} />
             {m.tamam && <span style={{ ...CIP_S, color: AR.yesil }}><Ikon ad="tik" boy={13} /> Tamam</span>}</div>
@@ -14127,7 +13938,7 @@ function YolEkraniV71({ d, bugun, genis, git, w }) {
   const ben = Y.ist >= YOL.length ? nokta(YOL.length - 1) : { x: buP.x + (sonP.x - buP.x) * (Y.ist ? Y.oran : 0), y: (Y.ist ? buP.y : ust - 40) + (sonP.y - (Y.ist ? buP.y : ust - 40)) * (Y.ist ? Y.oran : Y.oran) };
   return <div className="ar-kademe" style={{ display: "grid", gap: 16 }}>
     <div className="ar-cam" style={{ borderRadius: 22, padding: genis ? "22px 26px" : 16, position: "relative", overflow: "hidden",
-      background: "radial-gradient(70% 90% at 90% 0%, rgba(90,150,255,0.28), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(255,214,107,0.14), transparent 60%), linear-gradient(180deg, rgba(14,20,36,0.95), rgba(6,9,18,0.97))" }}>
+      background: "radial-gradient(70% 90% at 90% 0%, rgba(90,150,255,0.28), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(255,214,107,0.14), transparent 60%), linear-gradient(180deg, rgba(12,36,25,0.95), rgba(5,18,12,0.97))" }}>
       <LobiSahne tema={LOBI_TEMA["lb-kampus"]} grafik="pil" />
       <div style={{ position: "relative" }}>
         <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 11, letterSpacing: "0.18em", color: "#9FC1FF" }}>BOĞAZİÇİ YOLU · {Y.ist}/{YOL.length} DURAK</div>
@@ -14154,8 +13965,8 @@ function YolEkraniV71({ d, bugun, genis, git, w }) {
           const odul = Object.entries(KOZMETIK).filter(([, k]) => k.kaynak === "yol" && k.yol === i + 1).map(([, k]) => k.ad);
           return <div key={i} ref={sira ? simdiRef : undefined} style={{ position: "absolute", left: p.x, top: p.y, transform: "translate(-50%,-50%)", zIndex: 2 }}>
             <span style={{ width: sira ? 34 : 26, height: sira ? 34 : 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-              background: gecti ? "linear-gradient(160deg,#FFFFFF,#6FA8E8)" : sira ? "#0B1330" : "#0A0C16", border: `2px solid ${gecti ? "#FFFFFF" : sira ? "#6FA8E8" : "rgba(255,255,255,0.2)"}`,
-              color: gecti ? "#0A1A33" : AR.mid, fontFamily: FA, fontWeight: 900, fontSize: 13, boxShadow: gecti ? "0 0 16px rgba(111,168,232,0.7)" : "none" }}>{gecti ? <Ikon ad="tik" boy={14} kalin={3} /> : i + 1}</span>
+              background: gecti ? "linear-gradient(160deg,#FFFFFF,#6FA8E8)" : sira ? "#0B2D1D" : "#091610", border: `2px solid ${gecti ? "#FFFFFF" : sira ? "#6FA8E8" : "rgba(255,255,255,0.2)"}`,
+              color: gecti ? "#0B2F1E" : AR.mid, fontFamily: FA, fontWeight: 900, fontSize: 13, boxShadow: gecti ? "0 0 16px rgba(111,168,232,0.7)" : "none" }}>{gecti ? <Ikon ad="tik" boy={14} kalin={3} /> : i + 1}</span>
             <div style={{ position: "absolute", top: "50%", [sag ? "left" : "right"]: 44, transform: "translateY(-50%)", width: Math.min(230, genislik / 2 - 40), textAlign: sag ? "left" : "right" }}>
               <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 16, color: gecti ? "#fff" : sira ? "#CFE2FF" : AR.mid, textTransform: "uppercase", lineHeight: 1.05 }}>{x.ad}</div>
               <div style={{ fontSize: 11, color: AR.lo, marginTop: 2, lineHeight: 1.3 }}>{binlik(x.saat)} saat · {gecti && Y.tarihler[i] ? arenaTarih(Y.tarihler[i]) : x.ac}</div>
@@ -14212,7 +14023,7 @@ function KhRagSec({ r = 0, sec, boy = 30, ad }) {
       return <button key={i} type="button" role="radio" aria-checked={a} aria-label={KH_RAG[i].ad} title={`${KH_RAG[i].ad} · ${KH_RAG[i].ac}`} className="ar-btn kh-rag"
         onClick={(e) => sec(i, e)} style={{ width: boy, height: boy, borderRadius: 999, border: "none", padding: 0, display: "grid", placeItems: "center",
           background: a ? KH_RAG[i].renk : "rgba(255,255,255,0.05)", boxShadow: a ? `0 0 0 3px ${KH_RAG[i].renk}33, 0 6px 16px -6px ${KH_RAG[i].renk}` : `inset 0 0 0 1.5px ${KH_RAG[i].renk}88`,
-          color: a ? "#0A0B12" : KH_RAG[i].renk, fontFamily: FN, fontWeight: 900, fontSize: boy * 0.38, animation: a ? "khPop .38s cubic-bezier(.2,1.6,.4,1)" : undefined }}>{KH_RAG[i].kisa}</button>; })}
+          color: a ? "#09120E" : KH_RAG[i].renk, fontFamily: FN, fontWeight: 900, fontSize: boy * 0.38, animation: a ? "khPop .38s cubic-bezier(.2,1.6,.4,1)" : undefined }}>{KH_RAG[i].kisa}</button>; })}
   </span>;
 }
 function KhKartRozet({ k }) {
@@ -14324,7 +14135,7 @@ function KonuHaritasi({ d, kaydet, bugun, git, genis, orta, dar, altSekme }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>{neden.slice(0, 2).map((n) => <span key={n} style={{ fontSize: 10.5, color: AR.mid, padding: "2px 7px", borderRadius: 99, background: "rgba(255,255,255,0.06)" }}>{n}</span>)}</div>
             <KhRagCubuk r={K.ozet.r} yukseklik={4} style={{ marginTop: 9 }} />
             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-              <button type="button" className="ar-btn kh-mini" style={{ background: DD.m.renk, color: "#0A0B12" }} onClick={() => odakAc({ pid: K.pid, konuId: K.id, tur: K.kademe === "yok" ? "hucumHareketleri" : "duranTop" })}><Ikon ad="oyna" boy={13} /> Odak</button>
+              <button type="button" className="ar-btn kh-mini" style={{ background: DD.m.renk, color: "#09120E" }} onClick={() => odakAc({ pid: K.pid, konuId: K.id, tur: K.kademe === "yok" ? "hucumHareketleri" : "duranTop" })}><Ikon ad="oyna" boy={13} /> Odak</button>
               {K.ozet.vade > 0 && <button type="button" className="ar-btn kh-mini" onClick={() => setHizli(K.alt.filter((a) => a.due).map((a) => ({ konu: K, alt: a })))}><Ikon ad="yenile" boy={13} /> Tekrar</button>}
               <button type="button" className="ar-btn kh-mini" onClick={() => setDetay(K.id)}>Aç</button>
             </div>
@@ -14410,7 +14221,7 @@ function KhDersBaslik({ D, genis, yks }) {
       <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 10, letterSpacing: "0.16em", color: AR.mid, textTransform: "uppercase", marginBottom: 7 }}>Sınav anatomisi</div>
       <div style={{ display: "flex", height: 30, borderRadius: 10, overflow: "hidden", gap: 2 }}>
         {s.map((x, i) => <div key={x[0]} title={`${x[0]} · ${x[1]} · %${x[2]}`} style={{ width: `${(x[2] / top) * 100}%`, display: "grid", placeItems: "center", background: `linear-gradient(180deg, ${m.renk}${["cc", "99", "77", "55"][i % 4]}, ${m.renk}${["88", "66", "44", "33"][i % 4]})`,
-          fontFamily: FN, fontWeight: 800, fontSize: 11, color: "#0A0B12", whiteSpace: "nowrap", overflow: "hidden" }}>{x[0]} %{x[2]}</div>)}
+          fontFamily: FN, fontWeight: 800, fontSize: 11, color: "#09120E", whiteSpace: "nowrap", overflow: "hidden" }}>{x[0]} %{x[2]}</div>)}
       </div>
       <div style={{ display: "grid", gap: 3, marginTop: 8 }}>{s.map((x) => <div key={x[0]} style={{ fontSize: 11.5, color: AR.mid }}><b style={{ color: AR.hi }}>{x[0]}</b> · {x[1]}</div>)}</div>
     </div>}
@@ -14513,7 +14324,7 @@ function KhIsiGor({ agac, D, tum, setTum, metrik, setMetrik, setDetay, bugun, ge
                 onClick={() => setDetay(K.id)} onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIpucu({ K, x: r.left + r.width / 2, y: r.top }); }} onPointerLeave={() => setIpucu(null)}
                 style={{ width: boy, height: boy, background: renkAl(K), animationDelay: `${Math.min(i, 30) * 12}ms`, fontSize: tum ? 0 : 10.5,
                   boxShadow: K.ozet.vade && metrik !== "vade" ? "inset 0 0 0 2px rgba(255,255,255,0.85)" : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
-                {!tum && <span style={{ fontFamily: FS, fontWeight: 700, color: K.ozet.puanli || metrik !== "guven" ? "rgba(8,9,15,0.82)" : AR.mid, fontSize: 10 }}>{K.kod ? K.kod.replace(/^[A-Z]+\./, "") : ""}</span>}
+                {!tum && <span style={{ fontFamily: FS, fontWeight: 700, color: K.ozet.puanli || metrik !== "guven" ? "rgba(7,15,11,0.82)" : AR.mid, fontSize: 10 }}>{K.kod ? K.kod.replace(/^[A-Z]+\./, "") : ""}</span>}
                 {metrik !== "kademe" && K.kademe !== "yok" && <span aria-hidden style={{ position: "absolute", left: 3, right: 3, bottom: 3, height: 3, borderRadius: 2, background: khKademeRenk(K.kademe) }} />}</button>)}
             </div>
           </React.Fragment>)}
@@ -14881,27 +14692,27 @@ function KhStil() {
     .kh-parla { animation: khParla 2.6s ease-in-out infinite; }
     .kh-isi { position: relative; border: none; border-radius: 7px; padding: 0; display: grid; place-items: center; animation: khGir .4s cubic-bezier(.2,.8,.2,1) both; transition: transform .15s; }
     .kh-isi:hover { transform: scale(1.18); z-index: 2; }
-    .kh-ipucu { position: fixed; z-index: 220; width: 220px; padding: 10px 12px; border-radius: 12px; background: rgba(10,12,22,0.96); box-shadow: 0 16px 40px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1); pointer-events: none; }
+    .kh-ipucu { position: fixed; z-index: 220; width: 220px; padding: 10px 12px; border-radius: 12px; background: rgba(9,22,16,0.96); box-shadow: 0 16px 40px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1); pointer-events: none; }
     .kh-kolon { border-radius: 18px; padding: 12px; min-height: 240px; transition: box-shadow .2s, transform .2s; }
     .kh-kolon-hedef { box-shadow: inset 0 0 0 2px var(--r), 0 0 40px -10px var(--r); transform: translateY(-2px); }
     .kh-pano-kart { padding: 10px 11px; border-radius: 13px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); cursor: grab; user-select: none; animation: khGir .3s both; }
     .kh-pano-kart:hover { background: rgba(255,255,255,0.07); }
-    .kh-pano-hayalet { position: fixed; z-index: 230; pointer-events: none; padding: 10px 11px; border-radius: 13px; background: rgba(20,24,40,0.96); box-shadow: 0 24px 50px rgba(0,0,0,0.55), inset 0 0 0 1.5px var(--vurgu); transform: rotate(-2.5deg) scale(1.04); }
+    .kh-pano-hayalet { position: fixed; z-index: 230; pointer-events: none; padding: 10px 11px; border-radius: 13px; background: rgba(17,40,29,0.96); box-shadow: 0 24px 50px rgba(0,0,0,0.55), inset 0 0 0 1.5px var(--vurgu); transform: rotate(-2.5deg) scale(1.04); }
     .kh-yuk { width: 100%; border-radius: 6px 6px 3px 3px; transform-origin: bottom; animation: khYuk .6s cubic-bezier(.2,.8,.2,1) both; }
-    .kh-cekmece-zemin { position: fixed; inset: 0; z-index: 210; background: rgba(2,3,8,0.62); display: flex; justify-content: flex-end; animation: khGir .2s both; }
-    .kh-cekmece { height: 100%; max-width: 100%; background: linear-gradient(180deg, #0E1120, #080A13); box-shadow: -30px 0 60px rgba(0,0,0,0.5), inset 1px 0 0 rgba(255,255,255,0.07); display: flex; flex-direction: column; animation: khCekmece .32s cubic-bezier(.2,.8,.2,1) both; }
+    .kh-cekmece-zemin { position: fixed; inset: 0; z-index: 210; background: rgba(2,8,5,0.62); display: flex; justify-content: flex-end; animation: khGir .2s both; }
+    .kh-cekmece { height: 100%; max-width: 100%; background: linear-gradient(180deg, #0C2017, #07130D); box-shadow: -30px 0 60px rgba(0,0,0,0.5), inset 1px 0 0 rgba(255,255,255,0.07); display: flex; flex-direction: column; animation: khCekmece .32s cubic-bezier(.2,.8,.2,1) both; }
     .kh-cekmece-bas { position: relative; padding: 18px 18px 16px; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.06); }
     .kh-cekmece-ic { flex: 1 1 auto; overflow-y: auto; padding: 8px 18px 30px; }
     .kh-kapat { border: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.08); color: #fff; display: grid; place-items: center; flex: 0 0 auto; }
     .kh-blok { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
     .kh-blok-bas { font-family: ${FN}; font-weight: 800; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: ${AR.mid}; margin-bottom: 9px; }
     .kh-kavram { display: block; width: 100%; text-align: left; border: none; border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); color: inherit; }
-    .kh-hizli-zemin { position: fixed; inset: 0; z-index: 215; background: radial-gradient(120% 80% at 50% 0%, rgba(40,30,90,0.7), rgba(2,3,8,0.94)); display: grid; place-items: center; padding: 16px; animation: khGir .25s both; }
-    .kh-hizli { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; border-radius: 24px; background: linear-gradient(180deg, rgba(20,23,40,0.96), rgba(10,12,22,0.98)); box-shadow: 0 40px 90px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.08); }
+    .kh-hizli-zemin { position: fixed; inset: 0; z-index: 215; background: radial-gradient(120% 80% at 50% 0%, rgba(25,89,59,0.7), rgba(2,8,5,0.94)); display: grid; place-items: center; padding: 16px; animation: khGir .25s both; }
+    .kh-hizli { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; border-radius: 24px; background: linear-gradient(180deg, rgba(17,40,29,0.96), rgba(9,22,16,0.98)); box-shadow: 0 40px 90px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.08); }
     .kh-hizli-kart { margin-top: 16px; padding: 22px; border-radius: 20px; min-height: 230px; background: linear-gradient(160deg, color-mix(in srgb, var(--r) 14%, rgba(255,255,255,0.03)), rgba(255,255,255,0.02));
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 35%, transparent), 0 20px 50px -20px color-mix(in srgb, var(--r) 60%, transparent); animation: khKartGir .45s cubic-bezier(.2,.8,.2,1) both; }
     .kh-hizli-cik-3 { animation: khCik3 .36s ease-in both; } .kh-hizli-cik-2 { animation: khCik2 .36s ease-in both; } .kh-hizli-cik-1 { animation: khCik1 .36s ease-in both; }
-    .kh-hizli-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; border: none; border-radius: 16px; min-height: 92px; padding: 10px; color: #0A0B12;
+    .kh-hizli-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; border: none; border-radius: 16px; min-height: 92px; padding: 10px; color: #09120E;
       background: linear-gradient(180deg, color-mix(in srgb, var(--r) 100%, #fff 18%), var(--r)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 14px 30px -14px var(--r); }
     .kh-hizli-son { text-align: center; padding: 30px 10px 10px; animation: khKartGir .5s both; }
     .kh-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -15076,19 +14887,19 @@ function YolStil() {
     .yl-harita-zemin { position: absolute; inset: 0; pointer-events: none; }
     .yl-yol-yan { transition: stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1); }
     .yl-durak { position: absolute; transform: translate(-50%, -50%); border: none; border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer; z-index: 2;
-      background: #1A1F33; color: ${AR.mid}; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14); transition: transform .2s; }
+      background: #163326; color: ${AR.mid}; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14); transition: transform .2s; }
     .yl-durak:hover { transform: translate(-50%, -50%) scale(1.15); }
     .yl-kale { width: 42px; height: 42px; border-radius: 13px; }
     .yl-final { width: 54px; height: 54px; border-radius: 16px; }
     .yl-alindi { background: linear-gradient(180deg, var(--f), color-mix(in srgb, var(--f) 55%, #000)); color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.12), 0 6px 18px -6px var(--f); }
     .yl-hazir { background: linear-gradient(180deg, #FFE38A, #F2B53A); color: #241703; box-shadow: 0 0 0 4px rgba(255,203,82,0.25), 0 0 26px rgba(255,203,82,0.7); animation: ylHazir 1.3s ease-in-out infinite; }
     @keyframes ylHazir { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.14); } }
-    .yl-sirada { background: #10142A; color: #fff; box-shadow: inset 0 0 0 2.5px var(--f), 0 0 0 6px color-mix(in srgb, var(--f) 25%, transparent); animation: ylSirada 2s ease-in-out infinite; }
+    .yl-sirada { background: #0E291C; color: #fff; box-shadow: inset 0 0 0 2.5px var(--f), 0 0 0 6px color-mix(in srgb, var(--f) 25%, transparent); animation: ylSirada 2s ease-in-out infinite; }
     @keyframes ylSirada { 0%,100% { box-shadow: inset 0 0 0 2.5px var(--f), 0 0 0 3px color-mix(in srgb, var(--f) 30%, transparent); } 50% { box-shadow: inset 0 0 0 2.5px var(--f), 0 0 0 12px transparent; } }
     .yl-gelecek { opacity: .55; }
     .yl-unlem { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 99px; background: #FF4D5E; color: #fff; font-family: ${FN}; font-weight: 900; font-size: 11px; display: grid; place-items: center; }
     .yl-ad { position: absolute; max-width: 38%; z-index: 1; pointer-events: none; line-height: 1.15; }
-    .yl-etap { position: absolute; max-width: 280px; padding: 9px 12px; border-radius: 12px; background: rgba(8,10,20,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); z-index: 1; }
+    .yl-etap { position: absolute; max-width: 280px; padding: 9px 12px; border-radius: 12px; background: rgba(7,20,14,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); z-index: 1; }
     .yl-oyuncu { position: absolute; transform: translate(-50%, -115%); z-index: 3; transition: left 1.2s cubic-bezier(.2,.8,.2,1), top 1.2s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.6)); animation: arSuzul 3s ease-in-out infinite; }
     .yl-oyuncu-halka { position: absolute; left: 50%; bottom: -8px; width: 30px; height: 8px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, var(--f, #fff), transparent); opacity: .8; }
     .yl-bos-kp { border-radius: 10px; border: 1px dashed rgba(255,255,255,0.14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: ${AR.lo}; font-size: 12px; text-align: center; padding: 10px; box-sizing: border-box; }
@@ -15113,13 +14924,13 @@ function S72Stil() {
     .s7-yildiz { display: inline-flex; gap: 2px; color: #FFCB52; }
     .s7-dolum { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--vurgu), #3BE3FF); transition: width .8s cubic-bezier(.2,.8,.2,1); }
     .s7-usta { position: relative; border-radius: 20px; padding: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--r) 16%, rgba(255,255,255,0.03)), rgba(255,255,255,0.02)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 30%, transparent); overflow: hidden; }
-    .s7-hex { width: 74px; height: 82px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; background: linear-gradient(160deg, var(--r), color-mix(in srgb, var(--r) 40%, #000)); color: #0A0B12; flex: 0 0 74px; }
+    .s7-hex { width: 74px; height: 82px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; background: linear-gradient(160deg, var(--r), color-mix(in srgb, var(--r) 40%, #000)); color: #09120E; flex: 0 0 74px; }
     .s7-merdiven { display: flex; gap: 3px; }
     .s7-merdiven > span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); }
-    .s7-et-ust { position: relative; border-radius: 24px; padding: 20px; overflow: hidden; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--r) 45%, transparent), transparent 60%), linear-gradient(180deg, rgba(20,24,40,0.9), rgba(8,10,18,0.95)); }
+    .s7-et-ust { position: relative; border-radius: 24px; padding: 20px; overflow: hidden; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--r) 45%, transparent), transparent 60%), linear-gradient(180deg, rgba(17,40,29,0.9), rgba(7,18,13,0.95)); }
     .s7-et-isik { position: absolute; right: -8%; top: -40%; width: 50%; height: 180%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r) 22%, transparent) 0deg 8deg, transparent 8deg 20deg); animation: arIsinDon 30s linear infinite; mask-image: radial-gradient(closest-side, #000, transparent); -webkit-mask-image: radial-gradient(closest-side, #000, transparent); }
     .s7-tas { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; }
-    .s7-tas-top { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #151A2C; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12); color: ${AR.mid}; }
+    .s7-tas-top { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #122C20; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12); color: ${AR.mid}; }
     .s7-tas-ok .s7-tas-top { background: linear-gradient(180deg, var(--r), color-mix(in srgb, var(--r) 50%, #000)); color: #fff; box-shadow: 0 0 20px -4px var(--r); }
     .s7-urun { border-radius: 16px; padding: 12px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); display: grid; gap: 8px; }
     .s7-grid { display: grid; gap: 12px; }
@@ -15319,7 +15130,7 @@ function EtkinlikEkrani({ d, kaydet, bugun, genis }) {
     <div className="s7-et-ust" style={{ "--r": E.renk }}>
       <div aria-hidden className="s7-et-isik" />
       <div style={{ position: "relative", display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ width: 84, height: 84, borderRadius: 24, display: "grid", placeItems: "center", background: `linear-gradient(160deg, ${E.renk}, ${koyu(E.renk, 0.4)})`, color: "#0A0B12", boxShadow: `0 16px 40px -14px ${E.renk}` }}><Ikon ad={E.ik} boy={44} /></span>
+        <span style={{ width: 84, height: 84, borderRadius: 24, display: "grid", placeItems: "center", background: `linear-gradient(160deg, ${E.renk}, ${koyu(E.renk, 0.4)})`, color: "#09120E", boxShadow: `0 16px 40px -14px ${E.renk}` }}><Ikon ad={E.ik} boy={44} /></span>
         <div style={{ flex: "1 1 260px" }}>
           <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 10.5, letterSpacing: "0.2em", color: E.renk }}>HAFTALIK ETKİNLİK · {kalanSureYazi(kalanMs)} KALDI</div>
           <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 40, color: "#fff", textTransform: "uppercase", lineHeight: 0.95 }}>{E.ad}</div>
@@ -15459,13 +15270,13 @@ function GucStil() {
   return <style>{`
     .gc-hero { padding: 20px; }
     .gc-tur, .gc-aile { position: relative; display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; border: none; border-radius: 18px; padding: 12px; text-align: left; cursor: pointer; color: inherit;
-      background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--r) 22%, transparent), transparent 60%), linear-gradient(170deg, rgba(22,25,42,0.96), rgba(9,10,18,0.98));
+      background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--r) 22%, transparent), transparent 60%), linear-gradient(170deg, rgba(19,42,31,0.96), rgba(8,18,13,0.98));
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 38%, transparent), 0 14px 28px -20px var(--r); overflow: hidden; animation: khGir .4s cubic-bezier(.2,.8,.2,1) both; transition: transform .18s, box-shadow .18s; }
     .gc-tur:hover, .gc-aile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--r) 60%, transparent), 0 18px 34px -18px var(--r); }
     .gc-tur-yok { opacity: .5; filter: saturate(.55); }
     .gc-tur-ust { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .gc-kure { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; display: grid; place-items: center; color: #fff;
-      background: radial-gradient(circle at 35% 30%, #FFFFFF55, color-mix(in srgb, var(--r) 70%, transparent) 45%, color-mix(in srgb, var(--r) 30%, #05060B)); box-shadow: 0 0 16px -2px var(--r); }
+      background: radial-gradient(circle at 35% 30%, #FFFFFF55, color-mix(in srgb, var(--r) 70%, transparent) 45%, color-mix(in srgb, var(--r) 30%, #040B08)); box-shadow: 0 0 16px -2px var(--r); }
     .gc-kure-b { width: 56px; height: 56px; flex-basis: 56px; }
     .gc-tur-ad { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
     .gc-tur-ad-m { font-family: ${FA}; font-weight: 900; font-size: 16px; line-height: 1.02; color: #fff; text-transform: uppercase; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -15478,7 +15289,7 @@ function GucStil() {
     .gc-pip { flex: 1 1 0; min-width: 0; height: 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center; gap: 3px; overflow: hidden;
       background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 30%, transparent); font-family: ${FA}; font-weight: 800; font-size: 11.5px; color: ${AR.lo}; }
     .gc-pip i { font-style: normal; font-family: ${FS}; font-size: 9.5px; font-weight: 700; }
-    .gc-pip-var { background: linear-gradient(180deg, color-mix(in srgb, var(--r) 100%, #fff 28%), var(--r)); color: #0B0B10; box-shadow: 0 0 12px -3px var(--r); }
+    .gc-pip-var { background: linear-gradient(180deg, color-mix(in srgb, var(--r) 100%, #fff 28%), var(--r)); color: #0A100D; box-shadow: 0 0 12px -3px var(--r); }
     .gc-efs::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,0.16) 46%, transparent 60%); background-size: 260% 100%; animation: gcParilti 3.4s linear infinite; }
     @keyframes gcParilti { from { background-position: 130% 0; } to { background-position: -130% 0; } }
     .gc-etkin { box-shadow: inset 0 0 0 1.5px #39E58C, 0 0 26px -6px #39E58C; }
@@ -15491,12 +15302,12 @@ function GucStil() {
     .gc-filtre-sira::-webkit-scrollbar { display: none; }
     .gc-oneri { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; min-width: 0;
       background: linear-gradient(90deg, color-mix(in srgb, var(--r) 16%, transparent), rgba(255,255,255,0.02)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 36%, transparent); animation: khGir .4s both; }
-    .gc-kure-k { position: absolute; right: -7px; bottom: -5px; min-width: 21px; height: 18px; border-radius: 6px; padding: 0 4px; display: grid; place-items: center; background: var(--r); color: #0B0B10; font-family: ${FA}; font-weight: 900; font-size: 11px; box-shadow: 0 0 0 2px #0B0D18; }
+    .gc-kure-k { position: absolute; right: -7px; bottom: -5px; min-width: 21px; height: 18px; border-radius: 6px; padding: 0 4px; display: grid; place-items: center; background: var(--r); color: #0A100D; font-family: ${FA}; font-weight: 900; font-size: 11px; box-shadow: 0 0 0 2px #091811; }
     .gc-sifir { opacity: .45; }
-    .gc-oneri-no { position: absolute; left: -2px; top: -2px; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; font-family: ${FA}; font-weight: 900; font-size: 13px; color: #0B0B10; background: var(--r); }
+    .gc-oneri-no { position: absolute; left: -2px; top: -2px; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; font-family: ${FA}; font-weight: 900; font-size: 13px; color: #0A100D; background: var(--r); }
     .gc-carpan { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 12px; background: rgba(57,229,140,0.1); box-shadow: inset 0 0 0 1px rgba(57,229,140,0.35); color: #39E58C; font-family: ${FS}; font-weight: 700; font-size: 18px; }
     .gc-carpan small { font-family: ${FN}; font-size: 11px; font-weight: 700; color: ${AR.mid}; }
-    .gc-zemin { position: fixed; inset: 0; z-index: 205; background: rgba(2,3,8,0.86); display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; animation: khGir .2s both; }
+    .gc-zemin { position: fixed; inset: 0; z-index: 205; background: rgba(2,8,5,0.86); display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; animation: khGir .2s both; }
     .gc-modal { border-radius: 24px; padding: 20px; max-width: 760px; width: 100%; max-height: 100%; overflow-y: auto; animation: khKartGir .38s cubic-bezier(.2,.8,.2,1) both; }
     .gc-modal-bas { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
     .gc-modal-ad { font-family: ${FA}; font-weight: 900; font-size: 30px; color: #fff; text-transform: uppercase; line-height: .95; margin-top: 3px; }
@@ -15662,7 +15473,7 @@ function GucEkrani({ d, kaydet, bugun, genis, git }) {
     </div>
     {mesaj && <div className="ar-cam" role="status" style={{ borderRadius: 14, padding: "10px 14px", fontSize: 13, color: mesaj.hata ? "#FFB27E" : AR.hi, animation: "khGir .3s both" }}>{mesaj.t}</div>}
     <div style={{ display: "grid", gap: 14, gridTemplateColumns: genis ? "minmax(0,1fr) minmax(0,1.15fr)" : "1fr" }}>
-      <ArPanel style={{ background: "radial-gradient(70% 90% at 0% 0%, rgba(57,229,140,0.16), transparent 60%), linear-gradient(180deg, rgba(18,22,30,0.94), rgba(8,10,14,0.96))" }}>
+      <ArPanel style={{ background: "radial-gradient(70% 90% at 0% 0%, rgba(57,229,140,0.16), transparent 60%), linear-gradient(180deg, rgba(16,30,23,0.94), rgba(7,14,11,0.96))" }}>
         <ArBaslik ust="Şu an" sag={<span className="gc-carpan" title="Açık pencerelerin genel çalışma çarpanı">×{genelX.toFixed(2).replace(".", ",")}<small>genel</small></span>}>Etkin güçlendiriciler</ArBaslik>
         {Object.keys(carp.ders).length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>{Object.entries(carp.ders).map(([g, ek]) => GRUP_ID[g] &&
           <span key={g} className="gc-kapsam" style={{ "--k": GRUP_ID[g].renk, fontSize: 11 }}><Ikon ad={GRUP_ID[g].ik} boy={12} />{GRUP_ID[g].ad} ×{(1 + Math.min(GUC_TAVAN, carp.genel + ek)).toFixed(2).replace(".", ",")}</span>)}</div>}
@@ -15761,7 +15572,7 @@ function KavramKarti({ k, boy = 140, arka = false, sahip = true, onClick, yeni }
     style={{ all: "unset", cursor: onClick ? "pointer" : "default", position: "relative", width: W, height: H, flex: `0 0 ${W}px`, display: "inline-block", filter: sahip ? `drop-shadow(0 8px 16px rgba(0,0,0,0.5)) drop-shadow(0 0 ${f(0.05)}px ${G.isik})` : "grayscale(1) brightness(.5)" }}>
     <span style={{ position: "absolute", inset: 0, borderRadius: f(0.08), background: `linear-gradient(160deg, ${G.renk}, ${G.koyu} 55%, ${g.renk})` }} />
     <span style={{ position: "absolute", inset: 2, borderRadius: f(0.07), overflow: "hidden", display: "flex", flexDirection: "column", padding: f(0.07), gap: f(0.03),
-      background: `radial-gradient(120% 70% at 50% 0%, ${g.renk}30, transparent 60%), linear-gradient(170deg, #0C0F1D, ${G.koyu})` }}>
+      background: `radial-gradient(120% 70% at 50% 0%, ${g.renk}30, transparent 60%), linear-gradient(170deg, #0A1D14, ${G.koyu})` }}>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: FS, fontSize: Math.max(8, f(0.062)), color: g.renk, fontWeight: 700 }}>
         <span>{(KH_D[k.ders] || { kisa: "" }).kisa} · {k.kod}</span><span style={{ color: G.renk }}>{KVR_TUR_AD[k.tur] || ""}</span></span>
       {!arka ? <>
@@ -15830,7 +15641,7 @@ function OdulOge72({ x, boy = 132, sv = 1 }) {
   if (x.tip === "paket") return <span style={{ display: "inline-flex", width: boy, height: Math.round(boy * 1.4), alignItems: "center", justifyContent: "center" }}><PaketGorsel tur={x.id} boy={Math.round(boy * 0.8)} /></span>;
   if (x.tip === "sandik") return <span style={{ display: "inline-flex", width: boy, height: Math.round(boy * 1.4), alignItems: "center", justifyContent: "center" }}><SandikGorsel tur={x.id} boy={Math.round(boy * 0.8)} /></span>;
   if (x.tip === "kristal" || x.tip === "cark") { const W = boy, H = Math.round(boy * 1.4);
-    return <span style={{ position: "relative", width: W, height: H, display: "inline-grid", placeItems: "center", borderRadius: Math.round(W * 0.08), background: x.tip === "kristal" ? "linear-gradient(160deg,#0B2A3A,#06121C)" : "linear-gradient(160deg,#3A0B2F,#12060F)", boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.12), 0 10px 22px rgba(0,0,0,0.5)" }}>
+    return <span style={{ position: "relative", width: W, height: H, display: "inline-grid", placeItems: "center", borderRadius: Math.round(W * 0.08), background: x.tip === "kristal" ? "linear-gradient(160deg,#0C3522,#061A11)" : "linear-gradient(160deg,#3A0B2F,#12060F)", boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.12), 0 10px 22px rgba(0,0,0,0.5)" }}>
       <span style={{ textAlign: "center", color: x.tip === "kristal" ? "#7FE8FF" : "#FF8FD8" }}><Ikon ad={x.tip === "kristal" ? "elmas" : "cark"} boy={Math.round(W * 0.34)} />
         <span style={{ display: "block", fontFamily: FA, fontWeight: 900, fontSize: Math.round(W * 0.12), color: "#fff", marginTop: 6 }}>+{x.adet} {x.tip === "kristal" ? "KRİSTAL" : "ÇEVİRME"}</span></span></span>; }
   const ic = <OdulOge x={x} boy={boy} sv={sv} />;
@@ -16063,7 +15874,7 @@ function OdulYagmuru({ baslik, alt, icerik, kapat, renk = "#FFD36B" }) {
   useEffect(() => { if (n >= l.length) return; const t = setTimeout(() => { const el = ref.current[n]; if (el) { const p = FX.nokta(el); FX.patla({ x: p.x, y: p.y, adet: 12, renkler: [renk, "#FFFFFF"] }); } Ses.cal(n % 3 === 0 ? "kartCevir" : "tik"); setN(n + 1); }, n === 0 ? 350 : 140); return () => clearTimeout(t); }, [n]);
   useEffect(() => { FX.isin({ x: window.innerWidth / 2, y: window.innerHeight * 0.3, renk, guc: 0.4, sure: 2 }); const f = (e) => { if (e.key === "Escape" || e.key === "Enter") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
   const boy = l.length > 12 ? 74 : l.length > 6 ? 92 : 112;
-  return <div role="dialog" aria-modal="true" aria-label={baslik} className="ps-kok" style={{ background: `radial-gradient(80% 60% at 50% 35%, ${renk}26, transparent 70%), rgba(2,3,8,0.95)` }} onClick={kapat}>
+  return <div role="dialog" aria-modal="true" aria-label={baslik} className="ps-kok" style={{ background: `radial-gradient(80% 60% at 50% 35%, ${renk}26, transparent 70%), rgba(2,8,5,0.95)` }} onClick={kapat}>
     <PsStil />
     <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 12, letterSpacing: "0.3em", color: renk, zIndex: 2 }}>{alt}</div>
     <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 38, color: "#fff", textTransform: "uppercase", zIndex: 2, marginTop: 6, textAlign: "center" }}>{baslik}</div>
@@ -16081,9 +15892,6 @@ function OdulYagmuru({ baslik, alt, icerik, kapat, renk = "#FFD36B" }) {
    v71 · ODAK düğmesi her ekranda bir dokunuş uzakta; kupa, sürpriz düşüş,
    lig tırmanışı ve yol durağı anında kutlanır.
    ══════════════════════════════════════════════════════════════════════ */
-const RAY_W = 84;
-const NAV_IKON = { portal: "ev", oduller: "hediye", rekabet: "podyum", calisma: "kitap", ajanda: "takvim", rutin: "ay", kadro: "takim", macgunu: "top", kulup: "kalkan", kariyer: "kupa" };
-const SON_ALT = {};                 /* her grubun son açılan alt ekranı — rayda gruba dönünce oraya gidilir */
 const ARENA_BAYRAK = { rapor: 0 };  /* odak raporu açılırken ödül katmanı aynı ödülleri ikinci kez göstermesin */
 const GRAFIK = {
   ultra: { ad: "Ultra", arkaplan: "tam", ac: "Tam stadyum, cam bulanıklığı, kart parlamaları. En zengin görünüm; pili daha çok kullanır." },
@@ -16092,163 +15900,19 @@ const GRAFIK = {
   pil: { ad: "Pil tasarrufu", arkaplan: "kapali", ac: "Arka plan ve sürekli animasyonlar kapalı. Takılma olursa önce bunu dene." },
 };
 const grafikAl = (d) => (d && d.ayarlar && GRAFIK[d.ayarlar.grafik] ? d.ayarlar.grafik : "yuksek");
-const ODUL_GRUBU = ["paket", "sezon", "koleksiyon", "profil", "sandik", "magaza", "kupalar", "guc", "gorevler", "tezgah", "etkinlik"];
-const REKABET_GRUBU = ["lig", "meydan", "yol", "ustalik"];
 const odulBildirimSay = (od) => (od ? od.bildirim.paket + od.bildirim.sezon + od.bildirim.sandik + od.bildirim.cark + (od.bildirim.gorev || 0) + (od.bildirim.etk || 0) : 0);
 /* v72 · menü rozetleri: ödüller, yol ve vadesi gelen tekrarlar kendi grubunda kırmızı nokta olur */
 const grupBildirim = (od, g) => (!od ? 0 : g === "oduller" ? odulBildirimSay(od) : g === "rekabet" ? (od.bildirim.yol2 || 0) : g === "calisma" ? Math.min(99, od.bildirim.vade || 0) : 0);
 const ligSiraAl = (od, now) => { try { return ligCanli(od.lig, od.gunluk, now || Date.now()).sira; } catch (e) { return 0; } };
 
-/* ── ODAK DÜĞMESİ · oyunun "maça çık" düğmesi ── */
-function OdakDugme({ d, boy = 58, etiket = true, halkali = false }) {
-  const as = d && d.oyun && d.oyun.aktifSeans;
-  const durakli = !!(as && odakDurakli(as));
-  const renk = as ? (durakli ? "#FFCB52" : AR.aqua) : "var(--vurgu)";
-  return <button type="button" className="ar-btn" onClick={() => odakAc()} aria-label={as ? (durakli ? "Duraklatılmış odak seansını aç" : "Süren odak seansını aç") : "Odak seansı başlat"}
-    title={as ? "Odak seansı sürüyor" : "Odak seansı · çalışmayı başlat"}
-    style={{ position: "relative", width: boy, height: boy, flex: `0 0 ${boy}px`, borderRadius: Math.round(boy * 0.32), border: "none", padding: 0,
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
-      background: as ? `linear-gradient(180deg, ${renk}, ${durakli ? "#D69A1C" : "#1BA8D6"})` : "var(--vurgu)",
-      color: as ? "#05121A" : "var(--vurgu-yazi)",
-      boxShadow: halkali ? `0 0 0 4px #07080F, 0 12px 28px -8px ${as ? renk : "var(--vurgu-golge)"}` : `0 10px 26px -10px ${as ? renk : "var(--vurgu-golge)"}, inset 0 1px 0 rgba(255,255,255,0.4)`,
-      animation: as && !durakli ? "arNabiz 2.2s ease-in-out infinite" : undefined }}>
-    <Ikon ad={as ? (durakli ? "duraklat" : "saat") : "oyna"} boy={Math.round(boy * (etiket ? 0.38 : 0.46))} kalin={2.3} />
-    {etiket && <span style={{ fontFamily: FA, fontWeight: 900, fontSize: Math.max(10, Math.round(boy * 0.19)), letterSpacing: "0.07em", lineHeight: 1 }}>{as ? (durakli ? "MOLA" : "ODAKTA") : "ODAK"}</span>}
-    {as && !durakli && <span aria-hidden className="ar-canli-nokta" style={{ position: "absolute", top: 5, right: 5, width: 7, height: 7 }} />}
-  </button>;
-}
 
-function ArenaRay({ d, od, sekme, altSekme, git }) {
-  const aktif = navGrupBul(sekme, altSekme);
-  return <nav aria-label="Ana menü" className="ar-cam-hud" style={{ position: "fixed", left: 0, top: 0, bottom: 0, width: RAY_W, zIndex: 47,
-    display: "flex", flexDirection: "column", alignItems: "center", padding: "10px 0 12px", borderRight: "1px solid rgba(255,255,255,0.06)",
-    boxShadow: "10px 0 34px rgba(0,0,0,0.38)" }}>
-    <button type="button" className="ar-btn" onClick={() => git("ana")} aria-label="Lobi" title="Lobi"
-      style={{ border: "none", background: "transparent", padding: 4, marginBottom: 6, flex: "0 0 auto" }}>
-      <Arma k={d.kimlik} ad={d.kulup && d.kulup.ad} boy={38} /></button>
-    <div style={{ flex: "0 0 auto", marginBottom: 6 }}><OdakDugme d={d} boy={60} /></div>
-    <div className="td-kaydir" style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", alignItems: "center", overflowY: "auto", flex: "1 1 auto", minHeight: 0, padding: "4px 0" }}>
-      {FM_NAV.map((g) => { const a = g.id === aktif; const n = grupBildirim(od, g.id);
-        return <button key={g.id} type="button" className="ar-btn" onClick={() => { const s = SON_ALT[g.id] || g.alt[0]; git(s.s, s.a); }}
-          aria-current={a ? "page" : undefined} aria-label={g.ad + (n ? `, ${n} bekleyen ödül` : "")}
-          style={{ position: "relative", width: RAY_W - 14, minHeight: 54, border: "none", borderRadius: 14, padding: "7px 2px 6px", flex: "0 0 auto",
-            display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
-            background: a ? "linear-gradient(180deg, var(--vurgu-sis), rgba(255,255,255,0.015))" : "transparent",
-            boxShadow: a ? "inset 0 0 0 1px rgba(255,255,255,0.08)" : "none", color: a ? "var(--vurgu)" : AR.mid }}>
-          {a && <span aria-hidden style={{ position: "absolute", left: -7, top: 13, bottom: 13, width: 3, borderRadius: 3, background: "var(--vurgu)", boxShadow: "0 0 12px var(--vurgu)" }} />}
-          <span style={{ position: "relative" }}><Ikon ad={NAV_IKON[g.id] || "ev"} boy={22} kalin={a ? 2.1 : 1.8} /><Nokta n={n} style={{ top: -7, right: -12 }} /></span>
-          <span style={{ fontFamily: FN, fontWeight: a ? 800 : 700, fontSize: 10.5, letterSpacing: "0.01em", color: a ? "#fff" : AR.mid, lineHeight: 1.1, textAlign: "center" }}>{g.ad}</span>
-        </button>; })}
-    </div>
-    {od && <button type="button" className="ar-btn" onClick={() => git("profil")} aria-label={`Oyuncu kartım, seviye ${od.sv.seviye}`} title="Oyuncu kartım"
-      style={{ border: "none", background: "transparent", padding: 4, marginTop: 6, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flex: "0 0 auto" }}>
-      <SeviyeRozeti sv={od.sv.seviye} oran={od.sv.oran} boy={46} />
-      <span style={{ fontFamily: FS, fontSize: 9.5, color: AR.lo }}>%{Math.round(od.sv.oran * 100)}</span></button>}
-  </nav>;
-}
 
 function HudDugme({ children, onClick, etiket, style }) {
   return <button type="button" className="ar-btn" onClick={onClick} aria-label={etiket} title={etiket}
     style={{ position: "relative", minWidth: 40, height: 40, border: "none", borderRadius: 12, padding: "0 9px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
       background: "rgba(255,255,255,0.06)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)", color: AR.hi, ...style }}>{children}</button>;
 }
-/* üst göstergede lig sırası: sosyal kıyas her an görünür, ama yalnız çalışarak değişir */
-function LigHud({ od, git }) {
-  const sira = ligSiraAl(od);
-  if (!sira) return null;
-  const B = LIG_BOLUM[clamp(od.lig.bolum, 0, LIG_BOLUM.length - 1)];
-  const bolge = sira <= LIG_TERFI ? "terfi" : sira > LIG_KISI - LIG_DUSME ? "dusme" : "orta";
-  return <HudDugme onClick={() => git("lig")} etiket={`${B.ad} Ligi, bu hafta ${sira}. sıradasın`}
-    style={{ padding: "0 10px 0 5px", boxShadow: bolge === "terfi" ? "inset 0 0 0 1px rgba(124,255,178,0.45)" : bolge === "dusme" ? "inset 0 0 0 1px rgba(255,77,94,0.5)" : undefined }}>
-    <LigTasi bolum={od.lig.bolum} boy={28} parla={false} />
-    <span style={{ fontFamily: FA, fontWeight: 900, fontSize: 17, color: "#fff", lineHeight: 1 }}>{sira}.</span>
-    <span aria-hidden style={{ width: 0, height: 0, borderLeft: "4px solid transparent", borderRight: "4px solid transparent",
-      ...(bolge === "dusme" ? { borderTop: `6px solid ${AR.kirmizi}` } : { borderBottom: `6px solid ${bolge === "terfi" ? AR.yesil : AR.lo}` }) }} />
-  </HudDugme>;
-}
-function ArenaUst({ d, od, sekme, altSekme, git, genis, ileri, paletAc, geriAl, geriSayi, menuAc, modDegis, elleAc, zilAc }) {
-  const gid = navGrupBul(sekme, altSekme);
-  const grup = FM_NAV.find((g) => g.id === gid) || null;
-  if (grup) SON_ALT[grup.id] = { s: sekme, a: altSekme || undefined };
-  const altAd = grup ? ((grup.alt.find((a) => a.s === sekme && (a.a || null) === (altSekme || null)) || {}).ad || "") : "";
-  let tehlike = false;
-  try { const r = ritimAl(d); const n = new Date(); const x = n.getHours() + n.getMinutes() / 60; const y = saatSayi(r.yatis);
-    tehlike = od && !od.bugunYapildi && od.seri > 0 && saatAraliktaMi(x, (y - 3 + 24) % 24, y); } catch (e) {}
-  const hazir = od ? od.bildirim.sandik + od.bildirim.cark : 0;
-  return <header className="ar-cam-hud" style={{ position: "sticky", top: 0, zIndex: 45, borderBottom: "1px solid rgba(255,255,255,0.06)", boxShadow: "0 12px 30px rgba(0,0,0,0.32)" }}>
-    <div style={{ display: "flex", alignItems: "center", gap: genis ? 10 : 7, height: genis ? 58 : 54, padding: genis ? "0 14px 0 18px" : "0 10px" }}>
-      {!genis && <button type="button" className="ar-btn" onClick={() => git("ana")} aria-label="Lobi" style={{ border: "none", background: "transparent", padding: 2 }}>
-        <Arma k={d.kimlik} ad={d.kulup && d.kulup.ad} boy={32} /></button>}
-      <div style={{ minWidth: 0, flex: genis ? "0 0 auto" : "1 1 auto" }}>
-        <span style={{ display: "block", fontFamily: FA, fontWeight: 900, fontSize: genis ? 22 : 19, color: "#fff", letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1, whiteSpace: "nowrap" }}>{grup ? grup.ad : "Arena"}</span>
-        {!genis && altAd && <span style={{ display: "block", fontSize: 11, color: AR.mid, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{altAd}</span>}
-      </div>
-      {genis && <span aria-hidden style={{ width: 1, height: 26, background: "rgba(255,255,255,0.12)" }} />}
-      {genis && grup ? <nav className="ar-serit" aria-label={`${grup.ad} bölümleri`} style={{ flex: "1 1 auto", minWidth: 0, gap: 0, alignItems: "stretch", height: "100%",
-        WebkitMaskImage: "linear-gradient(90deg, #000 90%, transparent 100%)", maskImage: "linear-gradient(90deg, #000 90%, transparent 100%)" }}>
-        {grup.alt.map((a) => { const akt = a.s === sekme && (a.a || null) === (altSekme || null);
-          return <button key={a.ad} type="button" className="ar-btn" onClick={() => git(a.s, a.a)} aria-current={akt ? "page" : undefined}
-            style={{ position: "relative", flex: "0 0 auto", border: "none", background: "transparent", padding: "0 10px",
-              fontFamily: FN, fontWeight: akt ? 800 : 600, fontSize: 13, color: akt ? "#fff" : AR.mid, whiteSpace: "nowrap" }}>
-            {a.ad}{akt && <span aria-hidden style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: 3, borderRadius: "3px 3px 0 0", background: "var(--vurgu)", boxShadow: "0 0 12px var(--vurgu)" }} />}
-          </button>; })}
-      </nav> : genis ? <span style={{ flex: 1 }} /> : null}
-      {od && <div style={{ display: "flex", alignItems: "center", gap: genis ? 7 : 6, flex: "0 0 auto" }}>
-        <HudDugme onClick={() => git("bugun")} etiket={`Günlük seri ${od.seri}${od.bugunYapildi ? ", bugün yandı" : ", bugün henüz yanmadı"}`}
-          style={tehlike ? { boxShadow: "inset 0 0 0 1px rgba(255,77,94,0.6), 0 0 16px rgba(255,77,94,0.25)" } : undefined}>
-          <SeriAlev n={od.seri} aktif={od.bugunYapildi} boy={genis ? 21 : 19} tehlike={tehlike} /></HudDugme>
-        {genis && <LigHud od={od} git={git} />}
-        {hazir > 0 && <HudDugme onClick={() => git("sandik", od.bildirim.sandik ? undefined : "cark")} etiket={od.bildirim.sandik ? "Sandık açılmaya hazır" : "Çark hakkın var"}
-          style={{ color: AR.aqua, boxShadow: "inset 0 0 0 1px rgba(59,227,255,0.45), 0 0 18px rgba(59,227,255,0.18)" }}>
-          <Ikon ad={od.bildirim.sandik ? "sandik" : "cark"} boy={20} /><Nokta n={hazir} /></HudDugme>}
-        <HudDugme onClick={() => git("paket")} etiket={od.paketler.length ? `${od.paketler.length} paket açılmayı bekliyor` : "Paketler"}
-          style={od.paketler.length ? { color: AR.altin, boxShadow: "inset 0 0 0 1px rgba(255,203,82,0.45), 0 0 18px rgba(255,203,82,0.18)" } : undefined}>
-          <Ikon ad="paket" boy={20} /><Nokta n={od.paketler.length} /></HudDugme>
-        {genis && <button type="button" className="ar-btn" data-hud-xp="" onClick={() => git("profil")} aria-label={`Seviye ${od.sv.seviye}, ${binlik(od.sv.icinde)} / ${binlik(od.sv.gerek)} XP`}
-          style={{ display: "flex", alignItems: "center", gap: 8, border: "none", background: "transparent", padding: "0 4px" }}>
-          <SeviyeRozeti sv={od.sv.seviye} oran={od.sv.oran} boy={38} />
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, width: 88 }}>
-            <span style={{ fontFamily: FA, fontWeight: 800, fontSize: 13, color: "#fff", letterSpacing: "0.04em", lineHeight: 1 }}>SV {od.sv.seviye} · <span style={{ color: AR.aqua }}>{binlik(od.sv.icinde)}</span></span>
-            <ArCubuk oran={od.sv.oran} yukseklik={4} style={{ width: "100%" }} /></span></button>}
-      </div>}
-      {elleAc && <button type="button" className="el-dugme ar-btn" onClick={elleAc} title="Çalıştığımı yaz (kısayol: Ç)" aria-label="Çalıştığımı yaz"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{genis ? "Çalıştım" : null}</button>}
-      {zilAc && <HudDugme onClick={zilAc} etiket="Bildirimler"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg></HudDugme>}
-      {modDegis && (genis ? <ModAnahtar mod="forma" degis={modDegis} />
-        : <button type="button" className="ar-btn" aria-label="IB moduna geç" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); modDegis("ib", { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}
-          style={{ border: "none", borderRadius: 10, minHeight: 38, padding: "0 11px", fontWeight: 900, fontSize: 13, background: "linear-gradient(135deg, #6FB1FF, #2F6FD0)", color: "#04122B" }}>IB</button>)}
-      <HudDugme onClick={paletAc} etiket="Ara · Ctrl+K"><Ikon ad="ara" boy={19} /></HudDugme>
-      {geriSayi > 0 && <HudDugme onClick={geriAl} etiket="Geri al · Ctrl+Z" style={{ color: AR.altin }}><Ikon ad="geri" boy={19} /></HudDugme>}
-      {!genis && <HudDugme onClick={menuAc} etiket="Menü"><Ikon ad="menu" boy={20} /></HudDugme>}
-      {genis && <HudDugme onClick={ileri} etiket="Devam · sıradaki adım" style={{ padding: "0 12px", fontFamily: FA, fontWeight: 800, fontSize: 15, letterSpacing: "0.04em" }}>DEVAM<Ikon ad="ileri" boy={14} kalin={2.4} /></HudDugme>}
-    </div>
-    {!genis && grup && <nav className="ar-serit" aria-label={`${grup.ad} bölümleri`} style={{ gap: 6, padding: "0 10px 9px" }}>
-      {grup.alt.map((a) => { const akt = a.s === sekme && (a.a || null) === (altSekme || null);
-        return <button key={a.ad} type="button" className="ar-btn" onClick={() => git(a.s, a.a)} aria-current={akt ? "page" : undefined}
-          style={{ flex: "0 0 auto", border: "none", borderRadius: 999, padding: "0 13px", minHeight: 34, fontFamily: FN, fontWeight: akt ? 800 : 600, fontSize: 12.5,
-            background: akt ? "var(--vurgu)" : "rgba(255,255,255,0.06)", color: akt ? "var(--vurgu-yazi)" : AR.mid, whiteSpace: "nowrap" }}>{a.ad}</button>; })}
-    </nav>}
-  </header>;
-}
 
-/* ── ALT DOK · ortada ODAK: uygulamanın kalbi çalışmak ── */
-function ArenaDock({ d, od, sekme, git, menuAc }) {
-  const ogeler = [["ana", "Lobi", "ev"], ["paket", "Ödüller", "hediye"], ["odak", "Odak", "oyna"], ["lig", "Lig", "podyum"], ["menu", "Menü", "menu"]];
-  return <nav aria-label="Alt menü" className="ar-cam-hud" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40, display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))",
-    padding: "6px 8px calc(8px + env(safe-area-inset-bottom))", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
-    {ogeler.map(([id, ad, ik]) => {
-      if (id === "odak") return <div key={id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-        <span style={{ marginTop: -24 }}><OdakDugme d={d} boy={56} etiket={false} halkali /></span>
-        <span style={{ fontFamily: FN, fontWeight: 800, fontSize: 10.5, letterSpacing: "0.02em", color: "#fff" }}>{d && d.oyun && d.oyun.aktifSeans ? "Odakta" : "Odak"}</span></div>;
-      const a = id === sekme || (id === "paket" && ODUL_GRUBU.includes(sekme)) || (id === "lig" && REKABET_GRUBU.includes(sekme));
-      const n = id === "paket" ? odulBildirimSay(od) : 0;
-      return <button key={id} type="button" className="ar-btn" onClick={() => (id === "menu" ? menuAc() : git(id))} aria-current={a ? "page" : undefined} aria-label={ad + (n ? `, ${n} bekleyen` : "")}
-        style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, border: "none", background: "transparent", minHeight: 52, padding: "4px 2px",
-          color: a ? "var(--vurgu)" : AR.mid }}>
-        <span style={{ position: "relative" }}><Ikon ad={ik} boy={22} kalin={a ? 2.2 : 1.8} /><Nokta n={n} style={{ top: -6, right: -10 }} /></span>
-        <span style={{ fontFamily: FN, fontWeight: a ? 800 : 600, fontSize: 10.5, letterSpacing: "0.02em", color: a ? "#fff" : AR.mid }}>{ad}</span>
-      </button>; })}
-  </nav>;
-}
 
 /* ── ÖDÜL KATMANI ── XP, paket, kupa, sürpriz düşüş, lig tırmanışı, yol durağı; seviye atlamak tam ekran olur ── */
 function OdulKatmani({ d, od, git }) {
@@ -16335,7 +15999,7 @@ function SurprizDusus({ bilgi, git, kapat }) {
   useEffect(() => { const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); const t = setTimeout(kapat, 9000);
     return () => { window.removeEventListener("keydown", f); clearTimeout(t); }; }, []);
   return <div role="dialog" aria-label="Sürpriz düşüş" onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 215, display: "flex", alignItems: "center", justifyContent: "center",
-    background: "radial-gradient(60% 50% at 50% 45%, rgba(255,79,163,0.20), transparent 70%), rgba(2,3,8,0.72)", animation: "arSol .2s both", padding: 20 }}>
+    background: "radial-gradient(60% 50% at 50% 45%, rgba(255,79,163,0.20), transparent 70%), rgba(2,8,5,0.72)", animation: "arSol .2s both", padding: 20 }}>
     <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center", maxWidth: 360 }}>
       <span aria-hidden style={{ position: "absolute", left: "50%", top: "34%", width: 420, height: 420, transform: "translate(-50%,-50%)", pointerEvents: "none",
         background: "repeating-conic-gradient(from 0deg, rgba(255,79,163,0.14) 0deg 6deg, transparent 6deg 18deg)", animation: "arIsinDon 18s linear infinite",
@@ -16416,8 +16080,7 @@ export default function App() {
   const bugunRef = useRef(bugun);
   const kokRef = useRef(null);
   const G0 = useGenislik(kokRef);
-  /* Arena: geniş ekranda sol ray yer kaplar — sütun sayısı ve genişlik kalan alana göre hesaplanır */
-  const w = G0.genis ? G0.w - RAY_W : G0.w;
+  const w = G0.w;
   const { h, dar, orta, genis, rayGenislik, yatay } = G0;
   const genisXL = G0.genis ? w >= 1320 : G0.genisXL;
   const sutun = genisXL ? 3 : genis ? 2 : orta ? 2 : 1;
@@ -16426,7 +16089,6 @@ export default function App() {
   const [depoOk, setDepoOk] = useState(true);
   const [sekme, setSekme] = useState("ana");
   const [altSekme, setAltSekme] = useState(null);
-  const [menuAcik, setMenuAcik] = useState(false);
   const [paletAcik, setPaletAcik] = useState(false);
   const [secilenDers, setSecilenDers] = useState(null);
   const geri = useRef([]);                       /* son 12 durumun yığını — geri alma */
@@ -16576,6 +16238,8 @@ export default function App() {
       (kaydet.sessiz || kaydet)({ ...d, oyun: { ...d.oyun, ritimGecmis: yeni } }); } catch (e) {} }, [d && d.ayarlar && d.ayarlar.ritim, bugun]);
   /* Arena · oyun katmanı — aynı kayıt nesnesi için önbellekten döner */
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
+  useMemo(() => { if (!d) return; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
+  const dunya = useDunya(d, bugun, ibApi, simdi);
   if (yuk || !d) return <Acilis />;
   const kilitli = d.gunluk.sonIslenen === bugun;
   const macFx = d.sezon.fikstur.find((f) => f.tarih === bugun && !f.ertelendi);
@@ -16589,16 +16253,15 @@ export default function App() {
     if (h.duraklat || h.surdur) { const as = dd.oyun && dd.oyun.aktifSeans; if (!as) return; const y = odakDurakli(as) ? odakSurdur(dd, now) : odakDuraklat(dd, now); if (y !== dd) { (kaydet.sessiz || kaydet)(y); Ses.cal("tik"); } return; }
     if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
   };
-  try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; }
   bildirimD.current = { d, bugun };
-  ibApi.uyku = d.uyku; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekYaz(v); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
+  ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekYaz(v); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
   const gorunum = d.donusBekleyen ? <KampEkrani d={d} kaydet={kaydet} bugun={bugun} />
     : d.devreBekleyen ? <CanliMac d={d} kaydet={kaydet} bugun={bugun} genis={genis} genisXL={genisXL} sutun={sutun} />
     : <div key={sekme + (altSekme || "")} className="ar-ekran"><span className="f73-tarama" aria-hidden="true" /><Sinir>
-        {sekme === "ana" && <Lobi {...p} />}
+        {(sekme === "lobi" || ODA_ID.has(sekme)) && <Lobi {...p} />}
         {sekme === "bulten" && <AnaSayfa {...p} />}
         {sekme === "paket" && <PaketEkrani {...p} />}
         {sekme === "sezon" && <SezonEkrani {...p} />}
@@ -16645,10 +16308,10 @@ export default function App() {
         {sekme === "sosyal" && <SosyalMedya {...p} />}
         {sekme === "arsiv" && <Arsiv {...p} />}
       </Sinir></div>;
-  const ileri = () => { if (d.devreBekleyen) return; const fx = d.sezon.fikstur.find((f) => !f.oynandi && !f.ertelendi);
-    git(fx && fx.tarih === bugun ? "mac" : kilitli ? "kadro" : "bugun"); };
+  const teklif = !!(d.kariyer && d.kariyer.durum === "teklifBekliyor");
+  const kapali = !!(d.donusBekleyen || d.devreBekleyen || teklif);
   return (
-    <div style={{ ...T.kok, zoom: olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
+    <div style={{ ...T.kok, zoom: olcekE, "--olcek": olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
       <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS + COZ_CSS}</style>
       {zil && <BildirimPaneli kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
       {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} onayIste={setOlcekOnay} mac={typeof window !== "undefined" && !!window.formaMac} />}
@@ -16656,53 +16319,33 @@ export default function App() {
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />
       {gecis && <ModGecis key={gecis.k} hedef={gecis.hedef} kaynak={gecis.kaynak} altYazi={gecisAlt} ortada={() => modYaz(gecis.hedef)} bitti={() => setGecis(null)} />}
       {mod === "ib" && <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} mod={mod} modDegis={modDegis} olcek={olcekE} /></Sinir>}
-      {mod !== "ib" && <><Arkaplan d={d} bugun={bugun} simdi={simdi} genis={genis} seviye={GRAFIK[grafikAl(d)].arkaplan} /><Serit /><Doku /><span className="f73-kaydir" aria-hidden="true" /></>}
-      <a href="#icerik" className="td-atla">İçeriğe atla</a>
+      {mod !== "ib" && <Doku />}
+      <a href={mod !== "ib" && ODA_ID.has(sekme) && !kapali ? "#oda" : "#icerik"} className="td-atla">İçeriğe atla</a>
       <div ref={kokRef} style={{ position: "relative", zIndex: 3, display: mod === "ib" ? "none" : undefined }}>
-        {genis && <Sinir><ArenaRay d={d} od={od} sekme={sekme} altSekme={altSekme} git={git} /></Sinir>}
-        <div style={{ paddingLeft: genis ? RAY_W : 0 }}>
-        <Sinir><ArenaUst d={d} od={od} sekme={sekme} altSekme={altSekme} git={git} genis={genis} ileri={ileri}
-          menuAc={() => setMenuAcik(true)} paletAc={() => setPaletAcik(true)} geriAl={geriAl} geriSayi={geriSayi} modDegis={modDegis} elleAc={() => setElle({})} zilAc={() => setZil(true)} /></Sinir>
-        <div style={{ position: "relative", display: "flex", minHeight: "calc(100vh - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
-          {false && <aside style={{ width: rayGenislik, flex: `0 0 ${rayGenislik}px`, borderRight: `1px solid ${P.cizgi}`,
-            background: "linear-gradient(180deg, rgba(44,36,68,0.72) 0%, rgba(24,20,38,0.86) 100%)",
-            backdropFilter: "blur(10px)", boxShadow: "inset -1px 0 0 rgba(237,233,245,0.06)", padding: "10px 8px",
-            position: "sticky", top: 62, alignSelf: "flex-start", maxHeight: "calc(100vh - 62px)", overflowY: "auto" }}>
-            {MENU.map((m) => { const a = sekme === m.id && (m.alt ? altSekme === m.alt : !altSekme || m.id !== "kulup"); return (
-              <button key={menuAnahtar(m)} className="pes-ray" onClick={() => git(m.id, m.alt)} aria-current={a ? "page" : undefined}
-                style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left",
-                border: "none", cursor: "pointer", minHeight: 40, padding: "0 13px", marginBottom: 2, borderRadius: R.m,
-                background: a ? "linear-gradient(90deg, rgba(124,92,214,0.34), rgba(124,92,214,0.10))" : "transparent",
-                boxShadow: a ? `inset 0 1px 0 rgba(255,255,255,0.10), inset 0 0 0 1px rgba(168,139,238,0.34), 0 2px 12px rgba(124,92,214,0.22)` : "none",
-                color: a ? "#FFFFFF" : P.mid, fontFamily: FT, fontWeight: a ? 600 : 500, fontSize: 14,
-                transition: "background .16s ease" }}>
-                {a && <span style={{ position: "absolute", left: 0, top: 9, bottom: 9, width: 3, borderRadius: 3, background: P.morAcik, boxShadow: `0 0 10px ${P.mor}` }} />}
-                <span style={{ fontSize: 15, color: a ? P.morAcik : P.lo, width: 17, textAlign: "center" }}>{m.ik}</span>{m.ad}</button>); })}
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${P.cizgi}` }}><Sinir><MiniOzet d={d} bugun={bugun} /></Sinir></div>
-          </aside>}
+        {mod !== "ib" && <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme, altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={FM_NAV} navGrup={navGrupBul} grupBildirim={grupBildirim}
+          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || gecis || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
+        <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           <main id="icerik" style={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "hidden",
             padding: genisXL ? "16px 18px 24px" : genis ? "13px 14px 20px" : "11px 11px 92px" }}>
             <SurumSeridi temizlik={temizlik} yapim={yapim} />
-            {d.kariyer && d.kariyer.durum === "teklifBekliyor" && <Sinir><TeklifEkrani {...p} /></Sinir>}
+            {teklif && <Sinir><TeklifEkrani {...p} /></Sinir>}
             {v6T && <Panel holo style={{ marginBottom: 14 }}><Bas sag={<span style={T.etiket}>Devir teslim</span>}>Önceki Kariyer</Bas>
               <div style={{ color: P.mid, fontSize: 13.5, lineHeight: 1.65 }}>Eski kayıtlarda {Object.keys(v6T.days || {}).length} günlük çalışma geçmişi bulundu. Hazırlık sezonu olarak devralınabilir.</div>
               <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}><Hap dolu onClick={() => { const y = v6Aktar(d, v6T); Depo.yedekle(d); kaydet(y); setV6T(null); }}>Devral</Hap><Hap onClick={() => setV6T(null)}>Sıfırdan başla</Hap></div></Panel>}
             {!depoOk && <Panel style={{ boxShadow: `inset 0 0 0 1px ${P.kirmizi}55`, marginBottom: 14 }}><div style={{ color: P.hi, fontSize: 12.5, lineHeight: 1.6 }}>
               <b style={{ color: P.turuncu }}>Kalıcı depolama kapalı.</b> Uygulama bu oturumda normal çalışır, ama sekmeyi kapatınca ilerleme kaybolabilir.
               Güvence için <b>Kulüp → Veri → Dışa aktar</b> ile kaydını metin olarak al.</div></Panel>}
-            {(!d.kariyer || d.kariyer.durum !== "teklifBekliyor") && gorunum}
+            {!teklif && gorunum}
             {genis && <Sinir><DurumCubugu d={d} bugun={bugun} kilitli={kilitli} /></Sinir>}
             <YukariBtn genis={genis} />
           </main>
         </div>
-        </div>
-        {!genis && <ArenaDock d={d} od={od} sekme={sekme} git={git} menuAc={() => setMenuAcik(true)} />}
+        </Dunya></Sinir>}
       </div>
       <Sinir><OdulKatmani d={d} od={od} git={git} /></Sinir>
       <Sinir><OdakKatmani d={d} kaydet={kaydet} bugun={bugun} git={git} genis={genis} /></Sinir>
       <KomutPaleti d={d} bugun={bugun} git={(s, a) => { if (modRef.current === "ib") modYaz("forma"); git(s, a); }} kaydet={kaydet} acik={paletAcik}
         kapat={() => setPaletAcik(false)} ek={{ setSecilenDers }} />
-      <MobilMenu acik={menuAcik} kapat={() => setMenuAcik(false)} sekme={sekme} altSekme={altSekme} git={git} d={d} bugun={bugun} />
 
     </div>
   );
@@ -16727,19 +16370,6 @@ function DurumCubugu({ d, bugun, kilitli }) {
       return <O e="Bakım" v={b} renk={b ? P.turuncu : P.teal} />; })()}
     <span style={{ flex: 1 }} />
     <span style={{ ...T.etiket, fontSize: 9.5 }}>{SURUM}</span>
-  </div>;
-}
-function MiniOzet({ d, bugun }) {
-  const { onbir } = ilkOnbir({ ...d, oyuncular: onizleme(d, bugun) }, "lig");
-  const { takimOVR } = takimGucu(onbir);
-  const son5 = d.maclar.slice(-5).map((m) => m.sonuc);
-  return <div>
-    <div style={{ ...T.etiket, fontSize: 9, marginBottom: 5 }}>TAKIM OVR</div>
-    <div style={{ ...TIP.display(34), color: renkOVR(takimOVR).bg, lineHeight: 1 }}>{Math.round(takimOVR)}</div>
-    <div style={{ ...T.etiket, fontSize: 9, margin: "11px 0 5px" }}>SON 5 MAÇ</div>
-    {son5.length ? <FormNokta maclar={son5} /> : <span style={{ ...T.etiket, fontSize: 10 }}>maç yok</span>}
-    <div style={{ ...T.etiket, fontSize: 9, margin: "11px 0 3px" }}>IB</div>
-    <div style={{ ...TIP.display(20), color: P.altin }}>{gunFark(d.ayarlar.yksTarihi, bugun)}<span style={{ fontSize: 11, color: P.lo }}> gün</span></div>
   </div>;
 }
 function SurumSeridi({ temizlik, yapim }) {
@@ -16772,7 +16402,7 @@ function SurumSeridi({ temizlik, yapim }) {
       Eski dağıtım önbelleği temizlendi ({temizlik.sw} service worker, {temizlik.cache} önbellek). Kayıtlara dokunulmadı.</div>}
   </div>;
 }
-function Acilis() { return <div style={{ ...T.kok, background: "#05060B", display: "flex", alignItems: "center", justifyContent: "center" }} className="pes-kok ar-kok">
+function Acilis() { return <div style={{ ...T.kok, background: "#040B08", display: "flex", alignItems: "center", justifyContent: "center" }} className="pes-kok ar-kok">
   <Stil /><ArenaStil />
   <div style={{ textAlign: "center", zIndex: 3, width: 250 }}>
     <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 46, color: "#FFFFFF", letterSpacing: "0.04em", lineHeight: 1 }}>FORMA<span style={{ color: "var(--vurgu)" }}>TD</span></div>
@@ -16783,10 +16413,10 @@ function Kunye({ d, bugun, simdi, kilitli, genis = false, kayitCip }) {
   const sira = siramiz(d), hafta = Math.floor(gunFark(bugun, d.sezon.baslangic) / 7) + 1;
   const kilit = dkStr(d.ayarlar.macSaati) - simdi;
   const t = d.tablo[d.kulup.ad] || { o: 0, p: 0 };
-  return <div style={{ clipPath: CS, background: "linear-gradient(100deg, #1A2731 0%, #33495B 46%, #1A2731 100%)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}`, padding: "11px 14px", marginBottom: 13 }}>
+  return <div style={{ clipPath: CS, background: "linear-gradient(100deg, #163125 0%, #33495B 46%, #163125 100%)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}`, padding: "11px 14px", marginBottom: 13 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, clipPath: CS, background: `linear-gradient(180deg,${P.altin},${P.altinKoyu})`, color: "#1E2C39", fontFamily: FN, fontWeight: 700, fontSize: 14 }}>{d.kulup.ad.slice(0, 2).toUpperCase()}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, clipPath: CS, background: `linear-gradient(180deg,${P.altin},${P.altinKoyu})`, color: "#1A392A", fontFamily: FN, fontWeight: 700, fontSize: 14 }}>{d.kulup.ad.slice(0, 2).toUpperCase()}</span>
         <span><span style={{ display: "block", fontFamily: FN, fontWeight: 600, fontSize: 16.5, color: "#F4EDE1", letterSpacing: 0.5 }}>{d.kulup.ad}</span>
           <span style={{ ...T.etiket, fontSize: 9.5 }}>{KADEME_AD[d.kulup.kademe]} · SEZON {d.sezon.no} · {hafta}. HAFTA · <span style={{ color: P.altin }}>{SURUM}</span></span></span>
       </span>
@@ -16904,7 +16534,7 @@ function Bugun({ d, kaydet, bugun, kilitli, macFx, git, genis = false, genisXL =
   const son5 = d.maclar.slice(-5).map((m) => m.sonuc);
 
   const kartDurum = (
-    <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.78), rgba(8,20,38,0.7))" }}>
+    <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.78), rgba(8,35,23,0.7))" }}>
       <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ textAlign: "center", minWidth: 96 }}>
           <div style={{ ...T.etiket, letterSpacing: 3 }}>TAKIM OVR</div>
@@ -16955,7 +16585,7 @@ function Bugun({ d, kaydet, bugun, kilitli, macFx, git, genis = false, genisXL =
       <Bas sag={<span style={T.etiket}>{rapor.hafta}. hafta</span>}>Rakip Analizi</Bas>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 11 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 11 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, clipPath: CS, background: "linear-gradient(180deg,#2C4152,#1A2731)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}`, fontFamily: FN, fontWeight: 700, fontSize: 14, color: P.mid }}>{rapor.rakip.slice(0, 2).toUpperCase()}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, clipPath: CS, background: "linear-gradient(180deg,#26523D,#163125)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}`, fontFamily: FN, fontWeight: 700, fontSize: 14, color: P.mid }}>{rapor.rakip.slice(0, 2).toUpperCase()}</span>
           <span><span style={{ display: "block", fontFamily: FN, fontSize: 17, color: "#F4EDE1" }}>{rapor.rakip}</span><span style={T.etiket}>{rapor.dizilis} · {siradaki && siradaki.evSahibi ? "EV SAHİBİ" : "DEPLASMAN"}</span></span>
         </span>
         <Rozet v={rapor.rakipOVR} boy={54} />
@@ -17076,7 +16706,7 @@ function HatIlerleme({ d, bugun }) {
 
 function KampEkrani({ d, kaydet, bugun }) {
   if (!d || !d.donusBekleyen) return null;
-  return <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.78), rgba(8,20,38,0.72))", padding: 22 }}>
+  return <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.78), rgba(8,35,23,0.72))", padding: 22 }}>
     <div style={{ ...T.etiket, letterSpacing: 3.5, color: P.altin }}>ARA VERİLDİ · {d.donusBekleyen.gun} GÜN</div>
     <div style={{ fontFamily: FN, fontWeight: 600, fontSize: 26, color: "#F4EDE1", margin: "10px 0 4px", letterSpacing: 0.5 }}>Lig durduruldu. Kadro dinlendi.</div>
     <div style={{ fontSize: 14, color: P.mid, lineHeight: 1.75, maxWidth: 460 }}>Kaçırılan maç yok, düşülen sıra yok. Fikstür olduğu gibi ileri alındı. Kulüp seni bekliyor.</div>
@@ -17107,7 +16737,7 @@ function OzellikPaneli({ o, d, kaydet, bugun }) {
       </div>)}
     </div>
     <div style={{ display: "flex", gap: 14, flexWrap: "wrap", padding: "8px 10px", borderTop: `1px solid ${P.cizgi}` }}>
-      {[["Kilit özellik", "linear-gradient(90deg,#1F4A31,#2C6242)"], ["Tercih edilen", "linear-gradient(90deg,#1C3247,#26455F)"]].map(([ad, bg]) =>
+      {[["Kilit özellik", "linear-gradient(90deg,#1F4A31,#2C6242)"], ["Tercih edilen", "linear-gradient(90deg,#184631,#205E41)"]].map(([ad, bg]) =>
         <span key={ad} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 10.5, color: P.lo }}>
           <span style={{ width: 16, height: 10, background: bg }} />{ad}</span>)}
       <span style={{ fontSize: 10.5, color: P.lo }}>Seçili role göre renklenir · üstüne gel, kaynağı görün</span>
@@ -17177,7 +16807,7 @@ function OyuncuOverview({ o, d, kaydet, bugun, git, genis = false, genisXL = fal
       <div style={{ minWidth: genis ? 190 : "auto", borderLeft: genis ? `1px solid ${P.cizgi}` : "none", paddingLeft: genis ? 14 : 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 4 }}>
           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 19, height: 19, borderRadius: "50%",
-            background: P.altin, color: "#14202B", fontSize: 11, fontWeight: 700 }}>★</span>
+            background: P.altin, color: "#112B1F", fontSize: 11, fontWeight: 700 }}>★</span>
           <span style={{ fontFamily: FT, fontWeight: 700, fontSize: 12, color: P.altin, letterSpacing: "0.075em", textTransform: "uppercase" }}>Gözlemci Özeti</span></div>
         <Yildiz5 n={yildizOrt} boy={13} />
         <div style={{ fontSize: 12.5, color: "#F4EDE1", marginTop: 4, lineHeight: 1.4 }}>
@@ -17200,7 +16830,7 @@ function OyuncuOverview({ o, d, kaydet, bugun, git, genis = false, genisXL = fal
           {rolListesi(o.hat).map((rid) => { const a = rid === o.rol;
             return <div key={rid} className="pes-oyuncu" onClick={() => a || guncelle({ rol: rid, rolBaslangic: bugun })}
               style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 26, padding: "0 6px", cursor: "pointer",
-                background: a ? "#243544" : "transparent", borderLeft: `2px solid ${a ? P.altin : "transparent"}`, borderBottom: `1px solid ${P.cizgi}` }}>
+                background: a ? "#1F4433" : "transparent", borderLeft: `2px solid ${a ? P.altin : "transparent"}`, borderBottom: `1px solid ${P.cizgi}` }}>
               <Yildiz5 n={rolUyumu(o, rid)} boy={9} />
               <span style={{ flex: 1, fontSize: 12, color: a ? "#F4EDE1" : P.mid, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ROLLER[rid].ad}</span>
               <span style={{ color: P.lo, fontSize: 10 }}>▾</span></div>; })}
@@ -17339,7 +16969,7 @@ function DevreArasi({ d, kaydet, bugun }) {
   const yorgun = iy.reytingler.filter((r) => { const p = d.oyuncular.find((x) => x.id === r.pid); return p && p.kondisyon < 55; });
   const tepki = (t) => { const T = DEVRE_TON[t]; const dg = T.dogru(fark); return dg ? (T.moral >= 7 ? "motive" : "sakin") : (T.moralKotu ? "öfkeli" : "kayıtsız"); };
   const secim = (t) => kaydet(devreTamamla(d, t, cik));
-  return <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.8), rgba(8,20,38,0.72))" }}>
+  return <Panel holo style={{ background: "linear-gradient(150deg, rgba(27,78,133,0.8), rgba(8,35,23,0.72))" }}>
     <Bas sag={<span style={{ ...T.etiket, color: P.altin }}>45. dakika</span>}>Devre Arası</Bas>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 13, flexWrap: "wrap", marginBottom: 14 }}>
       <span style={{ flex: 1, minWidth: 84, textAlign: "right", fontFamily: FN, fontStyle: "italic", fontWeight: 600, fontSize: 17, color: "#F4EDE1" }}>{d.kulup.ad}</span>
@@ -17354,7 +16984,7 @@ function DevreArasi({ d, kaydet, bugun }) {
     {iy.reytingler.slice(0, 5).map((r) => <div key={r.pid} style={{ display: "flex", alignItems: "center", gap: 9, padding: "5px 0" }}>
       <span style={{ ...T.sayi, fontSize: 14, color: P.lo, width: 20 }}>{r.sirtNo}</span>
       <span style={{ flex: 1, fontSize: 12.5, color: P.hi }}>{r.kisaAd}</span>
-      <span style={{ ...T.rozet, minWidth: 42, height: 24, fontSize: 13, background: r.reyting >= 7.5 ? P.altin : r.reyting >= 6.5 ? "#C9B36A" : "#C08D53", color: "#1E2C39" }}>{r.reyting.toFixed(1)}</span>
+      <span style={{ ...T.rozet, minWidth: 42, height: 24, fontSize: 13, background: r.reyting >= 7.5 ? P.altin : r.reyting >= 6.5 ? "#C9B36A" : "#C08D53", color: "#1A392A" }}>{r.reyting.toFixed(1)}</span>
     </div>)}
     {yorgun.length > 0 && <div style={{ marginTop: 12 }}>
       <div style={{ ...T.etiket, color: P.altin, letterSpacing: 2, marginBottom: 6 }}>OYUNCU DEĞİŞİKLİĞİ · {cik.length}/3</div>
@@ -17434,7 +17064,7 @@ function TDPaneli({ d, kaydet, bugun }) {
   const lig = d.oyuncular.filter((x) => x.kol === "lig");
   const kaptan = lig.find((x) => x.id === (d.td || {}).kaptan);
   return <>
-    <Panel holo style={{ background: "linear-gradient(155deg, rgba(27,78,133,0.72), rgba(8,20,38,0.68))" }}>
+    <Panel holo style={{ background: "linear-gradient(155deg, rgba(27,78,133,0.72), rgba(8,35,23,0.68))" }}>
       <Bas sag={<span style={{ ...T.etiket, color: P.altin }}>{lis.ad}</span>}>Teknik Direktör</Bas>
     <div style={{ display: "flex", alignItems: "center", gap: 13, padding: "0 13px 12px" }}>
       <Portre foto={d.ayarlar.foto !== false ? TD_FOTO : null} tohum={"td-" + (d.ayarlar.adSoyad || "TD")} boy={78} renk={[P.kati, P.altin]} ad={d.ayarlar.adSoyad} />
@@ -18586,7 +18216,7 @@ function Kadro({ d, kaydet, bugun, git, genis = false, genisXL = false, sutun = 
     const dv = durumBul(p), dis = dv === "sakat" || p.durum === "cezali", ov = Math.round(matchOVR(p)), a = sec === p.id;
     return <div className="pes-oyuncu" onClick={() => setSec(a ? null : p.id)} style={{ display: "flex", alignItems: "center", gap: 7,
       minHeight: 30, padding: "0 8px", cursor: "pointer", borderBottom: `1px solid ${P.cizgi}`,
-      background: a ? "#1E2C39" : i % 2 ? "rgba(255,255,255,0.016)" : "transparent",
+      background: a ? "#1A392A" : i % 2 ? "rgba(255,255,255,0.016)" : "transparent",
       borderLeft: `2px solid ${a ? P.altin : dis ? P.turuncu : "transparent"}` }}>
       <span style={{ ...T.sayi, fontSize: 12.5, color: P.lo, width: 20, flex: "0 0 20px", textAlign: "right" }}>{p.sirtNo}</span>
       <Yuz tohum={p.id + p.ad} boy={26} renk={[P.kati, P.mor]} />
@@ -18601,7 +18231,7 @@ function Kadro({ d, kaydet, bugun, git, genis = false, genisXL = false, sutun = 
     </div>;
   };
   const KadroBaslik = () => <div style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 24, padding: "0 8px",
-    borderBottom: `1px solid ${P.cizgiSert}`, background: "#182430" }}>
+    borderBottom: `1px solid ${P.cizgiSert}`, background: "#153023" }}>
     <span style={{ ...T.etiket, fontSize: 9, width: 20, textAlign: "right" }}>№</span>
     <span style={{ ...T.etiket, fontSize: 9, flex: 1 }}>Oyuncu</span>
     <span style={{ ...T.etiket, fontSize: 9, width: 34 }}>Mev</span>
@@ -18661,7 +18291,7 @@ function Kadro({ d, kaydet, bugun, git, genis = false, genisXL = false, sutun = 
   const panelDetay = o ? (
     <OyuncuOverview o={o} d={d} kaydet={kaydet} bugun={bugun} git={git} genis={genis} genisXL={genisXL} sutun={sutun} kapat={() => setSec(null)} />
   ) : (
-    <Panel style={{ background: "linear-gradient(160deg, rgba(27,78,133,0.55), rgba(8,20,38,0.6))" }}>
+    <Panel style={{ background: "linear-gradient(160deg, rgba(27,78,133,0.55), rgba(8,35,23,0.6))" }}>
       <div style={{ textAlign: "center", padding: "6px 0 2px" }}>
         <div style={{ ...T.etiket, letterSpacing: 4 }}>TEKNİK DİREKTÖR</div>
         <div className="pes-numara" style={{ fontFamily: FN, fontWeight: 700, fontSize: 84, lineHeight: 0.95, background: `linear-gradient(180deg, ${P.altin}, ${P.mavi})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{siramiz(d)}</div>
@@ -18732,7 +18362,7 @@ function MacEkrani({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1
         <span style={{ ...T.sayi, fontSize: 16, color: P.lo, width: 24, textAlign: "center" }}>{r.sirtNo}</span>
         <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", color: "#F4EDE1", fontSize: 14, fontWeight: 600 }}>{r.kisaAd}</span>
           <span style={{ ...T.etiket, fontSize: 9.5 }}>{r.mevki} · {r.dk}′{r.gol ? ` · ${r.gol} GOL` : ""}{r.asist ? ` · ${r.asist} ASİST` : ""}{r.sari ? " · SARI" : ""}{r.kirmizi ? " · KIRMIZI" : ""}</span></span>
-        <span style={{ ...T.rozet, background: r.reyting >= 8 ? P.altin : r.reyting >= 7 ? "#C9B36A" : r.reyting >= 6.5 ? "#C08D53" : P.kirmizi, color: "#1E2C39", minWidth: 48 }}>{r.reyting.toFixed(1)}</span>
+        <span style={{ ...T.rozet, background: r.reyting >= 8 ? P.altin : r.reyting >= 7 ? "#C9B36A" : r.reyting >= 6.5 ? "#C08D53" : P.kirmizi, color: "#1A392A", minWidth: 48 }}>{r.reyting.toFixed(1)}</span>
       </div>)}
       {son.adam && <div style={{ marginTop: 13, padding: "13px 15px", clipPath: CS, background: "linear-gradient(90deg, rgba(160,138,91,0.26), rgba(160,138,91,0.03))", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}` }}>
         <div style={{ ...T.etiket, color: P.altin, letterSpacing: 2.6 }}>MAÇIN ADAMI</div>
@@ -18790,7 +18420,7 @@ function MacEkrani({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1
         return <div key={f.no} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 10px", marginBottom: 6, clipPath: CS,
           background: f.derbi ? "linear-gradient(90deg, rgba(168,90,80,0.20), rgba(168,90,80,0.03))" : i === 0 ? "linear-gradient(90deg, rgba(90,126,156,0.18), rgba(90,126,156,0.02))" : "rgba(255,255,255,0.028)",
           boxShadow: `inset 0 0 0 1px ${f.derbi ? P.kirmizi + "55" : i === 0 ? P.cizgiSert : P.cizgi}` }}>
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, clipPath: CS, background: "linear-gradient(180deg,#2C4152,#1A2731)", boxShadow: `inset 0 0 0 1px ${P.cizgi}`, fontFamily: FN, fontWeight: 700, fontSize: 13, color: P.mid }}>{f.rakip.slice(0, 2).toUpperCase()}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, clipPath: CS, background: "linear-gradient(180deg,#26523D,#163125)", boxShadow: `inset 0 0 0 1px ${P.cizgi}`, fontFamily: FN, fontWeight: 700, fontSize: 13, color: P.mid }}>{f.rakip.slice(0, 2).toUpperCase()}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", color: f.derbi ? P.kirmizi : "#F4EDE1", fontWeight: 600, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.rakip}{f.derbi ? " · DERBİ" : ""}</span>
             <span style={{ ...T.etiket, fontSize: 9.5 }}>{f.no}. HAFTA · {kisaTarih(f.tarih)} {GUN_AD[haftaGunu(f.tarih)]} · {f.evSahibi ? "EV" : "DEPLASMAN"}{i === 0 ? " · SIRADAKİ" : ""}</span>
@@ -18814,7 +18444,7 @@ function yerelMacRaporu(m) { if (!m) return ""; const s = m.sonuc === "G" ? "Ü�
   return `${s}. ${m.rakip} karşısında ${m.golBiz}-${m.golRak}. Beklenen gol değerimiz ${m.xgBiz.toFixed(2)}, rakibin ${m.xgRak.toFixed(2)}. ${m.adam ? `Maçın adamı ${m.adam.kisaAd}, ${m.adam.reyting} ile sahadaki en yüksek değerlendirmeyi aldı.` : ""} ${m.eksikSayi > 0 ? `Kadroda ${m.eksikSayi} eksikle çıktık; hattaki boşluk sonuca yansıdı.` : "Kadro tamdı."}`; }
 function SkorTabelasi({ d, mac }) {
   return <div className="pes-holo" style={{ position: "relative", overflow: "hidden", clipPath: CLIP, padding: "18px 16px",
-    background: mac.derbi ? "linear-gradient(105deg,#2A1A1C,#4A2A2C,#2A1A1C)" : "linear-gradient(105deg,#1A2731,#33495B,#1A2731)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}` }}>
+    background: mac.derbi ? "linear-gradient(105deg,#2A1A1C,#4A2A2C,#2A1A1C)" : "linear-gradient(105deg,#163125,#33495B,#163125)", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}` }}>
     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14 }}>
       <span style={{ ...T.etiket, color: mac.derbi ? P.kirmizi : P.altin, letterSpacing: 2.2 }}>{mac.derbi ? "DERBİ" : mac.tur === "kupa" ? "KUPA" : "LİG"} · {mac.no}. HAFTA</span>
       <span style={T.etiket}>{kisaTarih(mac.tarih)} · {mac.evSahibi ? "EV SAHİBİ" : "DEPLASMAN"}</span>
@@ -19772,7 +19402,7 @@ function MacFM({ d, mac, dk, onbir, duraklat, duruyor, git, genis = false, sutun
   /* ── ÜST ŞERİT ── */
   const pUst = <div style={{ display: "flex", alignItems: "center", gap: genis ? 12 : 8, flexWrap: "wrap",
     padding: "9px 12px", borderRadius: R.m, marginBottom: 12,
-    background: "rgba(13,11,20,0.92)", boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
+    background: "rgba(9,20,15,0.92)", boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
     <span style={{ ...TIP.veri(14), color: P.altin }}>{String(Math.floor(dk)).padStart(2, "0")}:{String(Math.floor((dk % 1) * 60)).padStart(2, "0")}</span>
     <span style={{ width: 2, height: 16, background: T2.ana, borderRadius: 1 }} />
     <span style={{ ...TIP.altBaslik(13), color: P.hi }}>{kisa(d.kulup.ad)}</span>
@@ -20005,17 +19635,17 @@ function MacBaslik({ d, mac, dk, tema, duraklat, duruyor, genis }) {
     <span style={{ display: "flex", alignItems: "stretch", borderRadius: R.m, overflow: "hidden",
       boxShadow: `inset 0 0 0 1px ${P.cizgiSert}` }}>
       <span style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center",
-        padding: "5px 13px", background: "rgba(10,7,22,0.9)", minWidth: 74 }}>
+        padding: "5px 13px", background: "rgba(6,22,14,0.9)", minWidth: 74 }}>
         <span style={{ ...T.sayi, fontSize: genis ? 21 : 18, color: "#FFF", lineHeight: 1 }}>
           {String(Math.floor(dk)).padStart(2, "0")}:00</span>
         <span style={{ position: "absolute", left: 0, bottom: 0, height: 3, width: `${(dk / 90) * 100}%`,
           background: tema.grad }} /></span>
       <span style={{ display: "flex", alignItems: "center", gap: 10, padding: "5px 15px", background: "#EFECF4" }}>
-        <span style={{ fontFamily: FN, fontWeight: 700, fontSize: genis ? 17 : 14, color: "#241F2E" }}>
+        <span style={{ fontFamily: FN, fontWeight: 700, fontSize: genis ? 17 : 14, color: "#1B2E25" }}>
           {d.kulup.ad.slice(0, 7).toUpperCase()}</span>
-        <span style={{ ...T.sayi, fontSize: genis ? 20 : 17, color: "#241F2E", background: "#D6D0E2",
+        <span style={{ ...T.sayi, fontSize: genis ? 20 : 17, color: "#1B2E25", background: "#D6D0E2",
           padding: "1px 11px", borderRadius: 4 }}>{mac.golBiz} - {mac.golRak}</span>
-        <span style={{ fontFamily: FN, fontWeight: 700, fontSize: genis ? 17 : 14, color: "#241F2E" }}>
+        <span style={{ fontFamily: FN, fontWeight: 700, fontSize: genis ? 17 : 14, color: "#1B2E25" }}>
           {mac.rakip.slice(0, 7).toUpperCase()}</span></span>
     </span>
     {duraklat && <Hap onClick={duraklat} style={{ minHeight: 34, fontSize: 13 }}>{duruyor ? "▶" : "❙❙"}</Hap>}
@@ -20727,7 +20357,7 @@ function KonuPaneli({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
       return w < 0.4 ? null : <span key={kk} style={{ width: `${w}%`,
         background: kk === "yok" ? "rgba(255,255,255,0.06)" : `linear-gradient(180deg, ${c2}, ${c1})`,
         display: "flex", alignItems: "center", justifyContent: "center", ...T.sayi,
-        fontSize: (boy || 22) > 16 ? 11 : 9, color: kk === "yok" ? P.lo : "#241F2C" }}>{w > 11 ? say[kk] : ""}</span>; })}
+        fontSize: (boy || 22) > 16 ? 11 : 9, color: kk === "yok" ? P.lo : "#1B2C24" }}>{w > 11 ? say[kk] : ""}</span>; })}
   </div>;
   if (!(d.konular || []).length) return <Kart renk="amber" baslik="Konu Haritası" altBaslik="Henüz kurulmadı" ikon="▦">
     <div style={{ ...TIP.editoryal(13), color: P.mid, marginBottom: 13 }}>
@@ -22769,9 +22399,9 @@ function TaktikPlanlama({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
           transform: "translate(-50%,-50%)", width: genis ? 78 : 64, textAlign: "center" }}>
           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: genis ? 28 : 24,
             height: genis ? 28 : 24, borderRadius: 4, marginBottom: 2, background: `linear-gradient(180deg, ${T2.ikinci}, ${T2.ana})`,
-            color: "#241F2C", fontFamily: FN, fontWeight: 700, fontSize: genis ? 15 : 13,
+            color: "#1B2C24", fontFamily: FN, fontWeight: 700, fontSize: genis ? 15 : 13,
             boxShadow: "0 2px 7px rgba(0,0,0,0.5)" }}>{p.sirtNo}</span>
-          <span style={{ display: "block", borderRadius: 3, background: "rgba(10,7,22,0.86)", padding: "2px 3px",
+          <span style={{ display: "block", borderRadius: 3, background: "rgba(6,22,14,0.86)", padding: "2px 3px",
             boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
             <span style={{ display: "flex", justifyContent: "center", gap: 3 }}>
               {(gorunum !== "rakip") && <span style={{ ...T.etiket, fontSize: 9, color: "#E8C888", background: "rgba(255,182,39,0.22)", padding: "0 3px", borderRadius: 2 }}>{kis || "—"}</span>}
@@ -22932,7 +22562,7 @@ function FmNav({ d, bugun, simdi, kayit, kilitli, ileri, git, sekme, altSekme, g
     {/* ── açılır menü ── */}
     {acikGrup && genis && <>
       <div onClick={() => setAcikGrup(null)} style={{ position: "fixed", inset: 0, zIndex: 1 }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 2, background: "rgba(16,11,34,0.98)",
+      <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 2, background: "rgba(9,33,22,0.98)",
         backdropFilter: "blur(14px)", boxShadow: `0 12px 34px rgba(0,0,0,0.55), inset 0 1px 0 ${T2.cizgi}` }}>
         <div style={{ maxWidth: 1720, margin: "0 auto", padding: "10px 16px", display: "flex", gap: 6, flexWrap: "wrap" }}>
           {grup.alt.map((a) => <button key={a.ad} className="pes-ray" onClick={() => git2(a)}
@@ -23039,7 +22669,7 @@ function KomutPaleti({ d, bugun, git, kaydet, acik, kapat, ek }) {
     else if (e.key === "Escape") kapat();
   };
   const TR = { ekran: P.morAcik, ders: P.teal, bakim: P.altin, eylem: P.mavi };
-  return <div onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(8,5,20,0.66)",
+  return <div onClick={kapat} style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(5,19,12,0.66)",
     backdropFilter: "blur(6px)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "10vh 14px 14px" }}>
     <div onClick={(e) => e.stopPropagation()} style={{ width: "min(560px, 100%)", borderRadius: R.l, overflow: "hidden", ...CAM(),
       boxShadow: `inset 0 0 0 1px ${P.cizgiSert}, ${GOLGE.d3}` }}>
@@ -23559,7 +23189,7 @@ function SosyalMedya({ d, kaydet, bugun, genis = false, sutun = 1 }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
           <span style={{ fontSize: 13.5, fontWeight: 700, color: "#FFF" }}>{x.ad}</span>
-          {T2.rozet && <span style={{ width: 14, height: 14, borderRadius: "50%", background: c1, color: "#0E0A1F",
+          {T2.rozet && <span style={{ width: 14, height: 14, borderRadius: "50%", background: c1, color: "#081F14",
             fontSize: 9, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{T2.rozet}</span>}
           <span style={{ fontSize: 11.5, color: P.lo }}>{x.k}</span>
           <span style={{ ...T.etiket, fontSize: 9, color: c2, background: `${c1}22`, padding: "2px 6px", borderRadius: 999 }}>{T2.ad}</span>
@@ -23711,7 +23341,7 @@ function HizliMac({ d, kaydet, bugun, genis, sutun = 1 }) {
   </Kart>;
   return <>
     <div style={{ position: "relative", overflow: "hidden", borderRadius: R.l, padding: "15px 14px", marginBottom: 11,
-      background: "linear-gradient(135deg, rgba(56,189,248,0.26), rgba(36,28,66,0.95) 55%, rgba(23,18,51,0.98))",
+      background: "linear-gradient(135deg, rgba(56,189,248,0.26), rgba(24,65,46,0.95) 55%, rgba(15,50,34,0.98))",
       boxShadow: `${GOLGE.ic}, inset 0 0 0 1px ${P.cizgiSert}, ${GOLGE.d3}` }}>
       <span style={ISIK(P.mavi, "#8FB6D9")} />
       <div style={{ ...T.etiket, fontSize: 9.5, color: P.mavi, marginBottom: 10 }}>HAZIRLIK MAÇI · sıralamaya işlemez</div>
@@ -23823,7 +23453,7 @@ function CanliMac({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1 
   const RENK = { gol: P.limon, pozisyon: P.mavi, direk: P.turuncu, kart: P.altin, sakat: P.kirmizi,
     degisiklik: P.mid, durum: P.lo, yorum: P.morAcik, devre: P.altin, baslama: P.teal, bitis: P.altin };
   const skorbord = <div style={{ position: "relative", overflow: "hidden", borderRadius: R.l, padding: "16px 15px", marginBottom: 11,
-    background: "linear-gradient(135deg, rgba(139,92,246,0.30), rgba(36,28,66,0.95) 55%, rgba(23,18,51,0.98))",
+    background: "linear-gradient(135deg, rgba(139,92,246,0.30), rgba(24,65,46,0.95) 55%, rgba(15,50,34,0.98))",
     boxShadow: `${GOLGE.ic}, inset 0 0 0 1px ${P.cizgiSert}, ${GOLGE.d3}` }}>
     <span style={ISIK(P.mor, P.morAcik)} />
     <div style={{ display: "flex", justifyContent: "space-between", ...T.etiket, fontSize: 9.5, marginBottom: 11 }}>
@@ -23950,10 +23580,10 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
   const ice = () => { try { const o = JSON.parse(js.trim()); if (!o || !o.oyuncular) throw new Error("şema"); Depo.yedekle(d); kaydet(gocur(o)); setJs(""); } catch (e) { alert("Geçersiz kayıt. Dışa aktarımdan alınan metnin tamamını yapıştır."); } };
   const sozler = d.sozler.filter((s) => !s.kapandi).slice(-6).reverse();
   const pKunye = (
-    <Panel holo style={{ background: "linear-gradient(155deg, rgba(27,78,133,0.75), rgba(8,20,38,0.68))" }}>
+    <Panel holo style={{ background: "linear-gradient(155deg, rgba(27,78,133,0.75), rgba(8,35,23,0.68))" }}>
       <Bas sag={<span style={{ ...T.etiket, color: P.altin }}>{"★".repeat(d.kulup.prestij)}</span>}>Kulüp Künyesi</Bas>
       <div style={{ display: "flex", gap: 15, alignItems: "center", flexWrap: "wrap", marginBottom: 13 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 64, height: 64, clipPath: CS, background: `linear-gradient(180deg,${P.altin},${P.altinKoyu})`, color: "#1E2C39", fontFamily: FN, fontWeight: 700, fontSize: 24 }}>{d.kulup.ad.slice(0, 2).toUpperCase()}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 64, height: 64, clipPath: CS, background: `linear-gradient(180deg,${P.altin},${P.altinKoyu})`, color: "#1A392A", fontFamily: FN, fontWeight: 700, fontSize: 24 }}>{d.kulup.ad.slice(0, 2).toUpperCase()}</span>
         <div style={{ flex: 1, minWidth: 165 }}>
           <div style={{ fontFamily: FN, fontStyle: "italic", fontWeight: 600, fontSize: 23, color: "#F4EDE1" }}>{d.kulup.ad}</div>
           <div style={{ ...T.etiket, fontSize: 10 }}>{d.kulup.sehir} · {d.kulup.stadAdi} · {d.kulup.kurulusYili}</div>
@@ -24136,7 +23766,7 @@ function Arsiv({ d, bugun, genis = false, genisXL = false, sutun = 1, altSekme }
       <Bas sag={<span style={T.etiket}>{(d.maclar || []).length} maç</span>}>Sonuçlar</Bas>
       {(d.maclar || []).length === 0 ? <div style={{ fontSize: 13, color: P.lo }}>Henüz maç oynanmadı.</div> : [...(d.maclar || [])].reverse().slice(0, 16).map((m, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 11, padding: "8px 9px", marginBottom: 3, clipPath: CS, background: "rgba(255,255,255,0.022)" }}>
         <span style={{ width: 26, height: 26, clipPath: CS, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: FN, fontWeight: 700, fontSize: 12,
-          background: m.sonuc === "G" ? P.teal : m.sonuc === "B" ? P.altin : P.kirmizi, color: "#1E2C39" }}>{m.sonuc}</span>
+          background: m.sonuc === "G" ? P.teal : m.sonuc === "B" ? P.altin : P.kirmizi, color: "#1A392A" }}>{m.sonuc}</span>
         <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: m.derbi ? P.kirmizi : P.hi, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.rakip}{m.derbi ? " · derbi" : ""}<br /><span style={{ ...T.etiket, fontSize: 9 }}>{kisaTarih(m.tarih)} · {m.adam ? `MAÇIN ADAMI ${m.adam.kisaAd}` : ""}</span></span>
         <span style={{ ...T.sayi, fontSize: 19, color: "#F4EDE1" }}>{m.golBiz}–{m.golRak}</span>
       </div>)}
@@ -24155,13 +23785,13 @@ function Arsiv({ d, bugun, genis = false, genisXL = false, sutun = 1, altSekme }
             <span style={{ ...T.etiket, fontSize: 9 }}>{p.mevki} · {p.sezon.mac}M {p.sezon.gol}G {p.sezon.asist}A · {p.sezon.dk}′</span>
             <span style={{ display: "block", height: 4, marginTop: 4, background: "rgba(255,255,255,0.07)", clipPath: CS }}><span style={{ display: "block", height: "100%", width: `${clamp((deger / enCok) * 100, 0, 100)}%`, background: `linear-gradient(90deg,${P.altinKoyu},${P.altin})` }} /></span>
           </span>
-          <span style={{ ...T.rozet, background: ort >= 7.5 ? P.altin : ort >= 7 ? "#C9B36A" : ort ? "#C08D53" : "rgba(255,255,255,0.1)", color: ort ? "#1E2C39" : P.lo, minWidth: 48 }}>{ort ? ort.toFixed(1) : "–"}</span>
+          <span style={{ ...T.rozet, background: ort >= 7.5 ? P.altin : ort >= 7 ? "#C9B36A" : ort ? "#C08D53" : "rgba(255,255,255,0.1)", color: ort ? "#1A392A" : P.lo, minWidth: 48 }}>{ort ? ort.toFixed(1) : "–"}</span>
         </div>; })}
     </Panel>
   );
   const pS11 = s11.length > 0 && <Panel><Bas sag={<span style={T.etiket}>Ortalama reytinge göre</span>}>Sezonun 11'i</Bas>
     {s11.map((p) => <div key={p.id} style={T.satir}><span style={{ fontSize: 13.5 }}><b style={{ ...T.sayi, color: P.lo, marginRight: 8 }}>{p.sirtNo}</b>{p.kisaAd} <span style={{ ...T.etiket, fontSize: 9.5 }}>{p.mevki}</span></span>
-      <span style={{ ...T.rozet, background: P.altin, color: "#1E2C39", minWidth: 48 }}>{(p.sezon.reytingTop / p.sezon.mac).toFixed(1)}</span></div>)}</Panel>;
+      <span style={{ ...T.rozet, background: P.altin, color: "#1A392A", minWidth: 48 }}>{(p.sezon.reytingTop / p.sezon.mac).toFixed(1)}</span></div>)}</Panel>;
   const pForm = <Panel><Bas sag={<span style={T.etiket}>Takım OVR</span>}>Form Eğrisi</Bas>
     {formEg.length < 2 ? <div style={{ fontSize: 13, color: P.lo }}>Grafik için en az iki maç gerekir.</div> : <div style={{ height: 200 }}><ResponsiveContainer><LineChart data={formEg} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}><CartesianGrid stroke={P.cizgi} vertical={false} /><XAxis dataKey="x" tick={eks} stroke={P.cizgi} /><YAxis domain={[30, 99]} tick={eks} stroke={P.cizgi} /><Tooltip contentStyle={{ background: P.kati, border: `1px solid ${P.cizgiSert}`, borderRadius: 3, fontFamily: FT, fontSize: 12, color: "#F4EDE1" }} /><Line type="monotone" dataKey="ovr" stroke={P.altin} strokeWidth={2.5} dot={{ r: 2.5, fill: P.altin }} /></LineChart></ResponsiveContainer></div>}</Panel>;
   const pXg = <Panel><Bas sag={<span style={T.etiket}>xG {xgT.toFixed(1)} · gol {golT}</span>}>Beklenen Gol / Gerçek Gol</Bas>
@@ -24243,7 +23873,7 @@ function Stil() {
     .td-tablo { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
     .td-tablo > * { min-width: max-content; }
     html { -webkit-text-size-adjust: 100%; }
-    body { margin: 0; background: #05060B; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+    body { margin: 0; background: #040B08; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
       font-family: ${FT}; font-feature-settings: 'tnum' 1, 'lnum' 1; }
     input, select, textarea, button { font-family: ${FT}; }
     h1,h2,h3,h4 { font-family: ${FN}; }
@@ -24305,8 +23935,8 @@ function Stil() {
     .pes-hap:active, .pes-oyuncu:active { transform: translateY(1px); }
     ::selection { background: rgba(124,92,214,0.42); color: #FFFFFF; }
     ::-webkit-scrollbar { width: 9px; height: 9px; }
-    ::-webkit-scrollbar-track { background: #07080F; }
-    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#39406A,#1D2138); border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: #060F0B; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#39406A,#193829); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#6B5A99,#3E3560); }
     ::selection { background: rgba(160,138,91,0.35); color: #F4EDE1; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -24317,7 +23947,7 @@ function Stil() {
     input, select, textarea, button { font-family: inherit; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #A88BEE; box-shadow: 0 0 0 3px rgba(124,92,214,0.24); }
     button:focus-visible { outline: 2px solid #A88BEE; outline-offset: 2px; border-radius: 6px; }
-    select option { background: #1E2C39; color: #F4EDE1; }
+    select option { background: #1A392A; color: #F4EDE1; }
     input[type="date"], input[type="time"] { color-scheme: dark; }
     input[type="range"] { accent-color: #A08A5B; }
     .pes-hap, .pes-ray, .pes-oyuncu, .pes-cip { transition: filter .14s ease, background .14s ease, transform .14s ease; }
@@ -24340,7 +23970,7 @@ function Stil() {
       select, input { font-size: 16px !important; }
     }
     .td-atla { position: absolute; left: -9999px; }
-    .td-atla:focus { left: 8px; top: 8px; z-index: 200; padding: 10px 16px; background: #C9A227; color: #14202B; font-family: ${FT}; font-weight: 700; }
+    .td-atla:focus { left: 8px; top: 8px; z-index: 200; padding: 10px 16px; background: #C9A227; color: #112B1F; font-family: ${FT}; font-weight: 700; }
     .pes-hap:active, .pes-oyuncu:active { transform: translateY(1px); }
     .pes-x:hover { color: #A85A50 !important; }
     .pes-player { transition: filter .14s ease; }

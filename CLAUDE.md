@@ -10,6 +10,8 @@ Tek kullanıcı; arayüz ve konuşma dili Türkçe.
 
 ## Yapı
 - `src/App.jsx`: tek büyük dosya: bütün FORMA ekranları, oyun hesapları (`oyunDurum`, `seansAnaliz`, sandık, paket, görev, sezon, Boğaziçi Yolu), odak seansı (`odakAc`, `OdakKatmani`), ayarlar. Bölümleri `grep` ile bul.
+- `src/dunya/` (v80): yeni kabuk ve odalar. `Dunya.jsx` üst menü, alt menü, `is(ne, q)` eylem dağıtıcısı; `beyin.js` saf hesap (hafta maçı, simülatör, plan, gelen kutusu; durum `d.y27`); `Saha/Odalar/Akis/Simulator.jsx` ekranlar; `gl.js` WebGL2 yardımcıları, `stat.js` 3B stat, `bina.js` + `Bina.jsx` IB diploma binası; `stil.js` CSS. Eski ekranlar aynı kabuğun içinde, Kulüp odasından açılır.
+- `api/nate.js`: Nate'in sunucu bağlantısı (Vercel ortam değişkeni `ANTHROPIC_API_KEY`; eşitleme hesabı ister, günlük sınırı var).
 - `src/ib/`: IB panosu ve v73+ eklentileri. `IBDashboard.jsx` kabuk; `ekran1-3.jsx` ekranlar; `motor.js` hesap (not, diploma koşulları, koç); `veri.js` IB sabitleri (bileşen ağırlıkları; not sınırları yaklaşık, tarihler tahminî); `grafik.jsx` SVG grafikler; `hareket.js` hareket kancaları; `stil*.js` IB CSS; `gecis.jsx` FORMA↔IB geçişi; `elle.jsx` zamanlayıcısız çalışma kaydı; `bildirim.jsx` bildirim motoru ve canlı sayaç; `cozunurluk.jsx` cihaz başına ölçek ve görüntü ayarları.
 - `src/main.jsx`: hesap ekranı → yedekten taşıma → App. `src/storage.js`: IndexedDB (`window.storage`). `src/senkron.js` ve `api/sync.js`: bulut senkronu (Vercel fonksiyonu → Upstash Redis).
 - `public/sw.js`: servis çalışanı; sürüm değişince `KAP` adını değiştir. `mac/`: Mac uygulaması (bkz. `mac/README.md`).

@@ -6,6 +6,8 @@ import { IBOrtam, azMi } from "./hareket.js";
 import { Ik, Pencere, useTost, tarihGun } from "./ortak.jsx";
 import { Adim, Cipler, DersNokta, Duzey, OlcumFormu, TakvimFormu, CasFormu } from "./parca.jsx";
 import { ModAnahtar } from "./gecis.jsx";
+import { SM_CSS } from "../dunya/stil.js";
+import { Simulator } from "../dunya/Simulator.jsx";
 import { ibAl, ibHesap } from "./motor.js";
 import { DERSLER, DERS_SIRA } from "./veri.js";
 import { Kokpit, Dersler } from "./ekran1.jsx";
@@ -22,7 +24,9 @@ const EKRAN = [
   { id: "koc", ad: "Koç", ik: "koc", alt: () => "Bu hafta neye, ne kadar" },
   { id: "zihin", ad: "Zihin", ik: "zihin", alt: () => "Kayıt, nefes, sınav öncesi" },
   { id: "arac", ad: "Araçlar", ik: "arac", alt: () => "Komut terimleri, not hesabı, veri" },
+  { id: "sim", ad: "Simülatör", ik: "sim", alt: () => "Saatleri oynat, 10.000 Kasım'ın nereye düştüğünü izle" },
 ];
+const SimDugme = (q) => <button type="button" {...q} className={"ib-dugme ib-dugme-ince" + (q["aria-pressed"] === false || q["aria-pressed"] === undefined ? " ib-dugme-ikincil" : "")} />;
 const oku = (k, v) => { try { return window.localStorage.getItem(k) || v; } catch (e) { return v; } };
 const yazYerel = (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) {} };
 
@@ -52,6 +56,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const ib = ibAl(d); const dRef = useRef(d); dRef.current = d;
   const yaz = useCallback((f) => { const cur = dRef.current; const eski = ibAl(cur); const yeni = typeof f === "function" ? f(eski) : { ...eski, ...f }; const y = { ...cur, ib: yeni }; dRef.current = y; kaydet(y); }, [kaydet]);
   const H = ibHesap(ib, bugun, api);
+  const [dar, setDar] = useState(() => window.innerWidth < 1000); useEffect(() => { const f = () => setDar(window.innerWidth < 1000); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const [ekran, setEkran] = useState(() => { const e = oku("forma:ib:ekran", "kokpit"); return EKRAN.some((x) => x.id === e) ? e : "kokpit"; });
   const [arg, setArg] = useState(null); const [pen, setPen] = useState(null); const [hizli, setHizli] = useState(false); const [tostEl, tost] = useTost();
   const az = useMemo(() => azMi() || (d.ayarlar && d.ayarlar.hareket === false), [d.ayarlar && d.ayarlar.hareket]);
@@ -67,9 +72,9 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
     const f = (e) => { if (e.pointerType && e.pointerType !== "mouse") return; ev = e; if (r) return; r = requestAnimationFrame(() => { r = 0; const p = ev.target && ev.target.closest ? ev.target.closest(".ib-pafta") : null; if (son && son !== p) { son.style.removeProperty("--ix"); son.style.removeProperty("--iy"); }
       if (p) { const b = p.getBoundingClientRect(); const o = b.width / p.offsetWidth || 1; p.style.setProperty("--ix", `${(ev.clientX - b.left) / o}px`); p.style.setProperty("--iy", `${(ev.clientY - b.top) / o}px`); } son = p; }); };
     k.addEventListener("pointermove", f, { passive: true }); return () => { k.removeEventListener("pointermove", f); cancelAnimationFrame(r); }; }, [az]);
-  /* kısayollar: 1–9 ekranlar, N ölçüm, T tema */
+  /* kısayollar: 1–9 ve 0 ekranlar, N ölçüm, T tema */
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || pen) return;
-    if (/^[1-9]$/.test(e.key)) { const x = EKRAN[Number(e.key) - 1]; if (x) { e.preventDefault(); git(x.id); } } else if (e.key === "n" || e.key === "N") { e.preventDefault(); setPen({ tur: "olcum" }); } else if (e.key === "t" || e.key === "T") { e.preventDefault(); yaz((s) => ({ ...s, tema: s.tema === "gece" ? "gunduz" : "gece" })); } };
+    if (/^[0-9]$/.test(e.key)) { const x = EKRAN[(Number(e.key) + 9) % 10]; if (x) { e.preventDefault(); git(x.id); } } else if (e.key === "n" || e.key === "N") { e.preventDefault(); setPen({ tur: "olcum" }); } else if (e.key === "t" || e.key === "T") { e.preventDefault(); yaz((s) => ({ ...s, tema: s.tema === "gece" ? "gunduz" : "gece" })); } };
     window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [git, pen, yaz]);
   useEffect(() => { if (!ib.gorulen.kurulum) setPen({ tur: "kurulum" }); }, []);
   useEffect(() => { const f = (e) => { if (e.detail && EKRAN.some((x) => x.id === e.detail)) git(e.detail); }; window.addEventListener("forma-ib-git", f); return () => window.removeEventListener("forma-ib-git", f); }, [git]);
@@ -84,13 +89,13 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
   const baslik = ekran === "dersler" && arg && arg.did && DERSLER[arg.did] ? DERSLER[arg.did].ad : E.ad;
   return <IBOrtam.Provider value={{ tema: ib.tema, kalite: 2, az }}>
     <div ref={kok} className="ib-kok" data-tema={ib.tema} data-az={az ? 1 : 0} style={{ "--olcek": olcek || 1 }}>
-      <style>{IB_CSS + IB_CSS2}</style>
+      <style>{IB_CSS + IB_CSS2 + SM_CSS}</style>
       <div className="ib-iskelet">
         <nav className="ib-ray" aria-label="IB bölümleri" ref={ray}>
           <div className="ib-amblem"><Amblem /><div><div className="ib-amblem-ad">Diploma</div><div className="ib-amblem-alt">{ib.oturum.ad}</div></div></div>
           <div style={{ position: "relative", display: "grid", gap: 4 }}>
             <span className="ib-ray-isaret" style={{ transform: `translateY(${isaretY}px)` }} aria-hidden="true" />
-            {EKRAN.map((x, i) => <button key={x.id} type="button" className="ib-ray-oge" aria-current={ekran === x.id ? "page" : undefined} onClick={() => git(x.id)} title={`${x.ad} · ${i + 1}`}><Ik ad={x.ik} boy={20} />{x.ad}{rozet[x.id] ? <span className="ib-ray-rozet">{rozet[x.id]}</span> : null}</button>)}
+            {EKRAN.map((x, i) => <button key={x.id} type="button" className="ib-ray-oge" aria-current={ekran === x.id ? "page" : undefined} onClick={() => git(x.id)} title={`${x.ad} · ${(i + 1) % 10}`}><Ik ad={x.ik} boy={20} />{x.ad}{rozet[x.id] ? <span className="ib-ray-rozet">{rozet[x.id]}</span> : null}</button>)}
           </div>
           <div className="ib-ray-alt">
             <button type="button" className="ib-ray-oge" onClick={temaDegis} aria-label={ib.tema === "gece" ? "Gündüz temasına geç" : "Gece temasına geç"}><Ik ad={ib.tema === "gece" ? "gunes" : "ay"} boy={20} />{ib.tema === "gece" ? "Gündüz" : "Gece"}</button>
@@ -123,6 +128,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, mod, modDegis, olce
             {ekran === "koc" && <Koc {...ortak} />}
             {ekran === "zihin" && <Zihin {...ortak} />}
             {ekran === "arac" && <Araclar {...ortak} />}
+            {ekran === "sim" && <div className="ib-ekran"><Simulator H={H} d={d} kaydet={kaydet} az={az} dar={dar} ses={api.ses} Dugme={SimDugme} hedefYaz={(v) => { const eski = ib.plan; yaz((s) => ({ ...s, plan: { ...s.plan, haftaSaat: v } })); tost(`Haftalık hedefin ${v} saat oldu`, () => yaz((s) => ({ ...s, plan: eski }))); }} /></div>}
           </main>
         </div>
       </div>
