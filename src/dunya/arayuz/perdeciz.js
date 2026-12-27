@@ -2,7 +2,7 @@
 import { ilmek, bosTuval } from "./ilmekciz.js";
 export function perdeKur(c, D, bittiF) {
   const x = c.getContext("2d"); const q = { g: 0, s: 0, o: 0, b: false, b0: 0, sn: 0 }; let id = 0, son = 0, yok = false; const { n, m, s, d, ana, az } = D; const SY = s * 0.84; const W = c.width, H = c.height;
-  const T = bosTuval(W, H), tx = T.getContext("2d"); let kurJ = m - 1; const satir = (j) => { for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; tx.drawImage(ilmek(d[o], d[o + 1], d[o + 2], s), i * s, j * SY); } };
+  const T = bosTuval(W, H), tx = T.getContext("2d"); let kurJ = m - 1; const satir = (j) => { for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; tx.fillStyle = `rgb(${d[o] * 0.5 | 0},${d[o + 1] * 0.5 | 0},${d[o + 2] * 0.5 | 0})`; tx.fillRect(i * s, j * SY, s + 1, SY + 0.6); tx.drawImage(ilmek(d[o], d[o + 1], d[o + 2], s), i * s, j * SY); } };
   const golge = (g2) => { const v = g2.createRadialGradient(W / 2, H * 0.44, H * 0.2, W / 2, H / 2, W * 0.72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(8,4,12,.62)"); return v; };
   const V = bosTuval(W, H); { const vx = V.getContext("2d"); vx.fillStyle = golge(vx); vx.fillRect(0, 0, W, H); }
   const sis = (Y, yon) => { x.lineCap = "round"; x.strokeStyle = "rgba(0,0,0,.42)"; x.lineWidth = s * 0.62; x.beginPath(); x.moveTo(0, Y + s * 0.42); x.lineTo(W, Y + s * 0.3); x.stroke(); const g = x.createLinearGradient(0, Y - s * 0.3, 0, Y + s * 0.3); g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#c9d1df"); g.addColorStop(1, "#707a8e"); x.strokeStyle = g; x.lineWidth = s * 0.46; x.beginPath(); x.moveTo(yon ? s : -s, Y); x.lineTo(yon ? W + s : W - s, Y - s * 0.1); x.stroke(); };

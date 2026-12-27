@@ -36,7 +36,7 @@ export class Motor {
   constructor(tuval, { kalite = 2 } = {}) {
     this.tuval = tuval; const gl = tuval.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance", stencil: false, preserveDrawingBuffer: false }); if (!gl) throw new Error("webgl2");
     this.r = new THREE.WebGLRenderer({ canvas: tuval, context: gl, antialias: false }); this.r.autoClear = false; this.r.toneMapping = THREE.NoToneMapping; this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.shadowMap.enabled = kalite > 0; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = false;
-    this.kalite = kalite; this.sahneler = {}; this.sahne = null; this.dinle = new Set(); this.et = new Set(); this.zaman = 0; this.olcek = 1; this.sabit = false; this.durdu = false; this.canli = 0; this.kamera = new THREE.PerspectiveCamera(34, 1, 0.02, 60);
+    this.kalite = kalite; this.sahneler = {}; this.sahne = null; this.dinle = new Set(); this.et = new Set(); this.zaman = 0; this.olcek = window.__formaOlcek || 1; this.sabit = false; this.durdu = false; this.canli = 0; this.kamera = new THREE.PerspectiveCamera(34, 1, 0.02, 60);
     this.rig = new Rig(this); this.a = { par: 0.62, kar: 1, vig: 0.62, gren: 0.022, doy: 1.08, acik: 0.0, odak: 3, gun: 0 }; this.golgeR = new THREE.Color(0.008, 0.014, 0.034); this.isikR = new THREE.Color(1.02, 1.0, 0.965); this.perde = { a: 0, b: 0, x: 0.5, boy: 26 }; this.perdeR = new THREE.Color("#c81e2c"); this.perdeR2 = new THREE.Color("#ffffff"); this.lup = { x: 0, y: 0, r: 0, k: 1.7 };
     this.tam = new THREE.Mesh(new THREE.BufferGeometry(), null); this.tam.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3)); this.tam.frustumCulled = false; this.tsah = new THREE.Scene(); this.tsah.add(this.tam); this.tkam = new THREE.Camera();
     const m = (f, un) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: "precision highp float;" + TAM_V, fragmentShader: f, uniforms: Object.fromEntries(Object.entries(un).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false });
@@ -54,11 +54,11 @@ export class Motor {
   basla() { if (this._ac) return; this._ac = true; this.son = performance.now(); requestAnimationFrame(this.kare); }
   bitir() { this._ac = false; window.removeEventListener("resize", this._r); window.removeEventListener("pointermove", this._f); this.r.dispose(); }
   kare(t) {
-    if (!this._ac) return; requestAnimationFrame(this.kare); if (this.durdu || document.hidden || this.kayip || this.sabit) { this.son = t; return; } const mes = !(this.uyanik > t) && !gsap.globalTimeline.getChildren(false, true, true).some((g) => g.isActive() && !g.data); const ham = t - this.son; if (mes && ham < 31) return; this.son = t; const dt = Math.min(0.05, ham / 1000);
+    if (!this._ac) return; requestAnimationFrame(this.kare); if (this.durdu || document.hidden || this.kayip || this.sabit) { this.son = t; return; } const mes = !(this.uyanik > t) && !gsap.globalTimeline.getChildren(false, true, true).some((g) => g.isActive() && !g.data); const ham = Math.max(0, t - this.son); if (mes && ham < 31) return; this.son = t; const dt = Math.min(0.05, ham / 1000);
     if (!mes) { this.ort += (ham - this.ort) * 0.05; if (++this.uy > 90) { this.uy = 0; this.uyarla(); } } this.kareCiz(dt);
   }
   /* yavaş makinede çözünürlük kendiliğinden iner, hızlanınca geri çıkar */
-  uyarla() { const o = this.olcek; if (this.ort > 25 && o > 0.55) this.olcek = Math.max(0.55, o - 0.12); else if (this.ort < 14 && o < 1) this.olcek = Math.min(1, o + 0.06); if (this.olcek !== o) this.boy(); }
+  uyarla() { if (window.__formaOlcek) return; const o = this.olcek; if (this.ort > 25 && o > 0.55) this.olcek = Math.max(0.55, o - 0.12); else if (this.ort < 14 && o < 1) this.olcek = Math.min(1, o + 0.06); if (this.olcek !== o) this.boy(); }
   gec(mlz, hedef) { this.tam.material = mlz; this.r.setRenderTarget(hedef); this.r.render(this.tsah, this.tkam); }
   kareCiz(dt) {
     const S = this.sahne; if (!S) return; this.zaman += dt; ORTAK.uZaman.value = this.zaman; this.rig.guncel(dt, this.zaman); if (S.guncel) S.guncel(dt, this.zaman); this.dinle.forEach((f) => f(dt, this.zaman)); const r = this.r; r.info.reset();
