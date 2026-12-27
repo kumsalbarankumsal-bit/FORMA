@@ -58,7 +58,9 @@ Doku sec(int t, vec2 p, float cev, float px){
   if (t == 3) return ters(p, px); if (t == 4) return keten(p, px); if (t == 5) return saten(p, px); if (t == 6) return kece(p, px); if (t == 7) return cimen(p, px); if (t == 8) return iplik(p, cev, px); if (t == 9) return filek(p, px); if (t == 11) return ahsap(p, px); if (t == 12) return fitil(p, px); if (t == 13) return deri(p, px);
   Doku o; o.g = vec2(0); o.ao = 1.; o.c = p; o.tel = 0.; o.yon = vec2(1, 0); return o; }
 /* cilalı metalin gördüğü oda: üstte uzun lamba, yanda pencere, altta masa */
-vec3 odaYansi(vec3 r){ float u = r.y * .5 + .5; vec3 c = mix(vec3(.05, .055, .075), vec3(.20, .23, .30), smoothstep(.1, .9, u)); c += vec3(1.6, 1.25, .85) * smoothstep(.80, .97, r.y) * smoothstep(.75, .2, abs(r.x)); c += vec3(.45, .62, .95) * smoothstep(.62, .95, -r.x * .8 + r.y * .25) ; c += vec3(.55, .36, .2) * smoothstep(-.25, -.75, r.y) * .35; return c; }
+vec3 odaYansi(vec3 r, vec3 g){ float u = r.y * .5 + .5; vec3 c = mix(vec3(.10, .085, .08), vec3(.28, .31, .38), smoothstep(.1, .9, u)); c += vec3(1.6, 1.25, .85) * smoothstep(.80, .97, r.y) * smoothstep(.75, .2, abs(r.x)); c += vec3(.45, .62, .95) * smoothstep(.62, .95, -r.x * .8 + r.y * .25); c += vec3(.55, .36, .2) * smoothstep(-.25, -.75, r.y) * .35;
+  /* bakanın arkasındaki duvar: iki dik ışık kutusu, aralarında sıcak alacakaranlık */
+  float on = smoothstep(.10, .90, g.z), ku = smoothstep(.20, .30, abs(g.x + .06)) * smoothstep(.62, .48, abs(g.x + .06)) * smoothstep(-.42, -.18, g.y) * smoothstep(.72, .50, g.y); c += vec3(1., .80, .55) * on * (.30 + 1.15 * ku) * smoothstep(-.75, .1, g.y); return c; }
 `;
 
 const LAMBERT_F = /* glsl */`
@@ -99,8 +101,8 @@ const NORMAL_F = /* glsl */`
     float kop = length(t0) + length(t1); float say = kop > mpp * 14. ? 0. : 1.; normal = normalize(Nn - (TT * dk.g.x + BB * dk.g.y) * .62 * say); gYon = normalize(TT * dk.yon.x + BB * dk.yon.y + 1e-5); }
 `;
 const SON_F = /* glsl */`
-  if (gMetal > .5) { vec3 Vv = normalize(vViewPosition); vec3 R = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); float fr = pow(1. - saturate(dot(normal, Vv)), 4.); reflectedLight.directDiffuse += odaYansi(R) * mix(diffuseColor.rgb, vec3(1.), fr * .7) * .85; }
-  if (gCila > .5) { vec3 Vv = normalize(vViewPosition); vec3 R = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); float fr = .045 + .55 * pow(1. - saturate(dot(normal, Vv)), 4.); reflectedLight.directDiffuse += odaYansi(R) * fr * gParlak; }
+  if (gMetal > .5) { vec3 Vv = normalize(vViewPosition); vec3 Rg = reflect(-Vv, normal), R = inverseTransformDirection(Rg, viewMatrix); float fr = pow(1. - saturate(dot(normal, Vv)), 4.); reflectedLight.directDiffuse += odaYansi(R, Rg) * mix(diffuseColor.rgb, vec3(1.), fr * .7) * .85; }
+  if (gCila > .5) { vec3 Vv = normalize(vViewPosition); vec3 Rg = reflect(-Vv, normal), R = inverseTransformDirection(Rg, viewMatrix); float fr = .045 + .55 * pow(1. - saturate(dot(normal, Vv)), 4.); reflectedLight.directDiffuse += odaYansi(R, Rg) * fr * gParlak; }
   totalEmissiveRadiance += diffuseColor.rgb * vT.z;
 `;
 

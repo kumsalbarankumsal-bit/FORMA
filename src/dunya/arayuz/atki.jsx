@@ -29,7 +29,7 @@ const TON = ["#dccfae", "#e9b9a2", "#e08a76", "#d45a53", "#bb2c3a", "#7c0f1f"];
 
 export function AtkiPano({ d, H, evv, ev, kat, bugun, gruplar, is, az, dar, kapat, bildir, ses }) {
   const bant = useRef(null); const ol = evv.olcu; const top = evv.v.atki.top; const gunS = gunFarki(bugun, ol.bas) + 1; const [i, setI] = useState(gunS - 1); const [uz, setUz] = useState(null); const W = 2300, Hh = 250;
-  useEffect(() => { if (!ev || !bant.current) return; return ev.yapistir(bant.current, "atki", W, Hh); }, [ev]);
+  useEffect(() => { if (!ev || !bant.current) return; return ev.yapistir(bant.current, "atki", W, Hh); }, [ev]); useEffect(() => { if (ev) ev.atkiBak((i + 0.5) / top); }, [ev, i, top]);
   const t = gunEkle(ol.bas, i); const dkA = (q) => Math.round(H.kopru.toplamGun(q)); const yer = (e) => { const x = e.nativeEvent.offsetX; if (e.target !== e.currentTarget) return null; const k = Math.floor((x / W) * top); return k < 0 || k >= gunS ? null : k; };
   const sec = (k) => { setI(Math.max(0, Math.min(gunS - 1, k))); ses("teyel"); };
   const s = ((d.antrenman || {})[t] || []).filter((q) => q && Number(q.dakika) > 0); const top2 = dkA(t); const dl = useMemo(() => { const m = {}; for (const q of s) { const b = pidBilgi(d, gruplar, q.pid); (m[q.pid] = m[q.pid] || { b, dk: 0 }).dk += Number(q.dakika) || 0; } return Object.values(m).sort((a, b) => b.dk - a.dk); }, [d.antrenman, t]);

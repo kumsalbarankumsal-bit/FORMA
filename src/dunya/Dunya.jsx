@@ -1,7 +1,7 @@
 /* İLMEK · kabuk. Tek kesintisiz dünya: Nate'in statın altındaki terzihanesi. Üstte ince bir ip, altta mezura; geri kalan her şey odadaki eşyalar.
    Eski ekranların hepsi çekmeceden açılır ve aynı ipin altında çalışır. */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import "@fontsource-variable/anybody/standard.css";
+import "./yazi.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
 import "@fontsource-variable/besley/index.css";
 import "@fontsource-variable/shantell-sans/index.css";
@@ -123,7 +123,7 @@ export function Dunya(p) {
     <div className="e-kat" ref={setKat} id="oda">
       {yeni && !film && !gos && ev && <Etiketler ev={ev} l={etk} us={devam || lup ? null : us} sec={(id) => git(SEK[id])} az={az} key={devam ? "d" : "e"} />}
       <div className="e-ui e-tam" data-sinema={sinema ? 1 : 0} data-sakla={sakla ? 1 : 0}>
-        <div className="e-tepe">{!yeni && <div className="e-bant" />}{!dar && <IpMenu liste={IPTE.map(([id, a], i) => ({ id, ad: a.toLocaleUpperCase("tr"), kisa: String(i + 1) }))} sec={ipSec} degis={(id) => git(id)} sol={orta ? 210 : 306} sag={orta ? 236 : 296} olcek={net} az={az} />}
+        <div className="e-tepe">{!yeni && <div className="e-bant" />}{!dar && <IpMenu liste={IPTE.map(([id, a], i) => ({ id, ad: a.toLocaleUpperCase("tr"), kisa: String(i + 1) }))} sec={ipSec} degis={(id) => git(id)} sol={orta ? 210 : 306} sag={orta ? 246 : 310} olcek={net} az={az} />}
           <div className="e-ust"><Kulup Arma={api.Arma} ad={ad} od={od} git={git} dar={dar} />{ana && !dar && <div style={{ paddingTop: 12 }}><MacKarti H={H} m={macBak} renk={renk} bas={bas} sehir={haftaSehir(evv.turK, bas, ilkSinav)} no={no} ac={() => filmAc(bas)} az={az} key={bas} /></div>}</div>
           <Araclar {...{ od, git, dar }} paletAc={p.paletAc} zilAc={p.zilAc} geriAl={() => { ses("makara"); p.geriAl(); }} geriSayi={p.geriSayi} lup={lup} lupDegis={() => setLup((q) => !q)} ib={(e) => { const r = e.currentTarget.getBoundingClientRect(); const z = zoomTam() ? 1 : net; modDegis("ib", { x: (r.left + r.width / 2) * z, y: (r.top + r.height / 2) * z }); }} /></div>
         {pano && pano()}

@@ -27,7 +27,8 @@ export function yildonumu(s, bas) { if (!s || !s.gun) return null; for (let i = 
 /* ── sezonun ölçüsü ── */
 export function sezonOlcu(H, sz) { const bas = sz.haftalar.length ? sz.haftalar[0].bas : haftaBasi(H.bugun); const son = haftaBasi(H.ib.oturum.sonSinav || H.ib.oturum.ilkSinav); const hafta = Math.max(1, Math.round(gunFarki(son, bas) / 7) + 1); const hedef = haftaHedef(H) * hafta; let dk = 0; for (const t in H.kopru.gun) if (t >= bas && t <= H.bugun) dk += H.kopru.toplamGun(t); return { bas, son, hafta, hedef, dk, oran: kis(dk / hedef, 0, 1) }; }
 
-const renkB = (d, gruplar, pid) => { const k = pidDers(gruplar, pid); return k ? DR[k] : DIGER_RENK; };
+export const EK_ETIKET = { tok: ["TOK", "#3f6fb5"], ee: ["EE", "#7a4fb0"], ia: ["IA", "#2c8a86"], cas: ["CAS", "#c96a2b"], deneme: ["DNM", "#8a2c3c"] };
+const renkB = (d, gruplar, pid) => { const k = pidDers(gruplar, pid); return k ? DR[k] : EK_ETIKET[pid] ? EK_ETIKET[pid][1] : DIGER_RENK; };
 export function planRenk(H, d, gruplar, bas) { const { g } = planAl(d, bas); return { plan: g.map((x) => BLOK.map((B) => (x[B.id] ? renkB(d, gruplar, x[B.id]) : null))), durum: g.map((x, i) => gunDurum(H, d, gruplar, gunEkle(bas, i), x).map((q) => (q.durum === "tamam" ? "tamam" : q.durum === "kacti" ? "kacti" : ""))) }; }
 
 /* günlük ders dakikaları: atkının sıraları */
@@ -37,7 +38,7 @@ export function atkiGun(H, bas, son) { const l = []; for (let t = bas; t <= son;
 export function konuRaf(kh) { return DERS_SIRA.map((did) => { const D = ((kh && kh.dersler) || []).find((x) => x.ders === DERSLER[did].kh); const u = D ? D.uniteler.filter((q) => q.oz.alt) : []; const g = (q) => (q.oz.r[1] + 2 * q.oz.r[2] + 3 * q.oz.r[3]) / (q.oz.alt * 3); const r = [0, 0, 0, 0, 0]; if (!u.length) return r; for (let k = 0; k < 5; k++) { const a = Math.floor((k * u.length) / 5), b = Math.max(a + 1, Math.floor(((k + 1) * u.length) / 5)); const dl = u.slice(a, b); r[k] = dl.reduce((s, q) => s + g(q), 0) / dl.length; } return r.map((q) => Math.round(q * 100) / 100); }); }
 
 /* gazetenin manşeti: sahadaki en taze haber */
-export function manset(H, sz, kutu, gun) { const t = new Date(H.bugun + "T12:00:00"); const tarih = t.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }).toLocaleUpperCase("tr"); const m = sz.bu && sz.bu.mac; const gec = [...sz.haftalar].reverse().find((h) => h.mac && h.mac.durum === "gecti" && !h.mac.tatil); const k = (kutu || []).find((q) => !q.okundu && q.id !== "v81"); let baslik, skor = m && !m.tatil ? `${m.biz}–${m.onlar}` : "ARA", renk = m && !m.tatil ? m.rakip.renk : "#1d4fa0";
+export function manset(H, sz, kutu, gun) { const t = new Date(H.bugun + "T12:00:00"); const tarih = t.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }).toLocaleUpperCase("tr"); const m = sz.bu && sz.bu.mac; const gec = [...sz.haftalar].reverse().find((h) => h.mac && h.mac.durum === "gecti" && !h.mac.tatil); const k = (kutu || []).find((q) => !q.okundu); let baslik, skor = m && !m.tatil ? `${m.biz}–${m.onlar}` : "ARA", renk = m && !m.tatil ? m.rakip.renk : "#1d4fa0";
   if (gunNo(H.bugun) <= 1 && gec) { baslik = gec.mac.sonuc === "G" ? `${gec.mac.rakip.ad} söküldü` : gec.mac.sonuc === "B" ? `${gec.mac.rakip.ad} ile denge bozulmadı` : `${gec.mac.rakip.ad} ipi kaçırttı`; skor = `${gec.mac.biz}–${gec.mac.onlar}`; renk = gec.mac.rakip.renk; } else if (gun && gun.dk >= 180) baslik = `Bugün ${Math.round(gun.dk)} ilmek atıldı`; else if (k) baslik = k.konu; else baslik = m && m.biz > m.onlar ? "İplik elimizde" : "Sıra sende"; return { tarih, baslik, skor, renk }; }
 
 /* bütün oda tek nesnede */
