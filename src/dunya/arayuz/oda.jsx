@@ -83,7 +83,7 @@ export function NatePano({ d, H, sz, gun, kh, gruplar, api, ev, is, git, az, dar
     <Ayr /><section className="e-izg"><h3>Nate'e sor</h3>{l.length > 0 && <div className="e-kon" aria-live="polite">{l.map((q, i) => <div key={i} className={q.rol === "user" ? "b" : "n"} ref={i === l.length - 1 ? son : undefined}>{q.metin}</div>)}{bek && <div className="n"><span className="e-dus" role="status" aria-label="Nate düşünüyor"><i /><i /><i /></span></div>}</div>}{hata && <p className="e-coz" role="alert">{hata}</p>}
       {!l.length && <div className="e-secl">{HIZLI.map((h) => <button key={h} type="button" disabled={bek} onClick={() => sor(h)}>{h}</button>)}</div>}
       <form onSubmit={(e) => { e.preventDefault(); sor(m); }} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10 }}><input className="e-alan" value={m} onChange={(e) => setM(e.target.value)} placeholder="Kadroyu, planı, ölçümleri görüyorum. Sor." aria-label="Nate'e soru" /><button type="submit" className="e-d" disabled={bek || !m.trim()}>Sor</button></form></section>
-    <div className="e-sira"><button type="button" className="e-bag" onClick={() => is("eski:nate")}>Nate Konsolu</button><button type="button" className="e-bag" onClick={() => is("mektup")}>Kasım'daki bana mektup</button></div>
+    <div className="e-sira"><button type="button" className="e-bag" onClick={() => is("eski:nate")}>Nate Konsolu</button><button type="button" className="e-bag" onClick={() => is("mektup")}>Kasım'daki bana mektup</button><button type="button" className="e-bag" onClick={() => is("acilis")}>Açılış filmini izle</button></div>
   </YanPano>;
 }
 export { bugunAd };
