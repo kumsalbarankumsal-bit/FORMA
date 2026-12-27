@@ -21,10 +21,10 @@ import { oran as cizimPiksel } from "./dunya/piksel.js";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v80 · Tifo";
+const SURUM = "v81 · İlmek";
 const YAPIM = "2026-09-01";
-const YAPIM_ID = "TD-80-1227";
-const YAPIM_NO = 80;                       /* her sürümde artar — eski build tespiti için */
+const YAPIM_ID = "TD-81-1227";
+const YAPIM_NO = 81;                       /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 
 /* ── eski dağıtımı temizle: service worker + tarayıcı önbelleği ──
@@ -12795,7 +12795,7 @@ function Lobi(p) {
       <span className="s7-et-isik" aria-hidden style={{ "--r": "#B3A2FF" }} />
       <span style={{ display: "flex", gap: 6, position: "relative" }}>{v72Paket.slice(0, 4).map((x, i) => <span key={x.id} className="ar-suzul" style={{ animationDelay: `${i * 0.3}s`, display: "inline-flex" }}><PaketGorsel tur={x.tur} boy={genis ? 52 : 40} isik={false} /></span>)}</span>
       <div style={{ flex: "1 1 320px", minWidth: 0, position: "relative" }}>
-        <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 12.75, letterSpacing: "0.05em", color: "#B3FFD9", textTransform: "uppercase" }}>Yeni sürüm · {SURUM}</div>
+        <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 12.75, letterSpacing: "0.05em", color: "#B3FFD9", textTransform: "uppercase" }}>Hoş geldin paketlerin duruyor</div>
         <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 34 : 25, color: "#fff", lineHeight: 1, textTransform: "uppercase", marginTop: 3 }}>Arena 3.0 açıldı</div>
         <div style={{ ...TIP.govde(13.5), color: AR.hi, marginTop: 6, opacity: 0.9 }}>Konu Haritası {binlik((d.konular || []).filter((k) => k && !k.gizli).length)} konuya, Boğaziçi Yolu {YOL2.length} durakla 5.000 saate çıktı; ilk 1.400 saati tamamen IB. Albüme {binlik(KVR.length)} kavram kartı ve {binlik(KOLEKSIYON.length)} efsane; rafa {binlik(Object.keys(PAKET_TUR).length)} paket türü, özel baskılar ve {binlik(GUC_ID.length)} güçlendirici. Yanında günlük görevler, haftalık etkinlik, ders ustalığı ve birleştirme tezgâhı. {v72Paket.length} hoş geldin paketi seni bekliyor.</div>
       </div>
@@ -16234,7 +16234,7 @@ export default function App() {
   const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
   eylemRef.current = (h) => { if (!h) return; const dd = (bildirimD.current && bildirimD.current.d) || d; const now = Date.now();
     if (h.tip === "uyandi") { motorRef.current && motorRef.current.simdi(); return; }
-    if (h.olcek != null) { const v = olcekAl(dd); olcekYaz(h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek)); return; }
+    if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
     if (h.s) { modYaz("forma"); git(h.s, h.a); return; }
     if (h.ib) { try { window.localStorage.setItem("forma:ib:ekran", h.ib); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-ib-git", { detail: h.ib })); } catch (e) {} modYaz("ib"); return; }
     if (h.odak) { odakAc({}); return; }

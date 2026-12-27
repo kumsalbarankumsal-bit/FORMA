@@ -25,7 +25,7 @@ function Tasima({ bitti }) {
     btn: { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 48, padding: "0 22px", borderRadius: 14, border: "none", font: "800 15px system-ui", cursor: "pointer" } };
   return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "radial-gradient(90% 70% at 50% 0%, rgba(215,255,58,.12), transparent 60%), #05060B" }}>
     <div style={S.kart}>
-      <div style={{ font: "800 11px system-ui", letterSpacing: ".2em", color: "#D7FF3A" }}>FORMA · ARENA 3.0</div>
+      <div style={{ font: "800 11px system-ui", letterSpacing: ".2em", color: "#D7FF3A" }}>FORMA · İLMEK</div>
       <div style={{ font: "900 30px system-ui", lineHeight: 1.05, margin: "8px 0 10px" }}>Kaydını buraya taşı</div>
       <div style={{ color: "#A9B0C6" }}>Bu adreste henüz kayıt yok. Verilerin claude.ai'deki eski uygulamada duruyor; iki site birbirinin deposunu göremez. Eski uygulamada <b style={{ color: "#fff" }}>Kulüp → Veri → Yedeği indir</b> ile aldığın dosyayı seç ya da metni yapıştır: her şey kaldığı yerden devam eder.</div>
       <label style={{ ...S.btn, background: "#D7FF3A", color: "#0B0D10", marginTop: 18 }}>Yedek dosyasını seç<input type="file" accept=".json,application/json,text/plain" onChange={dosya} style={{ display: "none" }} /></label>
@@ -56,7 +56,7 @@ function Hesap({ bitti }) {
   const sekme = (id, ad) => <button type="button" onClick={() => { setKip(id); setHata(""); }} style={{ flex: 1, minHeight: 42, border: "none", borderRadius: 11, cursor: "pointer", font: "800 14px system-ui", background: kip === id ? "#D7FF3A" : "transparent", color: kip === id ? "#0B0D10" : "#A9B0C6" }}>{ad}</button>;
   return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "radial-gradient(90% 70% at 50% 0%, rgba(215,255,58,.12), transparent 60%), #05060B" }}>
     <form onSubmit={(e) => { e.preventDefault(); gonderForm(); }} style={{ width: "min(440px, calc(100vw - 32px))", padding: 28, borderRadius: 24, background: "linear-gradient(180deg,#141829,#0A0C16)", boxShadow: "0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08)", color: "#F4F6FB", font: "15px/1.5 system-ui, sans-serif" }}>
-      <div style={{ font: "800 11px system-ui", letterSpacing: ".2em", color: "#D7FF3A" }}>FORMA · ARENA 3.0</div>
+      <div style={{ font: "800 11px system-ui", letterSpacing: ".2em", color: "#D7FF3A" }}>FORMA · İLMEK</div>
       <div style={{ font: "900 30px system-ui", lineHeight: 1.05, margin: "8px 0 6px" }}>{kip === "kayit" ? "Hesap oluştur" : "Tekrar hoş geldin"}</div>
       <div style={{ color: "#A9B0C6", fontSize: 14 }}>Tablet, laptop, telefon: her cihazda aynı hesapla gir, çalışmaların ve ödüllerin kendiliğinden taşınsın.</div>
       <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 14, background: "rgba(255,255,255,.05)", marginTop: 16 }}>{sekme("kayit", "Kayıt ol")}{sekme("giris", "Giriş yap")}</div>
@@ -82,4 +82,5 @@ function Kok() {
   return <>{durum === "tasima" ? <Tasima bitti={() => setDurum("uygulama")} /> : <App />}<SenkronDugme /></>;
 }
 createRoot(document.getElementById("root")).render(<Kok />);
-if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+/* Mac uygulamasında dosyalar uygulamanın içinde gelir: servis çalışanı gerekmez */
+if ("serviceWorker" in navigator && !window.formaMac && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
