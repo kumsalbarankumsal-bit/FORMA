@@ -191,7 +191,7 @@ def gerilim(hiz=104):
 
 def ani(ad):
     """kısa işaretler: gol, zafer, seviye, ödül, açılış…"""
-    V = 60 / 96; b = Bant({'gol': 7, 'zafer': 10, 'yenilgi': 6, 'yukselme': 4.5, 'odul': 2.6, 'acilis': 9, 'mac': 4.6, 'gunsonu': 6}[ad], False); s = {'gol': STAT, 'zafer': STAT, 'mac': STAT}.get(ad, SALON)
+    V = 60 / 96; b = Bant({'gol': 7, 'zafer': 10, 'yenilgi': 6, 'yukselme': 4.5, 'odul': 2.6, 'acilis': 9, 'mac': 4.6, 'gunsonu': 6, 'dogru': 1.2, 'hata': 1.4, 'uyari': 2.4, 'haber': 1.6}[ad], False); s = {'gol': STAT, 'zafer': STAT, 'mac': STAT}.get(ad, SALON)
     akor = lambda T, l, sn, v, gir=.05, kor=0, yay=1, z=None: [(b.koy(T, topluluk(x, sn, KORNO, 4, .5, gir, .5, sent=4, vib=4, gen=.6, hava=0, kayma=25, zarf=z), v), yay and b.koy(T, topluluk(x, sn, KEMAN if midi(x) > 60 else YAYLI, 8, .6, gir * 1.5, .6, gen=.85, zarf=z), v * .9), kor and b.koy(T, topluluk(x, sn, SES_A, 22, .8, gir * 2, .6, sent=20, vib=7, sacil=.04, gen=.98, hava=.05, zarf=z), v * kor)) for x in l.split()]
     if ad == 'gol':
         b.koy(0, davul(56, 1.6, 1.2), .8); b.koy(0, carpma(5), .30)
@@ -222,6 +222,12 @@ def ani(ad):
     elif ad == 'mac':
         for t, g in ((0, .9), (.75, .7), (1.5, .9), (2, .7), (2.5, .8), (3, 1.0), (3.25, .8), (3.5, .9), (3.75, 1.0), (4, 1.25)): b.koy(t * V, davul(60, 1.4, g), .66)
         akor(0, 'D3 A3', 3.8 * V, .40, .5, 0, 1, (.4, .7, 1)); akor(4 * V, 'D2 D3 A3 D4 F#4', 1.7 * V, .52, .03, .5); b.koy(4 * V - 1.6, kabar(1.6), .16); b.koy(4 * V, carpma(3.6), .24)
+    elif ad == 'dogru': [b.koy(j * .09, piyano(a, .9, .55), 1.0) for j, a in enumerate(('A4', 'D5', 'F#5'))]
+    elif ad == 'hata': [b.koy(j * .15, piyano(a, .9, .48), 1.0) for j, a in enumerate(('E4', 'C4', 'A3'))]
+    elif ad == 'haber': [b.koy(j * .13, piyano(a, 1.2, .5), .9) for j, a in enumerate(('F#4', 'B4'))]; [b.koy(.05, topluluk(x, .5, YAYLI, 5, .8, .15, .6, gen=.8), .20) for x in ('D4', 'F#4')]
+    elif ad == 'uyari':
+        for t, a, v in ((0, 'D4', .22), (.25, 'D4', .22), (.5, 'A4', .8)): b.koy(t, topluluk(a, v, KORNO, 5, .45, .025, .25, vib=3, gen=.5, hava=0, kayma=25), 1.0); b.koy(t, topluluk(midi(a) - 12, v, KORNO, 4, .5, .025, .25, vib=3, gen=.5, hava=0), .7)
+        b.koy(0, davul(60, 1, .7), .5); b.koy(.5, davul(60, 1.2, .9), .6)
     elif ad == 'gunsonu':
         for t, s1, a in oku("E5:1.5 F#5:.5 G5:1 E5:1 | D5:4"): b.koy(t * V * 1.15, piyano(a, s1 * V * 1.6, .46), 1.0)
         for T, l in ((0, 'A2 E3 G3 C#4'), (4, 'D3 A3 F#4')): [b.koy(T * V * 1.15 + .02 * j, piyano(x, 3.6 * V, .34), .8) for j, x in enumerate(l.split())]; [b.koy(T * V * 1.15 - .1, topluluk(x, 3.7 * V, YAYLI, 6, .9, .6, 1.2, gen=.9), .24) for x in l.split()]
@@ -246,5 +252,5 @@ if __name__ == '__main__':
         for k, y in t.items(): a = np.abs(y * c); y = np.where(a > .6, np.sign(y) * (.6 + .38 * np.tanh((a - .6) / .38)), y * c); yaz(kl, k, y, True, 112)
     if var('gece'): yaz(kl, 'gece', ustalik(gece(), -23), True, 112)
     if var('gerilim'): yaz(kl, 'gerilim', ustalik(gerilim(), -20), True, 112)
-    for a in ('gol', 'zafer', 'yenilgi', 'yukselme', 'odul', 'acilis', 'mac', 'gunsonu'):
+    for a in ('gol', 'zafer', 'yenilgi', 'yukselme', 'odul', 'acilis', 'mac', 'gunsonu', 'dogru', 'hata', 'uyari', 'haber'):
         if var(a): yaz(kl, 'ani-' + a, ustalik(ani(a), {'gol': -15, 'zafer': -16, 'mac': -16, 'yukselme': -17}.get(a, -19)), False, 128)

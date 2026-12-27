@@ -12,7 +12,7 @@ import { sezonHesap, gelenKutusu, gunOzet, haftaBasi, planAl, planYaz, pidBilgi,
 import { evrenVeri, turKur, haftaSehir, y81Al, y81Yaz, FORMA_AD, DIGER_RENK } from "./evrenVeri.js";
 import { evrenAl, evrenBirak, zoomTam } from "./arayuz/evrenTek.js";
 import { perdeBitir, perdeOran } from "./arayuz/perdeTek.js";
-import { cal, ortam, ayarla, uyandir, sahne, kulak, natEl, _ic } from "./ses.js";
+import { cal, ortam, ayarla, uyandir, sahne, kulak, natEl, hal as sesHal, _ic } from "./ses.js";
 import { kumasKur } from "./arayuz/kumas.js";
 import { E_CSS } from "./arayuz/stil.js";
 import { PANO_CSS, saatYaz, say } from "./arayuz/pano.jsx";
@@ -87,7 +87,7 @@ export function Dunya(p) {
   useEffect(() => { try { window.localStorage.setItem("forma:perde", JSON.stringify(renk)); } catch (e) {} }, [renk]);
   /* bulut düğmesi dünyada üst köşeye çıkar, sinemada saklanır */
   useEffect(() => { document.documentElement.dataset.dunya = devam || film || gos || acl ? "2" : "1"; return () => { delete document.documentElement.dataset.dunya; }; }, [devam, film, gos, acl]);
-  useEffect(() => { ayarla(d.ayarlar.ses !== false, d.ayarlar.sesSeviye, d.ayarlar.ortamSes); }, [d.ayarlar.ses, d.ayarlar.sesSeviye, d.ayarlar.ortamSes]); useEffect(() => { const f = () => uyandir(); window.addEventListener("pointerdown", f); window.addEventListener("keydown", f); return () => { window.removeEventListener("pointerdown", f); window.removeEventListener("keydown", f); }; }, []);
+  useEffect(() => { ayarla(d.ayarlar.ses !== false, d.ayarlar.sesSeviye, d.ayarlar.ortamSes, d.ayarlar.muzikSes, d.ayarlar.efektSes); }, [d.ayarlar.ses, d.ayarlar.sesSeviye, d.ayarlar.ortamSes, d.ayarlar.muzikSes, d.ayarlar.efektSes]); /* üç gün içinde sınav varsa açılışta gerilim müziği */ const sinavYakin = ((H && H.takvim && H.takvim.acik) || []).some((t) => t.tur === "sinav" && !t.bitti && t.kalan >= 0 && t.kalan <= 3); useEffect(() => { sesHal({ gerilim: sinavYakin ? 1 : 0 }); }, [sinavYakin]); useEffect(() => { const f = () => uyandir(); window.addEventListener("pointerdown", f); window.addEventListener("keydown", f); return () => { window.removeEventListener("pointerdown", f); window.removeEventListener("keydown", f); }; }, []);
   /* ── tur bir kez kurulur, sonra değişmez ── */
   useEffect(() => { if (!y81Al(dR.current).tur) sessiz(y81Yaz(dR.current, { tur: turKur(bugun, ilkSinav) })); }, []);
 

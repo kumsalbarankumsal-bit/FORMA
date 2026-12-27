@@ -1,10 +1,10 @@
-/* İLMEK · dünyanın tek malzemesi. Her yüzey iplikten çizilir: örgü, rib, keten, saten nakış, keçe, tül, bükümlü ip.
-   İlmek boyu ekrana göre katlanır: uzaktan bakınca da yakından bakınca da dokuma okunur, titreşim olmaz.
+/* MALZEME · dünyanın yüzeyleri: boya, ahşap, deri, çim, forma kumaşı, metal, ten. Hepsi tek gölgelendiricide, parça başına bir numarayla seçilir.
+   Pürüz ekrana göre katlanır: uzaktan da yakından da temiz okunur, titreşim olmaz.
    Işık, gölge ve sis three.js'in Lambert zincirinden gelir; buradaki kod ona ilmeğin yüksekliğini, tüyünü ve parlamasını ekler. */
 import { MeshLambertMaterial, MeshDepthMaterial, RGBADepthPacking, Color, DoubleSide, FrontSide, Vector2, Vector4, DataTexture } from "three";
 
 /* doku numaraları: parça başına nitelik olarak taşınır, bir ağda hepsi yan yana durabilir */
-export const DOKU = { duz: 0, orgu: 1, rib: 2, ters: 3, keten: 4, saten: 5, kece: 6, cim: 7, iplik: 8, file: 9, metal: 10, ahsap: 11, fitil: 12, deri: 13 };
+export const DOKU = { duz: 0, orgu: 1, rib: 2, ters: 3, keten: 4, saten: 5, kece: 6, cim: 7, iplik: 8, file: 9, metal: 10, ahsap: 11, fitil: 12, deri: 13, ten: 14, kumas: 15 };
 
 /* bütün malzemelerin paylaştığı değerler */
 export const ORTAK = { uZaman: { value: 0 }, uEnAz: { value: 6.5 }, uTuy: { value: 1 }, uLup: { value: new Vector4(0, 0, 0, 0) }, uSu: { value: 0 } };
@@ -21,7 +21,7 @@ attribute float aIsik;
 const BAS_F = /* glsl */`
 varying vec2 vK; varying vec4 vT; varying vec3 vOP; varying vec3 vON; varying vec3 vWP;
 uniform float uZaman, uEnAz, uTuy, uSu; uniform vec4 uOru; uniform vec4 uOruS; uniform vec2 uKBoy; uniform sampler2D uJak; uniform float uJakVar; uniform float uIsima;
-vec3 gYon; float gParlak, gSert, gTuy, gMetal, gCila;
+vec3 gYon; float gParlak, gSert, gTuy, gMetal, gCila, gTen;
 float hs1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 hs2(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float gur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs1(i), hs1(i + vec2(1, 0)), f.x), mix(hs1(i + vec2(0, 1)), hs1(i + vec2(1, 1)), f.x), f.y); }
@@ -53,12 +53,15 @@ Doku filek(vec2 p, float px){ Doku o; float r = floor(p.y * 1.1547), kx = p.x + 
 Doku fitil(vec2 p, float px){ Doku o; float cx = floor(p.x), f = p.x - cx - .5, e = f / .5, h = sqrt(max(0., 1. - e * e)); float n = gur(p * vec2(6., 3.)); o.g = vec2(-e / max(h, .35) * .75, (n - .5) * .7); o.ao = smoothstep(-.12, .8, h) * (.88 + .12 * n); o.c = vec2(cx + .5, floor(p.y) + .5); o.tel = (n - .5) * .8 * smoothstep(5., 14., px); o.yon = vec2(0, 1); return o; }
 Doku ahsap(vec2 p, float px){ Doku o; float n = gur(vec2(p.x * .13, p.y * 1.1)), m = gur(vec2(p.x * .5, p.y * 7.)); float s = sin((p.y + n * 5.) * 2.1); o.g = vec2(0, (m - .5) * .35); o.ao = .80 + .12 * s + .16 * m; o.c = floor(p) + .5; o.tel = 0.; o.yon = vec2(1, 0); return o; }
 Doku deri(vec2 p, float px){ Doku o; vec2 i = floor(p), f = p - i; float en = 9., iki = 9.; vec2 ed = vec2(0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 n = vec2(x, y); vec2 q = f - n - .5 - (hs2(i + n) - .5) * .9; float d = dot(q, q); if (d < en) { iki = en; en = d; ed = q; } else if (d < iki) iki = d; } float k = smoothstep(0., .16, sqrt(iki) - sqrt(en)); o.g = -ed * .55 * k; o.ao = mix(.72, 1., k); o.c = i + .5; o.tel = 0.; o.yon = vec2(1, 0); return o; }
+/* düz yüzeyler: boya, sıva, kumaş. Yakından bakınca ince bir pürüz, uzaktan tertemiz */
+Doku yuzey(vec2 p, float px, float pu){ Doku o; float bk = smoothstep(2., 9., px); float a = gur(p), b = gur(p + vec2(.4, 0)), d = gur(p + vec2(0, .4)); o.g = vec2(a - b, a - d) * pu * bk; o.ao = 1. - (1. - a) * .08 * pu * bk; o.c = p; o.tel = 0.; o.yon = vec2(1, 0); return o; }
+Doku dokuma(vec2 p, float px, float pu){ Doku o; float bk = smoothstep(10., 26., px); vec2 q = p * 6.2832; o.g = vec2(cos(q.x) * sin(q.y * .5), cos(q.y) * sin(q.x * .5)) * pu * bk * .35; o.ao = 1. - .06 * bk * pu * (sin(q.x) * sin(q.y) * .5 + .5); o.c = p; o.tel = 0.; o.yon = vec2(0, 1); return o; }
 Doku sec(int t, vec2 p, float cev, float px){
-  if (t == 1) return orgu(p, px, 1.); if (t == 2) { Doku o = orgu(p, px, 1.); float w = p.x * 3.14159 * .5; o.g.x += cos(w) * -.0 - sin(w) * cos(w) * 1.5; o.ao *= .55 + .45 * smoothstep(-.4, .9, abs(cos(w)) * 2. - 1.); return o; }
-  if (t == 3) return ters(p, px); if (t == 4) return keten(p, px); if (t == 5) return saten(p, px); if (t == 6) return kece(p, px); if (t == 7) return cimen(p, px); if (t == 8) return iplik(p, cev, px); if (t == 9) return filek(p, px); if (t == 11) return ahsap(p, px); if (t == 12) return fitil(p, px); if (t == 13) return deri(p, px);
+  if (t == 1 || t == 15) return dokuma(p, px, .55); if (t == 2) { Doku o = dokuma(p, px, .4); float w = p.x * 1.5708; o.g.x -= sin(w) * cos(w) * .8; o.ao *= .82 + .18 * abs(cos(w)); return o; }
+  if (t == 3) return yuzey(p * .7, px, .55); if (t == 4 || t == 12) return dokuma(p, px, .8); if (t == 6) return yuzey(p * 1.3, px, .5); if (t == 7) return cimen(p, px); if (t == 9) return filek(p, px); if (t == 11) return ahsap(p, px); if (t == 13) return deri(p, px);
   Doku o; o.g = vec2(0); o.ao = 1.; o.c = p; o.tel = 0.; o.yon = vec2(1, 0); return o; }
 /* cilalı metalin gördüğü oda: üstte uzun lamba, yanda pencere, altta masa */
-vec3 odaYansi(vec3 r, vec3 g){ float u = r.y * .5 + .5; vec3 c = mix(vec3(.10, .085, .08), vec3(.28, .31, .38), smoothstep(.1, .9, u)); c += vec3(1.6, 1.25, .85) * smoothstep(.80, .97, r.y) * smoothstep(.75, .2, abs(r.x)); c += vec3(.45, .62, .95) * smoothstep(.62, .95, -r.x * .8 + r.y * .25); c += vec3(.55, .36, .2) * smoothstep(-.25, -.75, r.y) * .35;
+vec3 odaYansi(vec3 r, vec3 g){ float u = r.y * .5 + .5; vec3 c = mix(vec3(.20, .17, .15), vec3(.52, .60, .74), smoothstep(.1, .9, u)); c += vec3(1.6, 1.25, .85) * smoothstep(.80, .97, r.y) * smoothstep(.75, .2, abs(r.x)); c += vec3(.45, .62, .95) * smoothstep(.62, .95, -r.x * .8 + r.y * .25); c += vec3(.55, .36, .2) * smoothstep(-.25, -.75, r.y) * .35;
   /* bakanın arkasındaki duvar: iki dik ışık kutusu, aralarında sıcak alacakaranlık */
   float on = smoothstep(.10, .90, g.z), ku = smoothstep(.20, .30, abs(g.x + .06)) * smoothstep(.62, .48, abs(g.x + .06)) * smoothstep(-.42, -.18, g.y) * smoothstep(.72, .50, g.y); c += vec3(1., .80, .55) * on * (.30 + 1.15 * ku) * smoothstep(-.75, .1, g.y); return c; }
 `;
@@ -69,9 +72,9 @@ struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
 void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
   float nl = dot(geometryNormal, directLight.direction), w = saturate((nl + .22) / 1.22); w *= w * .35 + .65; vec3 I = w * directLight.color;
   float nv = saturate(dot(geometryNormal, geometryViewDir)), tuy = pow(1. - nv, 2.6) * gTuy * uTuy;
-  reflectedLight.directDiffuse += I * BRDF_Lambert(material.diffuseColor) * (1. - gMetal);
+  reflectedLight.directDiffuse += I * BRDF_Lambert(material.diffuseColor) * (1. - gMetal); if (gTen > .5) reflectedLight.directDiffuse += directLight.color * vec3(.30, .085, .045) * saturate(.55 - abs(nl - .12)) * .55 * material.diffuseColor;
   reflectedLight.directDiffuse += directLight.color * (saturate(nl * .6 + .4)) * tuy * mix(vec3(1.), material.diffuseColor, .55) * .10;
-  if (gParlak > .001) { vec3 H = normalize(directLight.direction + geometryViewDir); float th = dot(gYon, H), an = pow(max(0., 1. - th * th), gSert * .5), iz = pow(saturate(dot(geometryNormal, H)), gSert); float s = mix(iz, an * smoothstep(-.1, .5, nl), gMetal > .5 || gCila > .5 ? 0. : .8); reflectedLight.directDiffuse += directLight.color * s * gParlak * mix(vec3(.32), material.diffuseColor, .65); } }
+  if (gParlak > .001) { vec3 H = normalize(directLight.direction + geometryViewDir); float th = dot(gYon, H), an = pow(max(0., 1. - th * th), gSert * .5), iz = pow(saturate(dot(geometryNormal, H)), gSert); float s = iz * smoothstep(-.05, .3, nl); reflectedLight.directDiffuse += directLight.color * s * gParlak * mix(vec3(.32), material.diffuseColor, .65); } }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
   reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert(material.diffuseColor) * (1. - gMetal);
   float nv = saturate(dot(geometryNormal, geometryViewDir)); reflectedLight.indirectDiffuse += irradiance * pow(1. - nv, 3.) * gTuy * uTuy * mix(vec3(1.), material.diffuseColor, .5) * .05; }
@@ -86,14 +89,14 @@ const RENK_F = /* glsl */`
   float L = log2(max(uEnAz * mpp / parca, 1e-4)), kat = clamp(floor(L), 0., 7.), gec = L < 0. ? 0. : smoothstep(.05, .62, L - floor(L)); if (L > 7.) gec = 0.;
   float s1 = parca * exp2(kat), px1 = s1 / mpp; Doku dk = sec(tur, k / s1, cev, px1); vec2 orta = dk.c * s1;
   if (gec > .002) { float s2 = s1 * 2.; Doku d2 = sec(tur, k / s2, cev, px1 * 2.); dk.g = mix(dk.g, d2.g, gec); dk.ao = mix(dk.ao, d2.ao, gec); dk.tel = mix(dk.tel, d2.tel, gec); if (gec > .5) orta = d2.c * s2; }
-  float ince = smoothstep(4.5, 15., px1); dk.g *= mix(.52, 1., ince); dk.ao = mix(mix(.80, dk.ao, .58), dk.ao, ince);
-  float uzak = smoothstep(7.5, 5., L); dk.g *= mix(.35, 1., uzak); dk.ao = mix(.86, dk.ao, uzak);
+  float ince = smoothstep(4.5, 15., px1); dk.g *= mix(.52, 1., ince); float dog = tur == 7 || tur == 9 ? 1. : 0.; dk.ao = mix(mix(mix(1., .80, dog), dk.ao, .58), dk.ao, ince);
+  float uzak = smoothstep(7.5, 5., L); dk.g *= mix(.35, 1., uzak); dk.ao = mix(mix(1., .86, dog), dk.ao, uzak);
   if (uOru.w > .5) { float sy = floor((vWP.y - uOru.x) / uOru.z) * uOru.z; float ac = fract(atan(vWP.z - uOruS.y, vWP.x - uOruS.x) / 6.28318 + uOruS.w); float e = uOru.y - ac * uOruS.z - hs1(vec2(floor(ac * 260.), 1.)) * uOru.z * .8 * step(uOruS.z, 0.); if (sy > e) discard; totalEmissiveRadiance += vec3(1., .82, .55) * smoothstep(uOru.z * 2.5, 0., e - sy) * .4; }
-  if (uJakVar > .5) { vec2 ju = (kat > .5 || gec > .3 ? k : orta) / uKBoy; ju = clamp(ju, vec2(.001), vec2(.999)); vec4 j = textureGrad(uJak, ju, dFdx(k) / uKBoy * .8, dFdy(k) / uKBoy * .8); diffuseColor.rgb *= j.rgb; diffuseColor.a *= j.a; if (diffuseColor.a < .35) discard; totalEmissiveRadiance += j.rgb * uIsima; }
-  float rs = hs1(floor(orta / s1) + 11.); bool ipli = tur >= 1 && tur != 10 && tur != 11 && tur != 0 && tur != 13;
+  if (uJakVar > .5) { vec2 ju = k / uKBoy; ju = clamp(ju, vec2(.001), vec2(.999)); vec4 j = textureGrad(uJak, ju, dFdx(k) / uKBoy * .8, dFdy(k) / uKBoy * .8); diffuseColor.rgb *= j.rgb; diffuseColor.a *= j.a; if (diffuseColor.a < .35) discard; totalEmissiveRadiance += j.rgb * uIsima; }
+  float rs = hs1(floor(orta / s1) + 11.); bool ipli = tur == 7; bool kum = tur == 1 || tur == 2 || tur == 4 || tur == 6 || tur == 9 || tur == 12 || tur == 15; if (tur == 11) { float n1 = gur(vec2(k.x * 2.1, k.y * 26.)), n2 = gur(vec2(k.x * .7 + 3., k.y * 7.)); diffuseColor.rgb *= .80 + .26 * n1 + .20 * n2; }
   if (ipli) diffuseColor.rgb *= .93 + .14 * rs; diffuseColor.rgb *= mix(1., dk.ao, tur == 11 ? 1. : .82) * (1. + dk.tel * .13);
   if (ipli) { float ld = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(vec3(ld), diffuseColor.rgb, 1. + (1. - dk.ao) * .55); }
-  gTuy = ipli ? (tur == 6 || tur == 12 ? 1.5 : tur == 5 || tur == 9 ? .35 : 1.) : 0.; gMetal = tur == 10 ? 1. : 0.; gParlak = max(vT.w, 0.); gCila = (tur == 0 || tur == 13) && vT.w > .01 ? 1. : 0.; gSert = gCila > .5 ? 110. : tur == 5 ? 26. : tur == 10 ? 90. : tur == 9 ? 12. : 30.;
+  gTen = tur == 14 ? 1. : 0.; gTuy = ipli ? .8 : kum ? .30 : gTen * .5; gMetal = tur == 10 ? 1. : 0.; float tb = tur == 5 ? .30 : tur == 8 ? .10 : tur == 11 ? .14 : tur == 13 ? .22 : tur == 9 ? .10 : tur == 14 ? .16 : tur == 3 ? .03 : 0.; gParlak = max(vT.w, tb); gCila = (tur == 0 || tur == 13 || tur == 5 || tur == 11) && vT.w > .01 ? 1. : 0.; gSert = gCila > .5 ? (tur == 11 ? 60. : 110.) : tur == 5 ? 46. : tur == 10 ? 90. : tur == 14 ? 18. : 22.;
 `;
 const NORMAL_F = /* glsl */`
   { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 t0 = dFdx(k), t1 = dFdy(k); if (tur == 8) { t0.y *= .3; t1.y *= .3; }
