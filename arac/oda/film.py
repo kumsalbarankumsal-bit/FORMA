@@ -55,5 +55,5 @@ if __name__ == "__main__":
             def kare():
                 """zemin bütün karelerin ortancasıdır (pürüzsüz, titremeyen çim); yalnız kımıldayan yer o karenin kendisinden gelir"""
                 for i, u in enumerate(U):
-                    u = u.astype("f4"); f = np.abs(yay(u - med, 1)).max(-1); m = np.clip((f - .030) / .045, 0, 1); m = np.clip(yay(np.maximum.reduce([np.roll(np.roll(m, dx, 1), dy, 0) for dx in (-2, 0, 2) for dy in (-2, 0, 2)]), 1), 0, 1)[..., None]; yield sekiz(med + (u - med) * m, i)
+                    u = u.astype("f4"); f = np.abs(yay(u - med, 1)).max(-1); m = np.clip((f - .030) / .045, 0, 1); m = m * np.clip((yay(m, 5) - .09) / .07, 0, 1); m = np.clip(yay(np.maximum.reduce([np.roll(np.roll(m, dx, 1), dy, 0) for dx in (-2, 0, 2) for dy in (-2, 0, 2)]), 1), 0, 1)[..., None]; yield sekiz(med + (u - med) * m, i)
             yaz(kare(), C + "/saha.mp4", en, h, 24, int(sys.argv[6]) if len(sys.argv) > 6 else 5000); json.dump({"ust": round(1 - j["ust"], 5), "boy": round(j["ust"] - j["alt"], 5)}, open(V, "w")); print(os.path.getsize(C + "/saha.mp4") / 1e6, "MB")
