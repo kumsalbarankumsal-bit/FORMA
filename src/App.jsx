@@ -3788,6 +3788,15 @@ const yorgunlukKat = (p, dk) => {
   if (dk <= esik) return 1;
   return clamp(1 - ((dk - esik) / 90) * (1.25 - k) * 1.6, 0.62, 1);
 };
+/* ── LİG MAÇINDA GÜÇ ── takımın kendi gücü son yedi günün gerçek çalışmasıyla büyür: haftalık hedef tutuluyorsa maç çoğunlukla kazanılır,
+   hiç çalışılmayan haftada kaybedilir. Rakip, kulübün ligindeki yerine göre takımın çevresinde durur; büyük rakip yine zordur. Uyku saatindeki dakika sayılmaz. */
+function ligGuc(d, fx, tarih, takim = null) {
+  const T = takim != null ? takim : takimGucu(ilkOnbir({ ...d, oyuncular: onizleme(d, tarih) }, "lig").onbir).takimOVR; const r = ritimAl(d); let dk = 0;
+  for (let i = 0; i < 7; i++) for (const s of (d.antrenman || {})[addDays(tarih, -i)] || []) if (s && !(s.saat != null && uykuPencereMi(Number(s.saat), r))) dk += Number(s.dakika) || 0;
+  const oran = clamp(dk / (clamp(Number(((d.ib || {}).plan || {}).haftaSaat) || 20, 1, 80) * 60), 0, 1.4); const [lo, hi] = KADEME_BANT[(d.kulup || {}).kademe] || [50, 60];
+  return { oran, biz: clamp(T * Math.exp(0.40 * (oran - 0.70)), 20, 97), rakip: clamp(fx && fx.derbi ? T + 3 : T + ((fx && fx.rakipOVR ? fx.rakipOVR : lo + (hi - lo) * 0.35 + 1.5) - (lo + (hi - lo) * 0.35 + 1.5)) * 0.45, 25, 97) };
+}
+const ligRakip = (d, fx, tarih) => { try { return fx.tur && fx.tur !== "lig" ? fx.rakipOVR : Math.round(ligGuc(d, fx, tarih).rakip); } catch (e) { return fx.rakipOVR; } };
 function macOyna(d, fx, tarih, ton = "sakin", hedefPid = null) {
   const rng = rngFor(tarih, d.kulup.ad, d.sezon.no, fx.no);
   const kol = fx.tur === "milli" ? "milli" : "lig";
@@ -3796,10 +3805,11 @@ function macOyna(d, fx, tarih, ton = "sakin", hedefPid = null) {
   const calisanlar = new Set(bugunSeans.map((s) => s.pid));
   const denemeVar = bugunSeans.some((s) => s.tur === "deneme");
   const kacinilan = enKacinilan(d, tarih);
-  const { takimOVR, hatGucu } = takimGucu(onbir);
+  let { takimOVR, hatGucu } = takimGucu(onbir);
+  const lg = fx.tur === "lig" ? ligGuc(d, fx, tarih, takimOVR) : null; if (lg && takimOVR > 0) { const o = lg.biz / takimOVR; hatGucu = Object.fromEntries(Object.entries(hatGucu).map(([k, v]) => [k, v * o])); takimOVR = lg.biz; }
   const hucum = Math.max(20, hatGucu.ATT || takimOVR * 0.8);
   const defans = Math.max(20, ((hatGucu.DEF || takimOVR * 0.8) * 0.75 + (hatGucu.GK || takimOVR * 0.7) * 0.25));
-  const rOVR = fx.derbi ? sonHaftaOrt(d, tarih) + 4 : fx.rakipOVR;
+  const rOVR = lg ? lg.rakip : fx.derbi ? sonHaftaOrt(d, tarih) + 4 : fx.rakipOVR;
   const rHucum = rOVR, rDefans = rOVR;
   const eskiTaktik = TAKTIKLER[d.sezon.taktik] || TAKTIKLER.kontra;
   const aktT = (d.taktikler || []).find((t) => t.id === d.aktifTaktik) || { ayar: varsayilanTaktik() };
@@ -3827,7 +3837,7 @@ function macOyna(d, fx, tarih, ton = "sakin", hedefPid = null) {
   lBiz *= kosul.zemin * (0.86 + ortaHakim * 0.3);
   lRak *= kosul.zemin * (1.14 - ortaHakim * 0.3);
   if ((d.bonus || {}).altinForma) lBiz *= 1.14;      /* Altın Forma: maç günü hücum gücü */
-  lBiz = clamp(lBiz, 0.15, 4.5); lRak = clamp(lRak, 0.15, 4.5);
+  lBiz = clamp(lBiz, 0.15, 4.5); lRak = clamp(lRak, 0.15, 4.5); if (lg) { /* lig maçında toplam gol gerçekçi kalır, aradaki fark korunur */ const top = lBiz + lRak, b = Math.min(1, (2.2 + 0.25 * (top - 2.2)) / top); if (top > 2.2) { lBiz *= b; lRak *= b; } }
   const T = DEVRE_TON[ton] || DEVRE_TON.sakin;
   const skorFarki0 = 0;
   const gb1 = poisson(lBiz / 2, rng), gr1 = poisson(lRak / 2, rng);
@@ -4688,7 +4698,7 @@ function smUret(d, bugun, kapsam) {
     skor: son ? `${son.golBiz}-${son.golRak}` : "", rakip: son ? son.rakip : (fx ? fx.rakip : "rakip"),
     adam: son && son.adam ? oyK(son.adam) : "kaptan", reyting: son && son.adam ? son.adam.reyting.toFixed(2) : "—",
     xg: son ? Number(son.xgBiz.toFixed(2)) : 0, gol: son ? son.golBiz : 0,
-    rovr: son ? son.rakipOVR : (fx ? fx.rakipOVR : tovr),
+    rovr: son ? son.rakipOVR : (fx ? ligRakip(d, fx, bugun) : tovr),
     zayifAd: zayif ? oyA(zayif.oyuncu) : "", zayifOvr: zayif ? Math.round(matchOVR(zayif.oyuncu)) : 0,
     kayip: zayif ? zayif.kayip : 0, gun: zayif ? gunAnt(zayif.oyuncu) : 0,
     enIyiAd: enIyi ? oyK(enIyi) : "", enIyiOvr: enIyi ? Math.round(matchOVR(enIyi)) : 0,
@@ -4698,7 +4708,7 @@ function smUret(d, bugun, kapsam) {
     eksik: eksik.map((x) => oyK(x)).join(", ") || "kimse", stad: d.kulup.stad || "tesisler",
     derbi: fx ? fx.derbi : false, evSahibi: fx ? (fx.evSahibi ? d.kulup.ad : fx.rakip) : "",
   };
-  if (fx) { V.rakip = fx.rakip; V.rovr = fx.rakipOVR; V.hafta = fx.no; }
+  if (fx) { V.rakip = fx.rakip; V.rovr = ligRakip(d, fx, bugun); V.hafta = fx.no; }
   const kullanilan = new Set();
   const hesapSec = (tur, ton) => {
     let uy = SM_HESAP.filter((x) => x.tip === tur && !kullanilan.has(x.k));
@@ -5055,7 +5065,10 @@ function senkronize(d, bugun, simdiDk) {
     const t = addDays(s.gunluk.sonIslenen, 1);
     s = gunUygula(s, t);
     const fx = s.sezon.fikstur.find((f) => f.tarih === t && !f.oynandi && !f.ertelendi);
-    if (fx) s = macSonuIsle(s, macOyna(s, fx, t, "sakin"));
+    if (fx && s.devreBekleyen && s.devreBekleyen.no !== fx.no) { const eski = s.sezon.fikstur.find((f) => f.no === s.devreBekleyen.no && !f.oynandi); if (eski) s = macSonuIsle(s, macOyna(s, eski, s.devreBekleyen.tarih, "sakin")); }
+    /* dün akşamki maç sabaha kadar bekler: erken yatan da maçını izler. Daha eskileri kendi oynanır */
+    if (fx && t === addDays(bugun, -1)) s = { ...s, devreBekleyen: { no: fx.no, tarih: t } };
+    else if (fx) s = macSonuIsle(s, macOyna(s, fx, t, "sakin"));
     s = { ...s, gunluk: { ...s.gunluk, sonIslenen: t } };
   }
   /* Maç seni bekler. Yalnızca 3 günden eski kalmış maç kendiliğinden kapanır. */
@@ -5195,7 +5208,7 @@ function scoutRaporu(d, fx, bugun) {
   const hedefOyuncu = zayif ? d.oyuncular.find((p) => p.id === zayif.oyuncu.id) : formda;
   const hedefDk = 60 + rint(rng, 0, 3) * 15;
   const hedefSoru = 20 + rint(rng, 0, 4) * 10;
-  return { hafta: Math.floor(gunFark(fx.tarih, d.sezon.baslangic) / 7) + 1, rakip: fx.rakip, rakipOVR: fx.rakipOVR,
+  return { hafta: Math.floor(gunFark(fx.tarih, d.sezon.baslangic) / 7) + 1, rakip: fx.rakip, rakipOVR: ligRakip(d, fx, bugun),
     dizilis: ["4-4-2", "4-3-3", "3-5-2", "4-2-3-1"][rint(rng, 0, 3)], guclu, zayifYon,
     talimatOyuncu: hedefOyuncu ? hedefOyuncu.ad : "—", hedefDk, hedefSoru };
 }
@@ -5649,7 +5662,7 @@ Yalnızca şu JSON'u döndür, başka hiçbir şey yazma:
 }
 /* ── Maç öncesi taktik brifingi ── */
 async function aiMacBrifing(d, fx, bugun) {
-  return claude([{ role: "user", content: `${PERSONA}\n\n${aiBaglam(d, bugun)}\n\nBUGÜNKÜ RAKİP: ${fx.rakip}, gücü ${fx.rakipOVR}, ${fx.evSahibi ? "iç saha" : "deplasman"}${fx.derbi ? ", DERBİ" : ""}.
+  return claude([{ role: "user", content: `${PERSONA}\n\n${aiBaglam(d, bugun)}\n\nBUGÜNKÜ RAKİP: ${fx.rakip}, gücü ${ligRakip(d, fx, bugun)}, ${fx.evSahibi ? "iç saha" : "deplasman"}${fx.derbi ? ", DERBİ" : ""}.
 Maç öncesi kısa bir taktik brifingi ver: (1) bu maçta en kritik oyuncumuz kim ve neden, (2) rakibin bizi nereden zorlayacağı, (3) tek bir talimat. En fazla 5 cümle.` }], 600);
 }
 /* ── Sezon yol haritası: hedef tarihe kadar plan ── */
@@ -6246,7 +6259,7 @@ function AnaSayfa(props) {
         : "Antrenmandaki emek sahada karşılığını buluyor. Reytingler güvenilir.",
       e: ["Analiz", `Tavan ${Math.round(g.tavan)}`], git: ["kulup", "olcum"] });
     if (sonraki) H.push({ b: `Sırada ${sonraki.rakip}`,
-      m: `${sonraki.evSahibi ? "İç sahada" : "Deplasmanda"} oynanacak. Rakip gücü ${sonraki.rakipOVR}. ${sonraki.derbi ? "Derbi havası şimdiden hissediliyor." : ""}`,
+      m: `${sonraki.evSahibi ? "İç sahada" : "Deplasmanda"} oynanacak. Rakip gücü ${ligRakip(d, sonraki, bugun)}. ${sonraki.derbi ? "Derbi havası şimdiden hissediliyor." : ""}`,
       e: ["Maç Önizleme", `${sonraki.hafta}. Hafta`], git: ["mac"] });
     H.push({ b: `Haftalık çıktı: ${c.dk} dakika`,
       m: `${c.gun} gün çalışıldı, isabet %${Math.round(c.dogruluk * 100)}. ${c.dk >= HAFTALIK_DK * 0.9 ? "Hedef karşılandı." : "Hedefin altında kalındı."}`,
@@ -6334,8 +6347,8 @@ function AnaSayfa(props) {
           {sonraki.tarih === bugun ? "bugün" : gunFark(sonraki.tarih, bugun) + " güne"}</span>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <Kutu etiket="RAKİP GÜCÜ" deger={sonraki.rakipOVR} renk={P.hi} />
-        <Kutu etiket="BİZİM GÜÇ" deger={Math.round(takimGucu(ilkOnbir({ ...d, oyuncular: onizleme(d, bugun) }, "lig").onbir).takimOVR)} renk={T2.ikinci} />
+        <Kutu etiket="RAKİP GÜCÜ" deger={ligRakip(d, sonraki, bugun)} renk={P.hi} />
+        <Kutu etiket="BİZİM GÜÇ" deger={Math.round(ligGuc(d, sonraki, bugun).biz)} renk={T2.ikinci} />
         <Kutu etiket="DİZİLİŞ" deger={d.sezon.formasyon} renk={P.mid} />
       </div>
     </> : <div style={{ fontSize: 15.5, color: P.lo }}>Sırada maç yok.</div>}
@@ -11727,7 +11740,7 @@ function hikayeUret(d, bugun, od) {
   try {
     const fx = (d.sezon.fikstur || []).find((f) => f.tarih === bugun && !f.oynandi && !f.ertelendi);
     if (fx) out.push({ id: "mac", ad: "Maç", ik: "top", renk: ["#998BD0", "#D579A5"], slaytlar: [
-      { tip: "mac", ust: `BUGÜN · ${d.ayarlar.macSaati || "21:00"}`, mac: { rakip: fx.rakip, evSahibi: fx.evSahibi, rakipOVR: fx.rakipOVR, gelecek: true, derbi: fx.derbi } },
+      { tip: "mac", ust: `BUGÜN · ${d.ayarlar.macSaati || "21:00"}`, mac: { rakip: fx.rakip, evSahibi: fx.evSahibi, rakipOVR: ligRakip(d, fx, bugun), gelecek: true, derbi: fx.derbi } },
       { tip: "cta", ust: "MAÇ GÜNÜ", baslik: "Kadroyu çalışarak kur", metin: "Maç saatine kadar girdiğin her seans bugünkü ilk 11'i belirler.", eylem: ["mac"], dugme: "Maç Merkezi" }] });
   } catch (e) {}
   out.push({ id: "seri", ad: "Seri", ik: "alev", renk: ["#F4C558", "#CD607C"], slaytlar: [
@@ -12190,7 +12203,7 @@ function Lobi(p) {
   const hk = useMemo(() => (od ? hikayeUret(d, bugun, od) : []), [d, bugun]);
   const hamle = useMemo(() => { try { return siradakiHamle(d, bugun, kilitli); } catch (e) { return null; } }, [d, bugun, kilitli]);
   const kuyruk = useMemo(() => { try { return tekrarKuyrugu(d, bugun); } catch (e) { return []; } }, [d, bugun]);
-  const takimOVR = useMemo(() => { try { return Math.round(takimGucu(ilkOnbir({ ...d, oyuncular: onizleme(d, bugun) }, "lig").onbir).takimOVR); } catch (e) { return null; } }, [d, bugun]);
+  const takimOVR = useMemo(() => { try { return Math.round(ligGuc(d, null, bugun).biz); } catch (e) { return null; } }, [d, bugun]);
   if (!od) return <AnaSayfa {...p} />;
   const o = od.o;
   const lig = ligCanli(od.lig, od.gunluk, simdi);
@@ -12448,7 +12461,7 @@ function Lobi(p) {
         {fx ? <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Arma k={d.kimlik} ad={d.kulup.ad} boy={36} />
           <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
-            <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 21, color: "#fff", lineHeight: 1 }}>{takimOVR != null ? takimOVR : "–"}<span style={{ color: AR.lo, margin: "0 6px", fontSize: 16.25 }}>vs</span>{fx.rakipOVR || "–"}</div>
+            <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 21, color: "#fff", lineHeight: 1 }}>{takimOVR != null ? takimOVR : "–"}<span style={{ color: AR.lo, margin: "0 6px", fontSize: 16.25 }}>vs</span>{ligRakip(d, fx, bugun) || "–"}</div>
             <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, lineHeight: 1.35 }}>{fx.rakip} · kazanırsan sandık</div></div>
           <Arma ad={fx.rakip} boy={36} />
         </div> : <div style={{ fontSize: 15.5, color: AR.mid }}>Fikstür bekleniyor.</div>}
@@ -17019,7 +17032,7 @@ function CiktiPaneli({ d, bugun }) {
         <div style={{ fontSize: 15.5, color: P.mid, lineHeight: 1.7, marginBottom: 11 }}>{oyA(zayif.oyuncu)} ({zayif.ovr}) — takımı {zayif.kayip} puan aşağı çekiyor.</div></>}
       <div style={{ ...T.etiket, color: P.altin, letterSpacing: 0.4, marginBottom: 5 }}>GELECEK HAFTA</div>
       {gelecek.map((f) => <div key={f.no} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", fontSize: 15.5, color: P.mid }}>
-        <span>{kisaTarih(f.tarih)} · {f.rakip}</span><span style={T.sayi}>OVR {f.rakipOVR}</span></div>)}
+        <span>{kisaTarih(f.tarih)} · {f.rakip}</span><span style={T.sayi}>Güç {ligRakip(d, f, bugun)}</span></div>)}
       {(d.manset || []).slice(-2).map((m, i) => <div key={i} style={{ marginTop: 11, paddingTop: 9, borderTop: `1px solid ${P.cizgi}`, fontFamily: FN, fontSize: 16.25, color: "#F3EDE2", fontStyle: "italic" }}>{m}</div>)}
     </Panel>}
     {g === "kunye" && <Panel holo>
@@ -17268,7 +17281,7 @@ function MacEkrani({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1
     <Panel>
       <Bas sag={<span style={{ ...T.etiket, color: d.sezon.ertelemeHakki ? P.teal : P.lo }}>Erteleme {d.sezon.ertelemeHakki}</span>}>Sonraki 5 Maç</Bas>
       {gelecek.length === 0 ? <div style={{ fontSize: 15.5, color: P.lo }}>Sezon fikstürü tamamlandı.</div> : gelecek.map((f, i) => {
-        const ovr = f.derbi ? Math.round(sonHaftaOrt(d, bugun) + 4) : f.rakipOVR;
+        const ovr = ligRakip(d, f, bugun);
         return <div key={f.no} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 10px", marginBottom: 6, clipPath: CS,
           background: f.derbi ? "linear-gradient(90deg, rgba(163,94,85,0.20), rgba(163,94,85,0.03))" : i === 0 ? "linear-gradient(90deg, rgba(103,125,143,0.18), rgba(103,125,143,0.02))" : "rgba(255,255,255,0.028)",
           boxShadow: `inset 0 0 0 1px ${f.derbi ? P.kirmizi + "55" : i === 0 ? P.cizgiSert : P.cizgi}` }}>
