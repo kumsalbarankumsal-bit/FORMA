@@ -3,7 +3,6 @@ let T = null; let isler = 0;
 /* CSS zoom altında ölçü: Chrome gerçek pikseli, eski Safari ölçeksiz pikseli verir */
 let _z = null; export const zoomTam = () => { if (_z == null) { try { const e = document.createElement("div"); e.style.cssText = "position:absolute;visibility:hidden;left:0;top:0;width:100px;height:1px;zoom:2"; document.body.appendChild(e); _z = e.getBoundingClientRect().width > 150; e.remove(); } catch (e) { _z = true; } } return _z; };
 const yaziYukle = async () => { if (!document.fonts || !document.fonts.load) return; const l = ['900 60px "Anybody Variable"', '600 30px "Shantell Sans Variable"', '900 40px "Besley Variable"', '700 20px "Atkinson Hyperlegible Next Variable"']; await Promise.race([Promise.all(l.map((f) => document.fonts.load(f, "FORMA ĞÜŞİÖÇ ğüşıöç 0123").catch(() => 0))), new Promise((r) => setTimeout(r, 7000))]); };
-export const evrenVar = () => !!(T && T.ev);
 /* secenek: kalite, az, v, tel, ses, ustunde, sec, oran(0..1) */
 export async function evrenAl(yuva, o) {
   const no = ++isler; const oran = o.oran || (() => {});

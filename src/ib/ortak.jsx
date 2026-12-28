@@ -13,7 +13,6 @@ export const tarihGun = (t) => (t ? tarihNesne(t).toLocaleDateString("tr-TR", { 
 export const haftaBasi = (t) => { const d = tarihNesne(t); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
 export const kalanYazi = (g) => (g == null ? "" : g === 0 ? "bugün" : g === 1 ? "yarın" : g === -1 ? "dün" : g > 0 ? (g >= 60 ? `${Math.round(g / 30.4)} ay sonra` : g >= 14 ? `${Math.round(g / 7)} hafta sonra` : `${g} gün sonra`) : `${-g} gün gecikti`);
 export const kimlik = (on = "x") => on + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const saatYazi = (dk) => { const s = Math.floor(dk / 60), m = Math.round(dk % 60); return s ? (m ? `${s} sa ${m} dk` : `${s} sa`) : `${m} dk`; };
 
 /* ── ikonlar: 24'lük çizgi ikonlar ── */
 const YOL = {
@@ -72,12 +71,6 @@ export function Pencere({ baslik, alt, kapat, children, genis }) {
     <div className="ib-pafta-bas"><div><h3 style={{ fontSize: 19 }}>{baslik}</h3>{alt && <p>{alt}</p>}</div><button type="button" className="ib-ikon-dugme" onClick={kapat} aria-label="Kapat"><Ik ad="kapat" /></button></div>
     {children}</div></div>;
 }
-export function Cekmece({ baslik, alt, kapat, children }) {
-  useKapat(kapat);
-  return <div className="ib-perde" onClick={kapat}><aside className="ib-cekmece" role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
-    <div className="ib-pafta-bas"><div><h3 style={{ fontSize: 19 }}>{baslik}</h3>{alt && <p>{alt}</p>}</div><button type="button" className="ib-ikon-dugme" onClick={kapat} aria-label="Kapat"><Ik ad="kapat" /></button></div>
-    {children}</aside></div>;
-}
 
 /* ── onay kutusu: tik kendini çizer ── */
 export function Onay({ isaretli, degis, etiket }) {
@@ -91,16 +84,6 @@ function Rakam({ n, buyuk }) {
   return <span className={"ib-rakam" + (buyuk ? " ib-rakam-b" : "")} aria-hidden="true"><span className="ib-rakam-serit" style={{ transform: `translateY(${-n * h}px)` }}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <span key={k}>{k}</span>)}</span></span>;
 }
 export function Rakamlar({ deger, hane = 2, buyuk }) { const s = String(Math.max(0, Math.floor(deger))).padStart(hane, "0"); return <span className="ib-rakamlar">{s.split("").map((c, i) => <Rakam key={s.length - i} n={Number(c)} buyuk={buyuk} />)}</span>; }
-export function GeriSayim({ hedefMs, buyuk = false, saniye = false }) {
-  const simdi = useSaat(saniye ? 1000 : 20000); const f = Math.max(0, hedefMs - simdi);
-  const gun = Math.floor(f / 86400000), sa = Math.floor((f % 86400000) / 3600000), dk = Math.floor((f % 3600000) / 60000), sn = Math.floor((f % 60000) / 1000);
-  return <span className="ib-sayac" role="timer" aria-label={`${gun} gün ${sa} saat ${dk} dakika kaldı`}>
-    <span className="ib-sayac-grup"><Rakamlar deger={gun} hane={Math.max(3, String(gun).length)} buyuk={buyuk} /><small>gün</small></span>
-    <span className="ib-sayac-grup"><Rakamlar deger={sa} buyuk={buyuk} /><small>saat</small></span>
-    <span className="ib-sayac-grup"><Rakamlar deger={dk} buyuk={buyuk} /><small>dakika</small></span>
-    {saniye && <span className="ib-sayac-grup"><Rakamlar deger={sn} buyuk={buyuk} /><small>saniye</small></span>}
-  </span>;
-}
 
 /* ── damga: tamamlanan işin üstüne vurulur ── */
 export function Damga({ children, vur, renk }) { return <span className={"ib-damga" + (vur ? " ib-damga-vur" : "")} style={renk ? { color: renk } : undefined}>{children}</span>; }

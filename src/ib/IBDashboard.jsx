@@ -29,8 +29,6 @@ export const IB_EKRAN = [
 ];
 const EKRAN = IB_EKRAN;
 const SimDugme = (q) => <button type="button" {...q} className={"ib-dugme ib-dugme-ince" + (q["aria-pressed"] === false || q["aria-pressed"] === undefined ? " ib-dugme-ikincil" : "")} />;
-const oku = (k, v) => { try { return window.localStorage.getItem(k) || v; } catch (e) { return v; } };
-const yazYerel = (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) {} };
 
 /* ilk kurulum: hedefler ve varsa öğretmen tahminleri */
 function Kurulum({ ib, yaz, kapat }) {

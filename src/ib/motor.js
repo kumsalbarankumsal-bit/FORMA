@@ -44,7 +44,6 @@ export function notHesap(yuzde, sinir) {
   const alt = b[g - 1], ust = b[g]; const k = ust > alt ? kis((yuzde - alt) / (ust - alt), 0, 0.99) : 0;
   return g + k;
 }
-export const yuzdeNot = (n, sinir) => (n <= 1 ? 0 : sinir[kis(Math.round(n), 2, 7) - 2]);
 const agirlikliSon = (l) => { /* yeni ölçüm daha çok sayılır: 1, .6, .36 … */ let t = 0, w = 0; for (let i = l.length - 1, k = 1; i >= 0; i--, k *= 0.6) { t += (l[i].puan / l[i].max) * 100 * k; w += k; } return w ? t / w : null; };
 
 export function dersHesap(ib, did) {

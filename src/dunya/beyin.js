@@ -181,7 +181,6 @@ export function planOner(H, d, gruplar, bas, dok = null) {
   return out;
 }
 export function planOzet(H, d, gruplar, g) { const s = {}; let n = 0; for (const x of g) for (const B of BLOK) if (x[B.id]) { n++; const k = pidDers(gruplar, x[B.id]) || x[B.id]; s[k] = (s[k] || 0) + 90; } return { blok: n, dk: n * 90, ders: H.koc.dagitim.map((x) => ({ id: x.id, ad: x.ad, plan: s[x.id] || 0, ideal: x.plan })), eksik: DERS_SIRA.filter((x) => !s[x]) }; }
-export const haftaListe = (bugun, n = 4) => Array.from({ length: n }, (_, i) => gunEkle(haftaBasi(bugun), i * 7));
 
 /* ══ GELEN KUTUSU ══ kayıttan çıkan iletiler; her birinin sonunda verilecek gerçek bir karar var */
 export function gelenKutusu(H, d, gruplar, sz) {

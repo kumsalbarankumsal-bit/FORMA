@@ -40,13 +40,6 @@ export function sozSec(H, bas) {
 }
 export function sozGecmis(H, d, n = 8) { const bu = haftaBasi(H.bugun); return Object.entries(sozAl(d)).filter(([b, s]) => b < bu && s && s.tur !== "yok").sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, n).map(([bas, s]) => ({ bas, s, du: sozDurum(H, bas, s) })); }
 
-/* ── KONUK ── bugün kapıda kim var; "sonra gel" denen o gün bir daha gelmez */
-export function konuklar(H, d) {
-  const y = nes(nes(d.y81).konuk), bu = haftaBasi(H.bugun); const l = []; const T = H.takvim; const yakin = T.acik.filter((t) => t.tur !== "diger"); const en = yakin[0];
-  const olc = H.dersler.filter((x) => { const s = H.ib.olcum.filter((o) => o.did === x.id).slice(-1)[0]; return !s || gunFarki(H.bugun, s.tarih) > 42; });
-  const koor = T.geciken.length || (en && en.kalan <= 10); if (T.geciken.length || (en && en.kalan <= 3)) l.push("koordinator"); if (!sozAl(d)[sozHafta(H, d)]) l.push("muhabir"); if (koor && !l.includes("koordinator")) l.push("koordinator"); if (olc.length) l.push("gozlemci");
-  return l.filter((k) => y[k] !== H.bugun);
-}
 
 /* ── AFİŞİN ALTI ── Ekin'in notu: o haftanın gerçek sayıları */
 const EK = ["Çayı burada da bulduk.", "Bavulun kilidi takılıyor, dönünce yağlarım.", "Otobüsün arkası bütün yol şarkı söyledi.", "Yağmur yedik ama kimse şikâyet etmedi.", "Deplasman tribünü maç bitince de susmadı.", "Isınmada herkes senin notlarını konuşuyordu.", "Koridorda bu hafta için yer açtım.", "Rakip hoca kapıda durup elini uzattı.", "Flamayı katlamadan getirdim.", "Top toplayan çocuk senin adını sordu.", "Trende yanıma oturan da öğrenciydi.", "Buranın çimi ağır, bizimkiler yine de koştu."];

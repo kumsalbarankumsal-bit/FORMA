@@ -3,7 +3,7 @@
 Electron ile yazılmış kabuk. Derlenmiş site (`dist/`) uygulamanın içinde `site/` klasöründe gelir: internetsiz açılır.
 Sayfa yine https://forma-beta-tawny.vercel.app/ adresiyle açılır, dosyaları `main.js` içindeki `protocol.handle` verir. Böylece eski Mac uygulamasının kaydı, hesap ve bulut eşitlemesi sürer; yalnız `/api/` ve başka adresler ağa çıkar.
 
-- `main.js`: dosya sunumu, pencere (kapatınca gizlenir, Cmd+Q ile çıkar; yeri hatırlanır), menü çubuğu simgesi ve canlı sayaç, Dock rozeti ve ilerleme çubuğu, uygulama menüsü (Terzihane durakları, Büyütme %85–%300), uykudan uyanınca kontrol.
+- `main.js`: dosya sunumu, pencere (kapatınca gizlenir, Cmd+Q ile çıkar; yeri hatırlanır), menü çubuğu simgesi ve canlı sayaç, Dock rozeti ve ilerleme çubuğu, uygulama menüsü (Dünya durakları, Büyütme %85–%300), uykudan uyanınca kontrol.
 - `preload.js`: sayfaya `window.formaMac` köprüsünü açar: `durum(p)`, `goster()`, `on(cb)`, `surum`. Karşılığı `src/ib/bildirim.jsx` ve `src/App.jsx` (`eylemRef`).
 - `trayTemplate*.png`: menü çubuğu şablon simgesi.
 

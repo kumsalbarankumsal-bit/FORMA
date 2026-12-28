@@ -102,7 +102,7 @@ const ESKI = { odul: SES.odul, yukselme: () => { yaz("yuksel", "Seviye yükseldi
   sinavDogru: () => ani("dogru", 0.8), sinavYanlis: () => ani("hata", 0.7), hata: () => ani("hata", 0.6), uyari: () => { yaz("uyari", "Uyarı"); ani("uyari", 0.85); }, pomodoro: () => { yaz("mola", "Düdük: mola zamanı"); cal1("duduk", { no: 1, v: 0.40, stat: 0.4 }); ani("odul", 0.8, { t: 0.45 }); }, blokBitti: () => { yaz("mola", "Son düdük: blok bitti"); cal1("duduk", { no: 1, v: 0.40, stat: 0.4 }); cal1("duduk", { no: 2, t: 0.4, v: 0.40, stat: 0.4 }); ani("gunsonu", 0.85, { t: 1.2 }); tribunSes(["hey1", "hey2"], { t: 1.0, v: 0.7 }); }, gunTamam: () => { yaz("gun", "Gün tamam"); ani("gunsonu", 1); tribunSes(["bitis"], { t: 0.4, v: 0.55 }); },
   dudukBas: () => { yaz("duduk", "Başlama düdüğü"); cal1("duduk", { no: 0, v: 0.40, stat: 0.5 }); tribunSes(["hey1", "hey2"], { t: 0.2, v: 0.7 }); }, dudukSon: () => { yaz("duduk", "Son düdük"); for (const [n, t] of [[1, 0], [1, 0.38], [2, 0.80]]) cal1("duduk", { no: n, t, v: 0.40, sap: 0.004, stat: 0.5 }); tribunSes(["bitis"], { t: 1, v: 0.7 }); }, golBiz: SES.gol, golRakip: SES.golYedik, direk: SES.direk, pozisyon: () => tribunSes(["vah1", "vah2", "vah3"], { v: 0.9 }), galibiyet: zaf, maglubiyet: () => ani("yenilgi", 0.8), };
 /* küçük dokunuşlar bilerek sessiz */
-const SESSIZ = new Set(["tik", "dokun", "santim", "teyel", "kalem", "ilmek", "iplik", "makara", "makas", "gecis", "kapa", "ac", "carkTik", "xp", "sis"]);
+const SESSIZ = new Set(["tik", "dokun", "gecis", "kapa", "ac", "carkTik", "xp", "sis"]);
 
 const sonT = {}; const ARA = { sur: 160, kart: 60 };
 const olur = (ad, on) => { const n = Date.now(); if (n - (sonT[on + ad] || 0) < (ARA[ad] || 110)) return false; sonT[on + ad] = n; return true; };
@@ -110,11 +110,9 @@ export function cal(ad, g) { if (SESSIZ.has(ad)) { if (acik) kur(); return; } co
 /* eski ekranlar: buradaki karşılığı yoksa da eski tıkırtılar geri gelmez */
 export function calEski(ad) { if (SESSIZ.has(ad)) { if (acik) kur(); return true; } const f = ESKI[ad] || SES[ad]; if (f && acik && olur(ad, "e")) try { if (kur()) f(); } catch (e) {} return true; }
 export const hazir = () => !!D.tribun;
-/* sahne: oda, mac, iplik (gece göğü), eski */
+/* sahne: oda, mac, eski */
 export function sahne(ad, durak) { const y = ad !== K.sahne; K.sahne = ad; if (durak !== undefined) { K.durak = durak; if (durak !== "tunel" && durak !== "stat" && durak !== "atki") K.yakin = Math.min(K.yakin, 0.35); K.yakin = ad === "oda" ? (durak === "tunel" ? 1 : durak === "stat" || durak === "atki" ? 0.72 : durak === "kayit" ? 0.5 : 0.12) : K.yakin; } if (y && ad === "mac") { coskun = 0.45; tezBit = Date.now() + 14000; } if (C) sahnele(y ? 1.4 : 2.2); }
-export function kulak() {}
 export function ortam(v) { if (!C || v == null) return; coskun = kis(Number(v) || 0, 0, 1) * 0.45; sahnele(1.2); }
-export function natEl() {}
 export function muzikVar(v) { if (K.muzik === !!v) return; K.muzik = !!v; sahnele(1.2); }
 /* masanın hâli: yağmur 0–1, tribünün doluluğu 0–1 */
 export function masaHal({ yagmur, dolu } = {}) { let y = 0; if (yagmur !== undefined && Math.abs(yagmur - K.yagmur) > 0.02) { K.yagmur = kis(yagmur, 0, 1.3); y = 1; } if (dolu !== undefined && Math.abs(dolu - K.dolu) > 0.02) { K.dolu = kis(dolu, 0, 1); y = 1; } if (y && C) sahnele(3); }
@@ -129,6 +127,5 @@ export function film() { if (!acik || !kur()) return () => {}; yaz("film", "Haft
 /* günün hâli: geç saatte tek piyano, sınava az kala gerilim, odak seansında sessizlik */
 export function hal({ gece, gerilim, odak } = {}) { const e = JSON.stringify([K.gece, K.gerilim, K.odak]); if (gece !== undefined) K.gece = !!gece; if (gerilim !== undefined) { K.gerilim = Number(gerilim) || 0; } if (odak !== undefined) K.odak = !!odak; if (JSON.stringify([K.gece, K.gerilim, K.odak]) !== e && C) sahnele(2.6); }
 export function ayarla(a, genel, or, mz, ef) { const once = acik; acik = a !== false; const s = (v, d, u) => (v == null || !Number.isFinite(Number(v)) ? d : kis(Number(v), 0, u)); AY.genel = s(genel, 0.9, 2.2); if (or !== undefined) AY.ortam = s(or, 0.7, 1.4); if (mz !== undefined) AY.muzik = s(mz, 0.8, 1.4); if (ef !== undefined) AY.efekt = s(ef, 1, 1.4); if (C && G) { git(ana.gain, acik ? AY.genel : 0, 0.15); for (const k of ["muzik", "ortam", "efekt"]) git(G[k].gain, AY[k] * KAZ[k], 0.15); if (once !== acik) sahnele(0.8); } }
-export function ortamAyar(v) { AY.ortam = v == null ? 0.7 : kis(Number(v) || 0, 0, 1.4); if (C) git(G.ortam.gain, AY.ortam * KAZ.ortam, 0.15); }
 export function uyandir() { if (!acik) return; dinle(); if (!C && !kur()) return; const ac = () => { if (!acildi && C.state === "running") { acildi = Date.now(); al("ani-acilis").then(() => { if (!K.muzik && !K.odak && !K.gece) ani("acilis", 0.9, { der: 0.35 }); if (K.gerilim > 0) { gerT = Date.now() + 75000; setTimeout(() => sahnele(3), 75500); } sahnele(3); setTimeout(() => sahnele(2), 7000); }); } else sahnele(2); }; if (C.state === "suspended") C.resume().then(ac).catch(() => {}); else ac(); }
 export const _ic = { K, B, D, AY, cal, calEski, sahne, ortam, hal, sahnele, cikisAl: () => cikis, baglam: () => C, kat: DN, tez: () => tribunSes(["tezahurat1"], { v: 0.8 }), uyu: (v) => { uyku = v; sahnele(0.5); } };
