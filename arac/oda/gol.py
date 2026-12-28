@@ -30,7 +30,7 @@ K["frikik"] = dict(sure=108, vur=1.10, son=1.98, top=Top((-.5, (6.2, 34.6, .11),
     rak=[Yol((0, 3.1 + i * .62, 26.1 + i * .10), (3.6, 3.1 + i * .62, 26.1 + i * .10)) for i in range(4)] + [Yol((0, -2.4, 24.2), (2.2, -2.2, 20.4), (3.6, -2.4, 19.8)), Yol((0, 11.4, 23.6), (2.2, 9.2, 19.4), (3.6, 9.4, 19.))], duvar=4, kal=dict(x=-1.05, yon=1, t=1.68, git=2.05, zir=1.20))
 K["trivela"] = dict(sure=108, vur=1.05, son=1.72, top=Top((-.5, (-13.6, 33, .11), 1.05, (-9.4, 24.6, .11), (0, 0, 0)), (1.05, (-9.4, 24.6, .11), 1.72, (1.45, YG, 1.34), (-1.35, 2.3, .72))), dur=1.98, kam=((1.75, 8.2, .74), (.05, 19., 1.62), 25.), od=(1.74, 15.),
     biz=[Yol((0, -13.2, 32.2), (.5, -11.6, 28.6), (1.0, -9.75, 25.3), (1.5, -8.6, 23.2), (3.4, -3.6, 19.4)), Yol((0, 1.4, 28), (1.1, 1.0, 22), (1.9, .4, 17.8), (3.4, -1.2, 17.4)), Yol((0, 9, 32), (1.1, 6.6, 25), (3.4, 2.4, 20)), Yol((0, -6, 40), (3.4, -4.6, 27))],
-    rak=[Yol((0, -10.6, 25.4), (.9, -8.4, 22.4), (1.6, -7.8, 21.6), (3.4, -8.2, 22)), Yol((0, -1.2, 22), (1.2, -.6, 18.9), (3.4, -.6, 18.6)), Yol((0, 5.2, 24), (1.2, 4., 20.8), (3.4, 4.6, 21))], kal=dict(x=-1.9, yon=1, t=1.42, git=1.9, zir=1.05))
+    rak=[Yol((0, -7.4, 25.2), (.9, -4.6, 22.0), (1.6, -3.9, 21.3), (3.4, -4.2, 21.6)), Yol((0, -1.2, 22), (1.2, -.6, 18.9), (3.4, -.6, 18.6)), Yol((0, 5.2, 24), (1.2, 4., 20.8), (3.4, 4.6, 21))], kal=dict(x=-1.9, yon=1, t=1.42, git=1.9, zir=1.05))
 K["kontra"] = dict(sure=114, vur=1.98, son=2.30, top=Top((-.5, (-9.5, 46, .11), .55, (-7.6, 34.5, .11), (0, 0, .0)), (.55, (-7.6, 34.5, .11), 1.30, (-6.4, 25.4, .11), (0, 0, 0)), (1.30, (-6.4, 25.4, .11), 1.98, (3.3, 19.4, .11), (0, 0, .05)), (1.98, (3.3, 19.4, .11), 2.30, (1.75, YG, .42), (0, 0, .10))), dur=2.0, kam=((1.45, 8.2, .62), (.85, 19., 1.34), 25.), od=(2.32, 12.),
     biz=[Yol((0, -8.9, 41), (.6, -7.9, 34.9), (1.25, -6.6, 26.3), (1.8, -5.7, 22.4), (2.6, -4.2, 19.2), (3.8, -.6, 17.6)), Yol((0, 9.4, 45), (.8, 7.4, 34), (1.5, 5.2, 25.), (1.95, 3.7, 20.2), (2.4, 2.7, 18.4), (3.8, 1.6, 17.2)), Yol((0, 1.6, 50), (1, 1, 37), (2, -.8, 27.6), (3.8, -.2, 20.6))],
     rak=[Yol((0, -2.4, 34.4), (.8, -2.8, 27.6), (1.4, -2.2, 22.4), (2.1, .8, 19.8), (3.8, 2.4, 20)), Yol((0, 4.4, 51), (1.6, 3.2, 33.5), (3.8, 2.8, 25.4)), Yol((0, -7, 52), (3.8, -4.6, 29))], kal=dict(x=-1.75, yon=1, t=2.02, git=1.75, zir=.55))
@@ -55,16 +55,32 @@ K["ara"] = dict(sure=114, vur=1.92, son=2.26, top=Top((-.5, (-4.8, 41, .11), .55
 _sl = [(-9.6, 52), (-8.2, 47.6), (-5.4, 43.4), (-5.8, 39), (-2.4, 35.2), (-3.2, 31.2), (.2, 27.4), (1.1, 23.6)]
 K["solo"] = dict(sure=126, vur=2.56, son=2.90, top=Top((-.5, (-9.6, 52.6, .11), 0., (*_sl[0], .11), (0, 0, 0)), *[(.355 * i, (*_sl[i], .11), .355 * (i + 1), (*_sl[i + 1], .11), (0, 0, 0)) for i in range(7)], (2.485, (*_sl[7], .11), 2.56, (1.2, 23.1, .11), (0, 0, 0)), (2.56, (1.2, 23.1, .11), 2.90, (-2., YG, 1.3), (0, 0, .2))), dur=-1.72, kam=((-1.10, 8.2, .80), (-.10, 19., 1.54), 25.), od=(2.92, 18.),
     biz=[Yol((0, -10, 53.2), *[(.355 * i + .02, x + .06, y + .75) for i, (x, y) in enumerate(_sl) if i], (2.6, 1.0, 23.9), (3.1, .8, 22.2), (4.3, 3.4, 19)), Yol((0, 9, 50), (2.5, 6.4, 27), (4.3, 3.8, 21)), Yol((0, -13, 46), (2.5, -7.6, 26), (4.3, -3, 21))],
-    rak=[Yol((0, -6.6, 43), (.6, -6.8, 43.2), (1.1, -7.4, 42.2), (2.2, -5, 37), (4.3, -2.4, 29)), Yol((0, -4.4, 36.4), (1.1, -4.4, 37), (1.7, -4.9, 35.8), (4.3, -2.8, 26)), Yol((0, -.4, 30), (1.7, -1.4, 30.2), (2.2, -2.4, 29), (4.3, -1.6, 23.6)), Yol((0, 3.6, 27.6), (2.2, 2.4, 25), (4.3, 2, 21.6))], kal=dict(x=1.6, yon=-1, t=2.62, git=1.7, zir=.85))
+    rak=[Yol((0, -6.6, 43), (.6, -6.8, 43.2), (1.1, -7.4, 42.2), (2.2, -5, 37), (4.3, -2.4, 29)), Yol((0, -4.4, 36.4), (1.1, -4.4, 37), (1.7, -4.9, 35.8), (4.3, -2.8, 26)), Yol((0, -.4, 30), (1.7, -1.4, 30.2), (2.2, -2.4, 29), (4.3, -1.6, 23.6)), Yol((0, 5.6, 27.6), (2.2, 4.9, 24.6), (4.3, 4.4, 21.6))], kal=dict(x=1.6, yon=-1, t=2.62, git=1.7, zir=.85))
 K["rovesata"] = dict(sure=114, vur=1.72, son=2.12, top=Top((-.5, (-15, 26, .11), .60, (-14.2, 23.6, .11), (0, 0, 0)), (.60, (-14.2, 23.6, .11), 1.72, (.45, 21.6, 1.92), (0, 1., 2.9)), (1.72, (.45, 21.6, 1.92), 2.12, (1.9, YG, 1.30), (0, 0, .16))), dur=1.86, kam=((1.0, 8.2, .80), (.55, 19., 1.60), 27.), od=(2.14, 14.), makas=(0, 1.72),
-    biz=[Yol((0, 2.6, 28), (.9, 1.2, 23.4), (1.4, .55, 21.9), (1.75, .5, 21.8), (2.6, .5, 21.5), (3.7, .6, 21.2)), Yol((0, -15.4, 27), (.5, -14.4, 24.4), (3.7, -8, 22)), Yol((0, 7.4, 30), (1.8, 5, 22.4), (3.7, 2.4, 21)), Yol((0, -5, 32), (3.7, -1.6, 23.4))],
-    rak=[Yol((0, 1.6, 23.4), (1.2, 1.9, 21.), (1.8, 1.9, 20.4), (3.7, 2.4, 20.6)), Yol((0, -11.6, 21.6), (3.7, -8.6, 21)), Yol((0, -2, 23), (1.8, -1.6, 20.6), (3.7, -1.8, 20.2))], kal=dict(x=-1.4, yon=1, t=1.84, git=1.7, zir=.90))
+    biz=[Yol((0, 2.6, 28), (.9, 1.2, 23.4), (1.4, .55, 21.9), (1.75, .5, 21.8), (2.6, .5, 21.5), (3.7, .6, 21.2)), Yol((0, -15.4, 27), (.5, -14.4, 24.4), (3.7, -8, 22)), Yol((0, 11.4, 30), (1.8, 9.2, 23.4), (3.7, 6.6, 20.4)), Yol((0, -5, 32), (3.7, -1.6, 23.4))],
+    rak=[Yol((0, 3.2, 23.0), (1.2, 4.2, 20.0), (1.8, 4.6, 19.0), (3.7, 4.4, 18.4)), Yol((0, -11.6, 21.6), (3.7, -8.6, 21)), Yol((0, -2, 23), (1.8, -1.6, 20.6), (3.7, -1.8, 20.2))], kal=dict(x=-1.4, yon=1, t=1.84, git=1.7, zir=.90))
 _al = [(-9, 33.5, 0.), (-3.4, 30.4, .40), (3.2, 32.2, .80), (6.8, 26.4, 1.18), (1.4, 24.4, 1.54), (4.6, 20.8, 1.88)]
 K["alti"] = dict(sure=120, vur=2.24, son=2.52, top=Top((-.5, (-10, 37, .11), 0., (-9, 33.5, .11), (0, 0, 0)), *[(a[2], (a[0], a[1], .11), b[2], (b[0], b[1], .11), (0, 0, .04)) for a, b in zip(_al, _al[1:])], (1.88, (4.6, 20.8, .11), 2.24, (-1.9, 18.2, .11), (0, 0, 0)), (2.24, (-1.9, 18.2, .11), 2.52, (-1.4, YG, .74), (0, 0, .12))), dur=-1.32, kam=((-.85, 8.2, .68), (-.20, 19., 1.42), 25.), od=(2.54, 14.),
     biz=[Yol((0, -8.6, 26), (1.2, -5.6, 22.6), (2.2, -2.2, 18.9), (2.7, -1.7, 17.6), (4., .4, 17.4)), Yol((0, -9.4, 34.2), (1, -7.6, 31), (4., -3, 22)), Yol((0, -4.2, 31.4), (.4, -3.6, 31.1), (1.5, 1.2, 25.1), (4., .8, 19.6)), Yol((0, 3.4, 33.6), (.8, 3.3, 32.9), (4., 2.6, 23)), Yol((0, 8.2, 29), (1.18, 7, 27), (4., 4.6, 21)), Yol((0, 6.4, 25.4), (1.88, 4.8, 21.5), (4., 2.6, 18.6))],
     rak=[Yol((0, -6, 29.6), (1, -3.6, 28), (4., -2.4, 22)), Yol((0, 1.4, 27.8), (1.2, 4.4, 26.6), (2, 3.4, 23), (4., 3, 20)), Yol((0, 0, 22.6), (1.6, 2.6, 21.6), (2.2, .8, 19.4), (4., .6, 19)), Yol((0, -4, 22), (2.2, -3.4, 20.2), (4., -3.4, 19.4))], kal=dict(x=1.4, yon=-1, t=2.28, git=1.6, zir=.60))
 K["total"] = dict(K["alti"], kam=((.95, 8.2, .74), (.20, 19., 1.50), 25.), dur=1.55, top=Top((-.5, (12, 40, .11), 0., (10.4, 36, .11), (0, 0, 0)), (0., (10.4, 36, .11), .5, (3, 34, .11), (0, 0, 0)), (.5, (3, 34, .11), 1.05, (-6.6, 28.6, .11), (0, 0, 0)), (1.05, (-6.6, 28.6, .11), 1.6, (-4.4, 22.4, .11), (0, 0, 0)), (1.6, (-4.4, 22.4, .11), 2.24, (3.2, 20.4, .11), (0, 0, 0)), (2.24, (3.2, 20.4, .11), 2.52, (1.9, YG, 1.1), (0, 0, .15))), kal=dict(x=-1.2, yon=1, t=2.28, git=1.6, zir=.80),
     biz=[Yol((0, 9, 29), (1.4, 5.6, 24.4), (2.2, 3.5, 21.1), (2.7, 3.1, 19.8), (4., 1.4, 17.8)), Yol((0, 10.8, 36.8), (4., 6.8, 24)), Yol((0, 3.2, 34.8), (1.6, 1.4, 27.6), (4., .6, 20)), Yol((0, -8, 31.6), (1.05, -6.8, 29.2), (4., -4.4, 21.6)), Yol((0, -5.4, 27), (1.6, -4.6, 23.1), (4., -2.4, 18.8)), Yol((0, -.6, 40), (4., -.4, 25)), Yol((0, 14, 32), (4., 8, 20.6))])
+# ── zor kazanılan hareketler: kamera sahanın içinden kaleye bakar (konum, bakış, mercek, netlik: hangi oyuncu). Kale arkasına tribün gelir ──
+class Izle:
+    """oyuncunun yanından giden kamera: of = (t, dx, dy, z) uzaklık, aci = (t, sağa derece, bakışın yüksekliği)"""
+    def __init__(s, y, vur, of, aci): s.y, s.vur, s.of, s.aci = y, vur, of, aci
+    def poz(s, t): b = s.y(min(t, s.vur)); o = s.of(t); return np.array([b[0] + o[0], b[1] + o[1], o[2]])
+    def hed(s, t): p = s.poz(t); a, z = s.aci(t); a = math.radians(a); return np.array([p[0] - 12 * math.sin(a), p[1] - 12 * math.cos(a), z])
+class Sabit:
+    def __init__(s, poz, hed): s.poz, s.hed = poz, hed
+def kah_kur(ad):
+    if ad == "trivela": return Izle(K[ad]["biz"][0], 1.05, Yol((0, 1.5, 3.9, .95), (.6, 1.5, 4.4, .74), (1.05, 1.3, 4.9, .62), (4.4, 1.7, 4.1, .74)), Yol((0, -9, 1.2), (1.05, -9, 1.6), (1.8, -13, 1.9), (4.4, -16, 1.75))), 30., 0
+    if ad == "rovesata": return Sabit(Yol((0, 5.6, 29.8, .60), (1.4, 5.2, 27.4, .54), (2.1, 5.0, 26.9, .56), (4.4, 4.3, 25.8, .72)), Yol((0, -1.4, 19.6, 2.2), (1.4, -.5, 18.0, 2.05), (2.1, .1, 16.8, 1.9), (4.4, .6, 15.6, 1.6))), 28., 0
+    if ad == "solo": return Izle(K[ad]["biz"][0], 2.56, Yol((0, .4, 5.4, 1.35), (1.4, 1.0, 5.8, 1.15), (2.2, 2.6, 6.2, .85), (2.56, 3.2, 6.4, .72), (4.7, 2.8, 5.6, .80)), Yol((0, -4, 1.1), (1.4, -6, 1.1), (2.2, 12, 1.3), (2.56, 18, 1.6), (3.2, 15, 1.8), (4.7, 14, 1.7))), 28., 0
+    if ad == "alti": return Sabit(Yol((0, -4.6, 48.5, 8.8), (1.2, -2.0, 43.4, 6.8), (2.24, -.4, 34.6, 3.9), (2.8, -.7, 32.0, 2.9), (4.6, -.8, 31.0, 2.5)), Yol((0, -1.2, 30, .2), (1.2, 1.8, 24, .6), (2.24, -.8, 17., 1.3), (2.8, -.8, 14, 1.9), (4.6, -.6, 13, 1.9))), 30., None
+    if ad == "total": return Sabit(Yol((0, 6.4, 52, 9.2), (1.05, 3., 46.8, 7.2), (2.24, -.6, 35.6, 4.0), (2.8, -.2, 32.6, 2.9), (4.6, 0., 31.6, 2.5)), Yol((0, 2.8, 33, .2), (1.05, -1.4, 26.5, .6), (2.24, 1.2, 17.4, 1.3), (2.8, 1.0, 14, 1.9), (4.6, .8, 13, 1.9))), 30., None
+KH = kah_kur(KL) if os.environ.get("ACI", "1") == "1" else None
+if KH: KH = dict(poz=KH[0].poz, hed=KH[0].hed, mm=KH[1], f=KH[2])
 k = K.get(KL)
 if k and "dur" in k:  # topun ağda durduğu yer kadrajdan seçilir; kale çizgisindeki yeri ve kaleci ona göre bulunur
     P_ = [list(q) for q in k["top"].par]
@@ -197,6 +213,16 @@ def isiklar(I):
     [setattr(l, "hide_render", True) for l in I["safak"]]
     for o in I["gece"]: o.data.energy *= 3.
     a = alan("dolgu", (0, 40, G0 + 46), (0, 100, G0 + 12), 90, 20, 20000, (.42, .58, 1.)); a.visible_camera = False
+def arka_tribun():
+    """karşı tribünün aynısını kalenin arkasına koyar (kopya değil, aynı ağın ikinci yeri) ve çimi kameranın gezdiği yere yayar"""
+    c = bpy.data.collections.new("arka"); bpy.context.view_layer.update()
+    for o in list(bpy.data.objects):
+        if o.type != "MESH" or o.hide_render or o.name.startswith(("pkasa", "pl", "tabela", "sis")): continue
+        b = [(o.matrix_world @ Vector(q))[1] for q in o.bound_box]
+        if min(b) > 83.5 and max(b) < 132: c.objects.link(o)
+    e = bpy.data.objects.new("arkaT", None); bpy.context.scene.collection.objects.link(e); e.instance_type = "COLLECTION"; e.instance_collection = c; e.matrix_world = Matrix.Translation((0, 85.5, 0)) @ Matrix.Rotation(math.pi, 4, "Z"); print("arka tribün", len(c.objects), flush=True)
+    no = bpy.data.objects.get("nokta")
+    if no: n = len(no.data.vertices); q = np.empty(n * 3, "f4"); no.data.vertices.foreach_get("co", q); q = q.reshape(n, 3); P_ = np.array([KH["poz"](t)[:2] for t in np.linspace(0, 4, 60)]); H_ = np.array([KH["hed"](t)[:2] for t in np.linspace(0, 4, 60)]); i_ = rg.integers(0, 60, n); d_ = H_[i_] - P_[i_]; d_ /= np.linalg.norm(d_, axis=1, keepdims=True); r_ = 1.0 + 26 * rg.random(n) ** 1.6; y_ = rg.uniform(-.62, .62, n) * r_; xy = P_[i_] + d_ * r_[:, None] + np.stack([-d_[:, 1], d_[:, 0]], 1) * y_[:, None]; q[:, :2] = xy; q[:, 2] = q[:, 2].max(); ko = q[:, 1] < 4; q[ko, 1] = 4 + rg.random(int(ko.sum())) * 30; no.data.vertices.foreach_set("co", q.ravel()); no.data.update()
 def zipla():
     """tribün ayakta: herkes kendi evresinde zıplar, kollar inip kalkar"""
     for i in range(7):
@@ -209,6 +235,8 @@ def zipla():
 t0 = time.time(); S = None
 if k:
     disari.SIRA = 40; disari.KULE = 40.; disari.YAPRAK = 130000; disari.CIM = 9.4; disari.YEN = (6.4, .80); disari.DIR = ((-47., 128), (47., 129), (-46, -6), (46, -6)); disari.SKOR = (-14., 14., G0 + 26., G0 + 34., 113.)
+    if KH and KH["f"] is None: disari.SU = 0.; disari.YAPRAK = 0  # yukarıdan bakan kamera: yaprak ve su birikintisi göz yorar
+    if KH: disari.SIRA = 24; disari.DIR = ((-47., 128), (47., 129), (-25, -28), (25, -28))
     I = disari.kur(); yol.kalabalik(); cizgiler(); isiklar(I); S = bpy.context.scene; TT = saat(); kr = list(range(-1, N + 1)); T_ = np.concatenate([[TT[0] * 2 - TT[1]], TT, [TT[-1] * 2 - TT[-2]]]); KB = file_kur(TT); print("file hazır", round(time.time() - t0, 1), "son t", round(TT[-1], 2), "top", KB[-1].round(2), flush=True)
     import mekan_top; tp = mekan_top.top((0, 0, 0), R_, (0, 0, 0), (.70, .69, .64), (.02, .02, .024)); B_ = np.concatenate([[KB[0] * 2 - KB[1]], KB, [KB[-1]]]); ro = Matrix.Identity(3); v_ = []
     for i, p in enumerate(B_): q = Vector(B_[min(i + 1, len(B_) - 1)] - p); e = (ro).to_quaternion(); v_.append((Vector((p[0], p[1], G0 + p[2])), -e if v_ and v_[-1][1].dot(e) < 0 else e)); w_ = .62 if p[2] > .3 else 1.; ro = (Matrix.Rotation(-q.y / R_ * w_, 3, "X") @ Matrix.Rotation(q.x / R_ * w_, 3, "Y")) @ ro
@@ -229,11 +257,17 @@ if k:
                 if tur == "biz" and not goL: M_ = kollar(M_, float(yum(.25, .55, t - k["son"])) * .78, .55)
                 out.append(M_)
             oynat(G_[i], out, kr)
-    kl = takim_kur([0], "kal", 60)[0]; kaleci(kl, k["kal"], T_, kr); yagmur(TT, (-9, 9, 8.6, 34, 9), 12000)
-    c = S.camera; (px, py, pz), (hx_, hy_, hz_), mm = k["kam"]; c.data.lens = mm; c.data.clip_start = .03; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 1.0; v_ = []
-    for t in T_: u = t - k["son"]; sr = .012 * math.exp(-max(u, 0) * 5) * (u > 0); p = Vector((px + .16 * yum(0, 3.4, t) * (1 if px < 0 else -1) + sr * math.sin(u * 95), py - .10 * yum(-.1, .5, u), G0 + pz + .03 * math.sin(t * 1.3) + sr * math.cos(u * 83))); h_ = Vector((hx_, hy_, G0 + hz_)); v_.append((p, (h_ - p).to_track_quat("-Z", "Y")))
-    egri(c, v_, kr); c.data.dof.keyframe_insert if False else None
-    for f, t in zip(kr, T_): o_, uz = k["od"]; b = B_[min(f + 1, len(B_) - 1)]; ya_ = max(1.2, b[1] - py) if t > o_ - .30 else uz; ya_ = uz + (max(1.1, float(b[1]) - py + .05) - uz) * float(yum(o_ - .32, o_ + .02, t)); ya_ = ya_ if KL != "direk" else uz + (4.0 - uz) * float(yum(o_ - .32, o_, t)); c.data.dof.focus_distance = ya_; c.data.dof.keyframe_insert("focus_distance", frame=f)
+    kl = takim_kur([0], "kal", 60)[0]; kaleci(kl, k["kal"], T_, kr); yagmur(TT, (-9, 9, 8.6, 34, 9) if not KH else (-16, 16, 4, 56, 11), 12000 if not KH else 30000)
+    if KH:
+        bpy.data.objects["dolgu"].data.energy *= 2.2; arka_tribun(); c = S.camera; c.data.lens = KH["mm"]; c.data.clip_start = .03; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 1.4; v_ = []; od_ = []
+        for j, t in enumerate(T_):
+            t = float(t); u = t - k["son"]; sr = .02 * math.exp(-max(u, 0) * 5) * (u > 0); p = Vector(KH["poz"](t)) + Vector((sr * math.sin(u * 95) + .02 * math.sin(t * 5.1), 0, G0 + .025 * math.sin(t * 7.3) + sr * math.cos(u * 83))); h_ = Vector(KH["hed"](t)) + Vector((0, 0, G0)); v_.append((p, (h_ - p).to_track_quat("-Z", "Y"))); b = B_[j]; tp_ = float(np.linalg.norm(np.array(p)[:2] - b[:2])); oy = float(np.linalg.norm(np.array(p)[:2] - k["biz"][KH["f"]](t)[:2])) if KH["f"] is not None else tp_; w_ = float(yum(k["vur"] + .04, k["son"], t)); od_.append(oy * (1 - w_) + tp_ * w_)
+        egri(c, v_, kr)
+        for f, q in zip(kr, od_): c.data.dof.focus_distance = max(1.5, q); c.data.dof.keyframe_insert("focus_distance", frame=f)
+    c = S.camera; (px, py, pz), (hx_, hy_, hz_), mm = k["kam"] if not KH else ((0, 0, 0), (0, 0, 0), KH["mm"]); c.data.lens = mm; c.data.clip_start = .03; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 1.0 if not KH else 1.4; v_ = []
+    for t in (T_ if not KH else ()): u = t - k["son"]; sr = .012 * math.exp(-max(u, 0) * 5) * (u > 0); p = Vector((px + .16 * yum(0, 3.4, t) * (1 if px < 0 else -1) + sr * math.sin(u * 95), py - .10 * yum(-.1, .5, u), G0 + pz + .03 * math.sin(t * 1.3) + sr * math.cos(u * 83))); h_ = Vector((hx_, hy_, G0 + hz_)); v_.append((p, (h_ - p).to_track_quat("-Z", "Y")))
+    if not KH: egri(c, v_, kr)
+    for f, t in (zip(kr, T_) if not KH else ()): o_, uz = k["od"]; b = B_[min(f + 1, len(B_) - 1)]; ya_ = max(1.2, b[1] - py) if t > o_ - .30 else uz; ya_ = uz + (max(1.1, float(b[1]) - py + .05) - uz) * float(yum(o_ - .32, o_ + .02, t)); ya_ = ya_ if KL != "direk" else uz + (4.0 - uz) * float(yum(o_ - .32, o_, t)); c.data.dof.focus_distance = ya_; c.data.dof.keyframe_insert("focus_distance", frame=f)
 elif KL == "kutlama":
     disari.SIRA = 34; disari.KULE = 36.; disari.YAPRAK = 90000; disari.CIM = 42.2; disari.YEN = (2.4, .80); disari.DIR = ((-47., 124), (47., 125), (-64, 4), (64, 4)); disari.SKOR = (-14., 14., G0 + 22., G0 + 30., 113.); I = disari.kur(); yol.kalabalik(); isiklar(I); zipla(); S = bpy.context.scene; TT = np.arange(N) / FPS * .72; kr = list(range(-1, N + 1)); T_ = np.concatenate([[-.03], TT, [TT[-1] + .03]]); L_ = [Yol((0, .6, 53), (1.2, .1, 61.5), (3, -.6, 74.)), Yol((0, 4.6, 50.6), (1.2, 3.0, 59.4), (3, 1.0, 72.6)), Yol((0, -4.8, 51.4), (1.2, -3.6, 59.6), (3, -2.2, 72.8)), Yol((0, 8.4, 54), (1.2, 6.2, 61), (3, 2.6, 73.6)), Yol((0, -8.6, 55.4), (1.2, -6.6, 62), (3, -3.8, 74)), Yol((0, 1.8, 47.6), (1.2, 1.6, 55.8), (3, .4, 70.6))]; G_ = takim_kur(L_, "biz", 0)
     for i, p in enumerate(L_):
