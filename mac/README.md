@@ -1,19 +1,18 @@
 # FORMA · Mac uygulaması
 
-Electron ile yazılmış küçük bir sarmalayıcı. Vercel'deki siteyi (https://forma-beta-tawny.vercel.app/) kendi penceresinde açar.
-Uygulamanın kendisi sitededir; buradaki dosyalar yalnız Mac'e özgü işleri yapar.
+Electron ile yazılmış kabuk. Derlenmiş site (`dist/`) uygulamanın içinde `site/` klasöründe gelir: internetsiz açılır.
+Sayfa yine https://forma-beta-tawny.vercel.app/ adresiyle açılır, dosyaları `main.js` içindeki `protocol.handle` verir. Böylece eski Mac uygulamasının kaydı, hesap ve bulut eşitlemesi sürer; yalnız `/api/` ve başka adresler ağa çıkar.
 
-- `main.js`: pencere (kapatınca gizlenir, Cmd+Q ile çıkar), menü çubuğu simgesi ve canlı sayaç, Dock rozeti ve ilerleme çubuğu, uygulama menüsü, Cmd +/−/0 → sitenin çözünürlük ayarı, uykudan uyanınca kontrol.
-- `preload.js`: siteye `window.formaMac` köprüsünü açar: `durum(p)`, `goster()`, `on(cb)`, `surum`. Sitedeki karşılığı `src/ib/bildirim.jsx` (canlı gösterge) ve `src/App.jsx` (`eylemRef`).
+- `main.js`: dosya sunumu, pencere (kapatınca gizlenir, Cmd+Q ile çıkar; yeri hatırlanır), menü çubuğu simgesi ve canlı sayaç, Dock rozeti ve ilerleme çubuğu, uygulama menüsü (Dünya durakları, Büyütme %85–%300), uykudan uyanınca kontrol.
+- `preload.js`: sayfaya `window.formaMac` köprüsünü açar: `durum(p)`, `goster()`, `on(cb)`, `surum`. Karşılığı `src/ib/bildirim.jsx` ve `src/App.jsx` (`eylemRef`).
 - `trayTemplate*.png`: menü çubuğu şablon simgesi.
 
-## DMG yapmak (Mac'te)
+## Paketlemek (Mac'te)
 
 ```bash
-cd mac
-npm init -y >/dev/null; npm i -D electron@33.2.1 @electron/packager
-npx @electron/packager . FORMA --platform=darwin --arch=arm64 --app-bundle-id=com.baranca.forma --app-version=74.0 --icon=forma.icns --overwrite
+npm run build && rm -rf mac/site && cp -r dist mac/site
+cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=82.0 --icon=forma.icns --overwrite
 codesign --force --deep -s - FORMA-darwin-arm64/FORMA.app
 hdiutil create -volname FORMA -srcfolder FORMA-darwin-arm64/FORMA.app -ov -format UDZO FORMA.dmg
 ```
-`forma.icns`, `public/icons/icon-512.png`'den `sips` ve `iconutil` ile üretilir. İmza ad-hoc olduğu için ilk açılışta Gizlilik ve Güvenlik'ten "Yine de Aç" gerekir.
+`mac/site`, `FORMA-darwin-arm64` ve `.dmg` depoya eklenmez. İmza ad-hoc olduğu için ilk açılışta Sistem Ayarları › Gizlilik ve Güvenlik'ten "Yine de Aç" gerekir.

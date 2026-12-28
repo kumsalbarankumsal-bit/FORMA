@@ -97,15 +97,6 @@ export function useSaat(ms = 1000) {
   return t;
 }
 
-/* işaretçi konumu → CSS değişkenleri (--ix, --iy): ışık takibi için. */
-export function useIsik(ref) {
-  useEffect(() => {
-    const el = ref.current; if (!el) return; let raf = 0, ev = null;
-    const uygula = () => { raf = 0; if (!ev) return; const r = el.getBoundingClientRect(); el.style.setProperty("--ix", ((ev.clientX - r.left) / r.width * 100).toFixed(1) + "%"); el.style.setProperty("--iy", ((ev.clientY - r.top) / r.height * 100).toFixed(1) + "%"); };
-    const f = (e) => { ev = e; if (!raf) raf = requestAnimationFrame(uygula); };
-    el.addEventListener("pointermove", f); return () => { el.removeEventListener("pointermove", f); cancelAnimationFrame(raf); };
-  }, [ref]);
-}
 
 /* tek seferlik "mühür" gibi kısa durumlar: tetikle() çağrılınca ms boyunca true. */
 export function useAnlik(ms = 900) {

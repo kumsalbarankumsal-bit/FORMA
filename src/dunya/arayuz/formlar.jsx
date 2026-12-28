@@ -1,0 +1,40 @@
+/* FORMLAR · sınav sonucu, mektup, plan bloğu. Kayıt biçimleri eskisiyle birebir aynıdır. */
+import React, { useState } from "react";
+import { DERSLER, DERS_SIRA, OLCUM_TUR, KAYIP } from "../../ib/veri.js";
+import { sinirAl, notHesap, ibAl } from "../../ib/motor.js";
+import { kimlik } from "../../ib/ortak.jsx";
+import { KagitPencere, tarihU } from "./ust.jsx";
+import { DM, pidBilgi, dersPid, planAl, planYaz, haftaBasi, gunNo, BLOK } from "../beyin.js";
+export const FORM_CSS = `
+.ms .kg .fr-n { display: grid; place-items: center; min-width: 116px; padding: 10px 18px 12px; background: #14171f; color: #fff; } .ms .kg .fr-n b { font-size: 60px; line-height: 1; } .ms .kg .fr-n span { font-size: 16.500px; }
+.ms .kg .fr-m { font-family: "Shantell Sans Variable", system-ui; font-size: 21px; line-height: 34px; background: repeating-linear-gradient(180deg, transparent 0 33px, #27356e33 33px 34px) !important; background-attachment: local !important; min-height: 340px; padding: 4px 16px !important; color: #121a3c !important; }
+`;
+/* ── SONUÇ ── okuldan ya da evden gelen her sonuç buradan girer */
+export function OlcumFormu({ ib, bugun, did: d0, kaydet, kapat }) {
+  const [did, setDid] = useState(d0 && DERSLER[d0] ? d0 : "mat"); const bl = DERSLER[did].bilesen(ib.dersler[did].duzey); const [bid, setBid] = useState("genel"); const b = bl.find((x) => x.id === bid); const [puan, setPuan] = useState(""), [max, setMax] = useState(""); const [tarih, setTarih] = useState(bugun); const [tur, setTur] = useState("okul"); const [ad, setAd] = useState(""); const [tah, setTah] = useState(""); const [kay, setKay] = useState([]);
+  const m = Number(max) || (b ? b.max : 100); const p = Number(puan); const ok = puan !== "" && isFinite(p) && p >= 0 && p <= m && tarih && tarih <= bugun; const n = ok ? Math.floor(notHesap((p / m) * 100, sinirAl(ib, did)) + 1e-9) : null; const hedef = ib.dersler[did].hedef;
+  return <KagitPencere baslik="Sonuç gir" kapat={kapat} genis={760}>
+    <div className="yr-dl" style={{ paddingRight: 0 }} role="group" aria-label="Ders">{DERS_SIRA.map((x) => <button key={x} type="button" aria-current={did === x ? "true" : undefined} style={{ "--r": DM[x] }} onClick={() => { setDid(x); setBid("genel"); setMax(""); }}>{DERSLER[x].kisa || DERSLER[x].ad}</button>)}</div>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 22, alignItems: "center" }}><p aria-live="polite"><b>{DERSLER[did].ad}</b>, {ib.dersler[did].duzey}. Hedefin {hedef}. {n == null ? "Puanı yazınca yaklaşık not çıkar." : n >= hedef ? "Hedef notunu gördün, bu haftaya bir gol." : `Hedefe ${hedef - n} not var. Sonuç girmek gol yedirmez.`}</p><div className="fr-n" role="img" aria-label={n == null ? "Not henüz belli değil" : `Yaklaşık not ${n}`}><b className="ms-g">{n == null ? "?" : n}</b><span>yaklaşık not</span></div></div>
+    <div className="ikz">
+      <label className="et">Aldığın puan<input data-ilk className="al" inputMode="decimal" value={puan} onChange={(e) => setPuan(e.target.value.replace(",", ".").replace(/[^\d.]/g, ""))} /></label>
+      <label className="et">Kaç üzerinden<input className="al" inputMode="decimal" value={max} placeholder={String(b ? b.max : 100)} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+      <label className="et">Neyin sonucu<select className="al" value={bid} onChange={(e) => { setBid(e.target.value); setMax(""); }}><option value="genel">Genel sınav</option>{bl.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></label>
+      <label className="et">Tür<select className="al" value={tur} onChange={(e) => setTur(e.target.value)}>{OLCUM_TUR.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></label>
+      <label className="et">Tarih<input className="al" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></label>
+      <label className="et">Önceden tahminin, yüzde<input className="al" inputMode="numeric" value={tah} placeholder="Yazmasan da olur" onChange={(e) => setTah(e.target.value.replace(/\D/g, "").slice(0, 3))} /></label></div>
+    <label className="et">Kısa ad<input className="al" value={ad} maxLength={60} placeholder="2. dönem deneme sınavı" onChange={(e) => setAd(e.target.value)} /></label>
+    <h3>Puan nereden gitti</h3><div className="sra">{KAYIP.map((k) => <button key={k} type="button" className="dg" aria-pressed={kay.includes(k)} onClick={() => setKay(kay.includes(k) ? kay.filter((q) => q !== k) : [...kay, k])}>{k}</button>)}</div>
+    <button type="button" className="kg-im ms-g" disabled={!ok} style={ok ? undefined : { opacity: .45, cursor: "default" }} onClick={() => { if (!ok) return; kaydet({ id: kimlik("o"), did, bilesen: bid, tur, tarih, puan: p, max: m, tahminOnce: tah === "" ? null : Math.min(100, Number(tah)), sure: null, ad: ad.trim(), not: "", kayip: kay }, n); kapat(); }}>Sonucu kaydet</button>
+  </KagitPencere>;
+}
+/* ── MEKTUP ── bugün yazılır, ilk sınav sabahı açılır */
+export function MektupFormu({ mektup, bugun, acilis, acilisYazi, kaydet, kapat }) {
+  const [m, setM] = useState(""); const acik = mektup && bugun >= acilis;
+  if (mektup) return <KagitPencere baslik={acik ? "Mektubun açıldı" : "Mektubun kapalı"} kapat={kapat}>{acik ? <p style={{ whiteSpace: "pre-wrap", fontSize: 23, lineHeight: 1.65, fontFamily: '"Shantell Sans Variable", system-ui', color: "#121a3c" }}>{mektup.metin}</p> : <><p style={{ fontSize: 22 }}>{acilisYazi} sabahı açılacak. O güne kadar içinde ne yazdığını yalnız sen biliyorsun.</p><p className="iki">{mektup.metin.trim().split(/\s+/).length} kelime, {tarihU(mektup.tarih)} günü yazıldı.</p></>}</KagitPencere>;
+  return <KagitPencere baslik="Kasım'daki sana" kapat={kapat} genis={820}><p>{acilisYazi} sabahı, ilk sınavdan önce açılacak. Neyin peşinde olduğunu ve o sabah ne duymak isteyeceğini yaz.</p><textarea data-ilk className="al fr-m" value={m} onChange={(e) => setM(e.target.value)} placeholder="Selam. Bugün masanın başındayım ve…" aria-label="Mektup" /><p className="iki">Kapandıktan sonra o güne kadar okunmaz.</p><button type="button" className="kg-im ms-g" disabled={m.trim().length < 20} style={m.trim().length < 20 ? { opacity: .45, cursor: "default" } : undefined} onClick={() => { if (m.trim().length < 20) return; kaydet({ metin: m.trim(), tarih: bugun }); kapat(); }}>Zarfı kapat</button></KagitPencere>;
+}
+/* ── PLAN BLOĞU ── */
+export function BlokFormu({ q, d, H, gruplar, kaydet, is, kapat }) { const bas = q.bas || haftaBasi(H.bugun); const i = q.gun == null ? gunNo(H.bugun) : q.gun; const { g } = planAl(d, bas); const yaz = (pid) => { const y = g.map((e) => ({ ...e })); y[i][q.id] = pid; kaydet(planYaz(d, bas, y)); kapat(); }; const k = q.pid ? pidBilgi(d, gruplar, q.pid) : null; const l = [...DERS_SIRA.map((id) => dersPid(gruplar, id)), "tok", "ee", "ia", "cas"].filter((p) => p && p !== q.pid && d.oyuncular.some((o) => o.id === p)); const B = BLOK.find((b) => b.id === q.id) || q;
+  return <KagitPencere baslik={k ? k.ad : `${B.ad} bloğu boş`} kapat={kapat}>{k && <><p>{B.ad}, 90 dakika. {q.durum === "tamam" ? "Tamamlandı." : q.yapilan > 0 ? `${Math.round(q.yapilan)} dakikasını yaptın.` : "Henüz kayıt yok."}</p><div className="sra"><button type="button" data-ilk className="dg ana" onClick={() => { kapat(); is("odak", { pid: q.pid }); }}>Çalışmaya başla</button><button type="button" className="dg" onClick={() => { kapat(); is("elle", { pid: q.pid, dk: 90 }); }}>Bitti, süreyi yaz</button><button type="button" className="dg" onClick={() => yaz(null)}>Bloğu kaldır</button></div></>}<h3>{k ? "Yerine başka ders" : "Hangi ders girsin?"}</h3><div className="sra">{l.map((p) => { const b = pidBilgi(d, gruplar, p); return <button key={p} type="button" className="dg" onClick={() => yaz(p)}><i className="nk" style={{ "--r": b.renk || "#6a7284" }} />{b.ad}</button>; })}</div></KagitPencere>; }
+export const olcumKaydet = (once, o) => { const ib = ibAl(once); return { ...once, ib: { ...ib, olcum: [...ib.olcum, o] } }; };

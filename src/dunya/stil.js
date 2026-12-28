@@ -1,0 +1,8 @@
+/* SİMÜLATÖR stili · renkler bulunduğu ekrandan gelir */
+export const SM_CSS = `/* simülatör: iki dünyada da aynı parça, renkler değişkenden gelir */
+.sm, .bn { --s-yazi: var(--teb, #fff); --s-iki: var(--teb2, #cfd); --s-ciz: var(--ciz, #fff5); --s-vur: var(--sari, #fd0); color: var(--s-yazi); } .sm-g { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 26px clamp(24px, calc(var(--vw, 1vw) * 3), 56px); } .sm[data-dar="1"] .sm-g { grid-template-columns: minmax(0, 1fr); } .sm canvas { width: 100%; display: block; } .sm-b { font-size: clamp(56px, calc(var(--vw, 1vw) * 6.6), 100px); line-height: .9; font-weight: 800; letter-spacing: -.045em; }
+.sm-k { display: grid; grid-template-columns: minmax(0, 1fr) 62px 74px; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 2px solid var(--s-ciz); } .sm-k input { grid-column: 1 / 2; width: 100%; height: 30px; accent-color: var(--r); margin: 0; cursor: pointer; background: transparent; } .sm-k .ad { font-weight: 650; } .sm-k .sg { text-align: right; font-weight: 750; }
+
+.ib-kok .sm, .ib-kok .bn { --s-yazi: var(--murekkep); --s-iki: var(--murekkep-2); --s-ciz: var(--cizgi-2); --s-vur: var(--altin); --s-top: var(--vurgu); font-size: 16px; } .ib-kok .sm h2 { font-size: 24px; margin-top: 0; } .ib-kok .sm h3 { font-size: 20px; }
+@container ibk (max-width: 480px) { .ib-ust .ib-toplam { display: none; } .ib-ust { gap: 8px; } .ib-ust > :first-child { min-width: 0; flex: 1 1 0; } .ib-ust .ib-ust-sag { flex: none; gap: 6px; margin-left: 0; } .bn-et { font-size: 14px; padding: 3px 7px; gap: 5px; } .bn-et b { font-size: 17px; } .bn-et span { display: none; } }
+`;

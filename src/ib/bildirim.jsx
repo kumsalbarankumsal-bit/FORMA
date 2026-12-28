@@ -31,7 +31,7 @@ export const BKAT = [
   { id: "yatis", ad: "Yatış saati", alt: "Yatıştan 15 dakika önce", v: true },
   { id: "hafta", ad: "Haftanın özeti", alt: "Pazar, yatıştan bir saat önce", v: true },
 ];
-const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, rozet: true, ilerleme: true, baslik: true,
+const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, menuSkor: true, rozet: true, ilerleme: true, baslik: true,
   ...Object.fromEntries(BKAT.filter((k) => k.id).map((k) => [k.id, k.v])) };
 const oku = (k, v) => { try { const x = JSON.parse(window.localStorage.getItem(k)); return x == null ? v : x; } catch (e) { return v; } };
 const yaz = (k, v) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -172,7 +172,7 @@ export function bildirimMotoru({ al, y }) {
   }
 
   /* canlı gösterge: sekme başlığı + Mac menü çubuğu, Dock ilerlemesi, rozet */
-  function canli(A, d, bugun, od, ctx, now) {
+  function canli(A, d, bugun, od, ctx, now, x9) {
     const as = ctx.as; let metin = null, oran = -1, kisa = "";
     if (as) {
       const aktif = y.odakAktifMs(as, now), hedefMs = (Number(as.hedef) || 50) * 60000; const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
@@ -188,7 +188,7 @@ export function bildirimMotoru({ al, y }) {
     const M = mac(); if (!M || !M.durum) return;
     const B = (od && od.bildirim) || {}; const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0);
     let sonraki = null; try { const x = takvimHesap(ibAl(d), bugun).acik.find((q) => q.tur !== "diger"); if (x) sonraki = `${x.ad} · ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün"}`; } catch (e) {}
-    const paket = { odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
+    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
       bilgi: [`Bugün ${sureYazi(od ? od.bugunDkTop || od.bugunDk || 0 : 0)}${od && od.seri ? ` · seri ${od.seri} gün` : ""}`, odul ? `${odul} ödül bekliyor` : null, sonraki ? `Sıradaki: ${sonraki}` : null].filter(Boolean) };
     const j = JSON.stringify(paket); if (j !== sonMac) { sonMac = j; try { M.durum(paket); } catch (e) {} }
   }
@@ -204,7 +204,7 @@ export function bildirimMotoru({ al, y }) {
     let od = null; if (as || tam || mac()) { try { od = y.oyunDurum(d, bugun); } catch (e) {} }
     try { odakIzle(A, d, bugun, od, ctx, now); } catch (e) {}
     if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} }
-    try { canli(A, d, bugun, od, ctx, now); } catch (e) {}
+    try { canli(A, d, bugun, od, ctx, now, x.mac || null); } catch (e) {}
   }
   let iv = null, n = 0;
   return {
@@ -226,35 +226,35 @@ export function BildirimPaneli({ kapat, git }) {
   const ac = async () => { if (!destek()) return; let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} } setIzin(p); if (p === "granted") { const y = { ...A, acik: true }; setA(y); ayarYaz(y); gonder({ baslik: "Bildirimler açık", govde: "FORMA sana buradan haber verecek.", etiket: "forma-deneme" }, "deneme", y); } };
   const aktif = A.acik && izin === "granted"; const M = mac();
   const Anahtar = ({ k, ad, alt, ek }) => <div className="el-satir" style={{ alignItems: "center", flexWrap: "wrap" }}>
-    <button type="button" className="el-cip" role="switch" aria-checked={!!A[k]} aria-pressed={!!A[k]} aria-label={ad} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 66 }}>{A[k] ? "Açık" : "Kapalı"}</button>
+    <button type="button" className="el-cip" role="switch" aria-checked={!!A[k]} aria-pressed={!!A[k]} aria-label={ad} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 86 }}>{A[k] ? "Açık" : "Kapalı"}</button>
     <span style={{ flex: "1 1 180px" }}><b style={{ fontWeight: 700 }}>{ad}</b><br /><small>{alt}</small></span>{ek}</div>;
-  const saatGirdi = (k) => <input type="time" className="el-girdi" style={{ width: 124, minHeight: 38 }} value={A[k] || ""} aria-label="Saat" onChange={(e) => u({ [k]: e.target.value })} />;
+  const saatGirdi = (k) => <input type="time" className="el-girdi" style={{ width: 136, minHeight: 46 }} value={A[k] || ""} aria-label="Saat" onChange={(e) => u({ [k]: e.target.value })} />;
   const zaman = (t) => { const x = new Date(t); const bug = new Date(); return (x.toDateString() === bug.toDateString() ? "" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " ") + x.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
-    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" style={{ width: "min(680px, 100%)" }}>
-      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
+    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" >
+      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
       {izin === "yok" ? <div className="el-not">Bu tarayıcı bildirim desteklemiyor.</div>
         : izin === "denied" ? <div className="el-not">Bildirim izni kapalı. Sistem Ayarları › Bildirimler'den FORMA'ya (ya da tarayıcına) izin ver, sonra bu pencereyi yeniden aç.</div>
         : !aktif ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
-        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">✓ Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
+        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
       <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
-      {sek === "ayar" && <div style={{ display: "grid", gap: 10, opacity: aktif ? 1 : 0.55 }}>
-        {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, color: "#EEF4FF", fontSize: 15 }}>{k.grup}</span><small style={{ color: "#8EA2C8" }}>{k.ac}</small></div>
-          : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 38 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
-        {!A.sabahSaat && <small style={{ color: "#8EA2C8" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
-        <div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Davranış</span></div>
+      {sek === "ayar" && <div style={{ display: "grid", gap: 0 }}>
+        {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, fontSize: 22, marginTop: 14 }}>{k.grup}</span><small style={{ color: "#454b58" }}>{k.ac}</small></div>
+          : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 46 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
+        {!A.sabahSaat && <small style={{ color: "#454b58" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
+        <div style={{ marginTop: 8 }}><span className="el-etk" style={{ fontSize: 22, marginTop: 14 }}>Davranış</span></div>
         <Anahtar k="ses" ad="Ses" alt="Kapalıyken bildirimler sessiz gelir; görsel uyarı hep var" />
         <Anahtar k="biriktir" ad="Odaktayken biriktir" alt="Seans sürerken ödül ve gün bildirimleri bekler, seans bitince tek özet gelir" />
         <Anahtar k="onde" ad="Uygulama öndeyken de ödül bildirimi" alt="Kapalıyken yalnız uygulama arka plandayken gelir" />
         <Anahtar k="baslik" ad="Sekme başlığında canlı sayaç" alt="Odak sırasında kalan süre pencere ya da sekme adında görünür" />
-        {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Mac</span></div>
-          <Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Saatin yanında: MATH 18:42" />
+        {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ fontSize: 22, marginTop: 14 }}>Mac</span></div>
+          <Anahtar k="menuSkor" ad="Menü çubuğunda haftanın skoru" alt="Pencere kapalıyken de durur: 2–1 gibi" /><Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Çalışırken skorun yerini alır: MATH 18:42" />
           <Anahtar k="ilerleme" ad="Dock simgesinde ilerleme çubuğu" alt="Seans hedefe yaklaştıkça dolar" />
           <Anahtar k="rozet" ad="Dock rozeti" alt="Toplanmayı bekleyen ödül sayısı" /></>}
       </div>}
       {sek === "gecmis" && <div className="el-liste">{gecmis.length ? gecmis.map((g) => <button key={g.id} type="button" className="el-satir" style={{ border: "none", textAlign: "left", cursor: g.hedef ? "pointer" : "default", color: "inherit", font: "inherit" }} onClick={() => { if (g.hedef && git) { git(g.hedef); kapat(); } }}>
           <span><b style={{ fontWeight: 700 }}>{g.baslik}</b><br /><small style={{ whiteSpace: "pre-line" }}>{g.govde}</small></span><small style={{ whiteSpace: "nowrap" }}>{zaman(g.t)}</small></button>)
-        : <div className="el-not" style={{ color: "#8EA2C8" }}>Henüz bildirim gönderilmedi.</div>}
+        : <div className="el-not" style={{ color: "#454b58" }}>Henüz bildirim gönderilmedi.</div>}
         {gecmis.length > 0 && <button type="button" className="el-cip" style={{ justifySelf: "start" }} onClick={() => { yaz(GECMIS, []); setGecmis([]); }}>Geçmişi temizle</button>}</div>}
     </div></div>;
 }

@@ -13,7 +13,6 @@ export const tarihGun = (t) => (t ? tarihNesne(t).toLocaleDateString("tr-TR", { 
 export const haftaBasi = (t) => { const d = tarihNesne(t); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
 export const kalanYazi = (g) => (g == null ? "" : g === 0 ? "bugün" : g === 1 ? "yarın" : g === -1 ? "dün" : g > 0 ? (g >= 60 ? `${Math.round(g / 30.4)} ay sonra` : g >= 14 ? `${Math.round(g / 7)} hafta sonra` : `${g} gün sonra`) : `${-g} gün gecikti`);
 export const kimlik = (on = "x") => on + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const saatYazi = (dk) => { const s = Math.floor(dk / 60), m = Math.round(dk % 60); return s ? (m ? `${s} sa ${m} dk` : `${s} sa`) : `${m} dk`; };
 
 /* ── ikonlar: 24'lük çizgi ikonlar ── */
 const YOL = {
@@ -23,6 +22,7 @@ const YOL = {
   ia: "M9 3h6v5l4.5 9.5A2.5 2.5 0 0 1 17.2 21H6.8a2.5 2.5 0 0 1-2.3-3.5L9 8V3Zm-1.5 0h9M7 15h10",
   takvim: "M4 6.5h16v13.5H4V6.5Zm0 4h16M8 3.5v4M16 3.5v4M8 14h2M14 14h2",
   olcum: "M3.5 19.5h17M6 16l4-5 3.5 3L19 6.5M19 6.5h-4M19 6.5v4",
+  sim: "M12 3v5M12 8l-6 6M12 8l6 6M6 14v6M18 14v6M12 13v7",
   koc: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-4h.01",
   zihin: "M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2.3c0 5.8-8 10.7-8 10.7Z",
   arac: "M5 3.5h14v17H5v-17Zm3 3.5h8v3H8V7Zm0 6.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01M16 17h.01",
@@ -56,7 +56,7 @@ export function Durum({ tur = "bilgi", children, boy = 16 }) {
 /* ── kayan haplı sekmeler ── */
 export function Sekmeler({ ogeler, secili, sec, etiket = "Görünüm" }) {
   const kap = useRef(null); const [hap, setHap] = useState({ x: 0, w: 0 });
-  useLayoutEffect(() => { const el = kap.current && kap.current.querySelector('[aria-selected="true"]'); if (el) setHap({ x: el.offsetLeft, w: el.offsetWidth }); }, [secili, ogeler.length]);
+  useLayoutEffect(() => { const el = kap.current && kap.current.querySelector('[aria-selected="true"]'); if (!el) return; const f = () => setHap((o) => (o.x === el.offsetLeft && o.w === el.offsetWidth ? o : { x: el.offsetLeft, w: el.offsetWidth })); f(); const g = new ResizeObserver(f); [...kap.current.children].forEach((c) => g.observe(c)); return () => g.disconnect(); }, [secili, ogeler.length]);
   return <div className="ib-sekmeler" role="tablist" aria-label={etiket} ref={kap}>
     <span className="ib-sekme-hap" style={{ transform: `translateX(${hap.x}px)`, width: hap.w }} aria-hidden="true" />
     {ogeler.map((o) => <button key={o.id} type="button" role="tab" aria-selected={secili === o.id} onClick={() => sec(o.id)}>{o.ad}{o.say != null && <span style={{ opacity: 0.7, marginLeft: 6 }}>{o.say}</span>}</button>)}
@@ -71,12 +71,6 @@ export function Pencere({ baslik, alt, kapat, children, genis }) {
     <div className="ib-pafta-bas"><div><h3 style={{ fontSize: 19 }}>{baslik}</h3>{alt && <p>{alt}</p>}</div><button type="button" className="ib-ikon-dugme" onClick={kapat} aria-label="Kapat"><Ik ad="kapat" /></button></div>
     {children}</div></div>;
 }
-export function Cekmece({ baslik, alt, kapat, children }) {
-  useKapat(kapat);
-  return <div className="ib-perde" onClick={kapat}><aside className="ib-cekmece" role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
-    <div className="ib-pafta-bas"><div><h3 style={{ fontSize: 19 }}>{baslik}</h3>{alt && <p>{alt}</p>}</div><button type="button" className="ib-ikon-dugme" onClick={kapat} aria-label="Kapat"><Ik ad="kapat" /></button></div>
-    {children}</aside></div>;
-}
 
 /* ── onay kutusu: tik kendini çizer ── */
 export function Onay({ isaretli, degis, etiket }) {
@@ -90,16 +84,6 @@ function Rakam({ n, buyuk }) {
   return <span className={"ib-rakam" + (buyuk ? " ib-rakam-b" : "")} aria-hidden="true"><span className="ib-rakam-serit" style={{ transform: `translateY(${-n * h}px)` }}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <span key={k}>{k}</span>)}</span></span>;
 }
 export function Rakamlar({ deger, hane = 2, buyuk }) { const s = String(Math.max(0, Math.floor(deger))).padStart(hane, "0"); return <span className="ib-rakamlar">{s.split("").map((c, i) => <Rakam key={s.length - i} n={Number(c)} buyuk={buyuk} />)}</span>; }
-export function GeriSayim({ hedefMs, buyuk = false, saniye = false }) {
-  const simdi = useSaat(saniye ? 1000 : 20000); const f = Math.max(0, hedefMs - simdi);
-  const gun = Math.floor(f / 86400000), sa = Math.floor((f % 86400000) / 3600000), dk = Math.floor((f % 3600000) / 60000), sn = Math.floor((f % 60000) / 1000);
-  return <span className="ib-sayac" role="timer" aria-label={`${gun} gün ${sa} saat ${dk} dakika kaldı`}>
-    <span className="ib-sayac-grup"><Rakamlar deger={gun} hane={Math.max(3, String(gun).length)} buyuk={buyuk} /><small>gün</small></span>
-    <span className="ib-sayac-grup"><Rakamlar deger={sa} buyuk={buyuk} /><small>saat</small></span>
-    <span className="ib-sayac-grup"><Rakamlar deger={dk} buyuk={buyuk} /><small>dakika</small></span>
-    {saniye && <span className="ib-sayac-grup"><Rakamlar deger={sn} buyuk={buyuk} /><small>saniye</small></span>}
-  </span>;
-}
 
 /* ── damga: tamamlanan işin üstüne vurulur ── */
 export function Damga({ children, vur, renk }) { return <span className={"ib-damga" + (vur ? " ib-damga-vur" : "")} style={renk ? { color: renk } : undefined}>{children}</span>; }

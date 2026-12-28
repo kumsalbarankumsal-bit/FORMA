@@ -1,0 +1,7 @@
+DÜNYA GÖRÜNTÜLERİ
+Alındığı yer: npm paketi three-globe 2.45.7 (MIT), example/img ve example/clouds. Paket bu resimlerin ilk kaynağını yazmıyor; aşağıdaki kaynaklar resimlerin kendisinden tanındı.
+gun.jpg    NASA Blue Marble: Next Generation (kara ve deniz tabanı renkleri)
+isik.jpg   NASA Earth at Night / Black Marble 2012; yalnız yerleşim ışıkları ayrıldı
+yuzey.png  yükseklik: NASA topografya haritası; su: aynı paketteki kara-su maskesi
+bulut.jpg  büyük olasılıkla NASA Blue Marble 2002 bulut haritası (paketteki clouds.png'nin saydamlık katmanı)
+Koşul: NASA görüntüleri yeniden kullanıma açıktır, istenen tek şey kaynak olarak NASA'nın yazılmasıdır (visibleearth.nasa.gov/image-use-policy). NASA bu uygulamayı desteklemez.
