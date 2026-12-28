@@ -48,7 +48,7 @@ if __name__ == "__main__":
         _, _, K, D, C, V = sys.argv[:6]; d = oku(D)[..., :3]; im = Image.fromarray(sekiz(ton(parla(d, SAHA_K), SAHA_K))); im.save(C + "/saha.webp", quality=88, method=6); L = sorted(glob.glob(K + "/k*.exr"))
         if L:
             j = json.load(open(K + "/yer.json")); a = oku(L[0]); h, en = a.shape[:2]
-            U = [ton(parla(oku(f)[..., :3], SAHA_K), SAHA_K).astype("f2") for f in L]; T = np.stack(U); med = np.concatenate([np.median(T[:, y:y + 30].astype("f4"), 0) for y in range(0, h, 30)]).astype("f4")
+            h = h // 2 * 2; U = [ton(parla(oku(f)[..., :3], SAHA_K), SAHA_K).astype("f2")[:h] for f in L]; T = np.stack(U); med = np.concatenate([np.median(T[:, y:y + 30].astype("f4"), 0) for y in range(0, h, 30)]).astype("f4")
             def yay(m, n):
                 for ax in (0, 1): m = sum(np.roll(m, i, ax) for i in range(-n, n + 1)) / (2 * n + 1)
                 return m
@@ -56,4 +56,4 @@ if __name__ == "__main__":
                 """zemin bütün karelerin ortancasıdır (pürüzsüz, titremeyen çim); yalnız kımıldayan yer o karenin kendisinden gelir"""
                 for i, u in enumerate(U):
                     u = u.astype("f4"); f = np.abs(yay(u - med, 1)).max(-1); m = np.clip((f - .030) / .045, 0, 1); m = m * np.clip((yay(m, 5) - .09) / .07, 0, 1); m = np.clip(yay(np.maximum.reduce([np.roll(np.roll(m, dx, 1), dy, 0) for dx in (-2, 0, 2) for dy in (-2, 0, 2)]), 1), 0, 1)[..., None]; yield sekiz(med + (u - med) * m, i)
-            yaz(kare(), C + "/saha.mp4", en, h, 24, int(sys.argv[6]) if len(sys.argv) > 6 else 5000); json.dump({"ust": round(1 - j["ust"], 5), "boy": round(j["ust"] - j["alt"], 5)}, open(V, "w")); print(os.path.getsize(C + "/saha.mp4") / 1e6, "MB")
+            yaz(kare(), C + "/saha.mp4", en, h, 24, int(sys.argv[6]) if len(sys.argv) > 6 else 5000); json.dump({"ust": round(1 - j["ust"], 5), "boy": round(h / (en * .625), 5)}, open(V, "w")); print(os.path.getsize(C + "/saha.mp4") / 1e6, "MB")
