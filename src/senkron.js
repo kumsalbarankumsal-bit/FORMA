@@ -58,7 +58,7 @@ export async function acilis() {
   if (!kodAl()) return bildir("kapali");
   try { const { t } = await api(`?k=${encodeURIComponent(kodAl())}&meta=1`);
     const y = yerelT(), son = sonT();
-    if (son && t > son && y > son) await cakismaCoz(t >= y ? "bulut" : "burasi"); else if (t > y) await cek(); else if (t < y) await gonder(); else { LS("forma:senkronSon", t); bildir("tamam", { zaman: Date.now() }); }
+    if (son && t > son && y > son) await cakismaCoz(t >= y ? "bulut" : "burasi"); else if (t > y) { /* eski sürümden ilk geçiş: buluttaki daha yeni; buradaki hâl silinmeden bir kopyası durur */ if (!son && y) { try { const r = await depo.get(KEY); if (r) await depo.set("forma:cakisma-yedek", JSON.stringify({ t: Date.now(), v: r.value })); } catch (e) {} } await cek(); } else if (t < y) await gonder(); else { LS("forma:senkronSon", t); bildir("tamam", { zaman: Date.now() }); }
   } catch (e) { bildir("hata", { hata: e.message }); }
 }
 /* açıkken: arada bir ve sekmeye dönünce kontrol */
