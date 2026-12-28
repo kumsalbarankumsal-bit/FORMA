@@ -9850,7 +9850,7 @@ function HalkaSatir({ id, ad, v, h, birim, ac }) {
       <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
         <span style={{ fontFamily: FA, fontWeight: 800, fontSize: 16.25, letterSpacing: "0", color: "#fff" }}>{ad}</span>
         <span style={{ fontFamily: FS, fontSize: 15.25, color: oran >= 1 ? HALKA_RENK[id][0] : AR.mid }}>{binlik(v)}/{binlik(h)} {birim}</span></span>
-      {ac && <span style={{ display: "block", fontSize: 15, color: AR.lo, marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ac}</span>}
+      {ac && <span style={{ display: "block", fontSize: 15, color: AR.lo, marginTop: 1, lineHeight: 1.35 }}>{ac}</span>}
     </span>
   </div>;
 }
@@ -12325,7 +12325,7 @@ function Lobi(p) {
           <KhHalka oran={KG.alt ? KG.puanli / KG.alt : 0} boy={54} kalin={6} renk="#8AAEE4" ic={`%${Math.round(100 * (KG.alt ? KG.puanli / KG.alt : 0))}`} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 22, color: "#fff", lineHeight: 1, textTransform: "none" }}>{KG.vade ? `${KG.vade} tekrar hazır` : KG.alt - KG.puanli > 0 ? "Taramaya devam" : "Harita güncel"}</div>
-            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{binlik(KG.puanli)}/{binlik(KG.alt)} madde puanlı · {binlik(KG.r[3])} yeşil</div>
+            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, lineHeight: 1.35 }}>{binlik(KG.puanli)}/{binlik(KG.alt)} madde puanlı · {binlik(KG.r[3])} yeşil</div>
             <KhRagCubuk r={KG.r} yukseklik={5} style={{ marginTop: 7 }} /></div>
         </div>
       </Karo>
@@ -12357,7 +12357,7 @@ function Lobi(p) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 34, color: "#fff", lineHeight: 0.95 }}>{lig.sira}.<span style={{ fontSize: 16, color: lig.sira <= LIG_TERFI ? AR.yesil : lig.sira > LIG_KISI - LIG_DUSME ? AR.kirmizi : AR.mid, marginLeft: 8 }}>
               {lig.sira <= LIG_TERFI ? "TERFİ HATTI" : lig.sira > LIG_KISI - LIG_DUSME ? "DÜŞME HATTI" : "ORTA SIRA"}</span></div>
-            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lig.ust ? `${lig.ust.ad} ${binlik(lig.ust.xp - od.lig.xp + 1)} XP önde` : "Zirve senin"} · {binlik(od.lig.xp)} XP</div>
+            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, lineHeight: 1.35 }}>{lig.ust ? `${lig.ust.ad} ${binlik(lig.ust.xp - od.lig.xp + 1)} XP önde` : "Zirve senin"} · {binlik(od.lig.xp)} XP</div>
           </div>
         </div>
       </Karo>
@@ -12451,7 +12451,7 @@ function Lobi(p) {
           <Arma k={d.kimlik} ad={d.kulup.ad} boy={36} />
           <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
             <div style={{ fontFamily: FA, fontWeight: 900, fontSize: 21, color: "#fff", lineHeight: 1 }}>{takimOVR != null ? takimOVR : "–"}<span style={{ color: AR.lo, margin: "0 6px", fontSize: 16.25 }}>vs</span>{fx.rakipOVR || "–"}</div>
-            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fx.rakip} · kazanırsan sandık</div></div>
+            <div style={{ fontSize: 15.25, color: AR.mid, marginTop: 4, lineHeight: 1.35 }}>{fx.rakip} · kazanırsan sandık</div></div>
           <Arma ad={fx.rakip} boy={36} />
         </div> : <div style={{ fontSize: 15.5, color: AR.mid }}>Fikstür bekleniyor.</div>}
       </Karo>

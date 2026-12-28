@@ -1,12 +1,14 @@
-# FORMA · Arena 3.0 (v72)
+# FORMA (v82)
 
-Baran Şimşek'in IB DP2 (Kasım 2027) ve YKS 2028 çalışma uygulaması: Konu Haritası, odak seansları, Boğaziçi Yolu ve çalışmaya bağlı ödül katmanı.
+Futbol diplomasisi ve hocalık kariyeri kılığında kişisel bir ders çalışma uygulaması. Çalıştıkça itibarın artar; hafta maçları, kupalar, teklifler ve 54 şehirlik dünya gerçek çalışmadan beslenir. İkinci yarısı bir IB Diploma panosudur.
 
-- `src/App.jsx` — uygulamanın tamamı (claude.ai artifact'ındaki "Baran Şimşek çalışma v1.jsx" ile birebir aynı).
-- `src/storage.js` — artifact'taki `window.storage` arayüzünü tarayıcıda IndexedDB ile kurar; veriler yalnız bu cihazda kalır.
+- `src/App.jsx`: oyun hesapları, eski ekranlar, ayarlar. `src/dunya/`: hocanın dünyası. `src/ib/`: IB panosu. Ayrıntı: `CLAUDE.md`.
+- `src/storage.js`: kayıt tarayıcıda, IndexedDB içinde durur.
+- `mac/`: Mac uygulaması (Electron). Paketleme adımları `mac/README.md` içinde.
+- `arac/oda/`: mekânları ve maç çekimlerini üreten Blender betikleri. `arac/muzik/`: müziğin bestesi. Ses kaynakları: `public/ses/KAYNAK.txt`.
 - Vercel: çerçeve Vite, derleme `npm run build`, çıktı `dist` (vercel.json'da hazır).
 
 Yerelde: `npm install && npm run dev`.
 
 ## Cihazlar arası eşitleme
-Vercel → proje → Storage → **Upstash Redis** (ücretsiz) oluşturup projeye bağla; `KV_REST_API_URL` ve `KV_REST_API_TOKEN` kendiliğinden eklenir, sonra yeniden yayınla. Uygulamada her cihazda aynı e-posta ve şifreyle giriş yapılır (sağ alttaki bulut); gerisi otomatik.
+Vercel → proje → Storage → **Upstash Redis** (ücretsiz) oluşturup projeye bağla; `KV_REST_API_URL` ve `KV_REST_API_TOKEN` kendiliğinden eklenir, sonra yeniden yayınla. Uygulamada her cihazda aynı e-posta ve şifreyle giriş yapılır; gerisi otomatik.
