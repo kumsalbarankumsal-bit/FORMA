@@ -260,6 +260,8 @@ if k:
             oynat(G_[i], out, kr)
     kl = takim_kur([0], "kal", 60)[0]; kaleci(kl, k["kal"], T_, kr); yagmur(TT, (-9, 9, 8.6, 34, 9) if not KH else (-16, 16, 4, 56, 11), 12000 if not KH else 30000)
     if KH:
+        for q in bpy.data.materials["cim"].node_tree.nodes:  # ters ışıkta düz çim ağarmasın
+            if q.type == "BSDF_PRINCIPLED": i_ = q.inputs["Specular IOR Level"]; [q.id_data.links.remove(l) for l in list(i_.links)]; i_.default_value = .02
         bpy.data.objects["dolgu"].data.energy *= 2.2; arka_tribun(); c = S.camera; c.data.lens = KH["mm"]; c.data.clip_start = .03; c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 1.4; v_ = []; od_ = []
         for j, t in enumerate(T_):
             t = float(t); u = t - k["son"]; sr = .02 * math.exp(-max(u, 0) * 5) * (u > 0); p = Vector(KH["poz"](t)) + Vector((sr * math.sin(u * 95) + .02 * math.sin(t * 5.1), 0, G0 + .025 * math.sin(t * 7.3) + sr * math.cos(u * 83))); h_ = Vector(KH["hed"](t)) + Vector((0, 0, G0)); v_.append((p, (h_ - p).to_track_quat("-Z", "Y"))); b = B_[j]; tp_ = float(np.linalg.norm(np.array(p)[:2] - b[:2])); oy = float(np.linalg.norm(np.array(p)[:2] - k["biz"][KH["f"]](t)[:2])) if KH["f"] is not None else tp_; w_ = float(yum(k["vur"] + .04, k["son"], t)); od_.append(oy * (1 - w_) + tp_ * w_)
