@@ -19,7 +19,7 @@ export const y81Yaz = (d, ek) => ({ ...d, y81: { ...nes(d.y81), ...ek } });
 /* ── deplasman turu ── ilk açılışta kurulur; hafta sonuysa ilk düdük pazartesi */
 export function turKur(bugun, ilkSinav) { const bas = gunNo(bugun) >= 5 ? pazartesi(bugun, 1) : haftaBasi(bugun); const son = pazartesi(ilkSinav) > bas ? pazartesi(ilkSinav) : gunEkle(bas, 7); const r = rotaKur(bas, son); return { bas: r.bas, son, liste: r.liste }; }
 export function haftaSehir(tur, bas, ilkSinav) {
-  if (!tur) return null; const ev = pazartesi(ilkSinav || tur.son); if (bas >= ev) return { ...EV, i: -1, ev: true }; const i = Math.round(gunFarki(bas, tur.bas) / 7); if (i < 0) return null;
+  if (!tur) return null; const ev = pazartesi(ilkSinav || tur.son); if (bas >= ev) { const k = Math.round(gunFarki(bas, ev) / 7) - 3; if (k < 0) return { ...EV, i: -1, ev: true }; /* sınavlardan sonra yolculuk sürer */ return { ...SEHIRLER[(k * 7 + 3) % SEHIRLER.length], i: tur.liste.length + k }; } const i = Math.round(gunFarki(bas, tur.bas) / 7); if (i < 0) return null;
   let id = tur.liste[i]; if (!id) { const bos = SEHIRLER.filter((s) => !tur.liste.includes(s.id)); id = (bos.length ? bos : SEHIRLER)[Math.max(0, i - tur.liste.length) % (bos.length || SEHIRLER.length)].id; } const s = sehirAl(id); return s ? { ...s, i } : null;
 }
 /* yıl dönümü gerçekten o haftaya düşüyorsa gün adıyla söylenir */

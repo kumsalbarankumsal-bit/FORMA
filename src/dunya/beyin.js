@@ -87,9 +87,9 @@ export function haftaMaci(H, d, bas) {
 /* ══ SEZON ══ ilk kayıttan sonuç gününe kadar haftalar */
 export function sezonHesap(H, d) {
   const buH = haftaBasi(H.bugun); let ilk = null; for (const t in H.kopru.gun) if (gunDk(H, t) > 0 && t <= H.bugun && (!ilk || t < ilk)) ilk = t; for (const o of H.ib.olcum) if (!ilk || o.tarih < ilk) ilk = o.tarih;
-  const enErken = gunEkle(buH, -7 * 25); let bas = haftaBasi(ilk && ilk < H.bugun ? ilk : H.bugun); if (bas < enErken) bas = enErken; const son = haftaBasi(H.ib.oturum.sonSinav || H.ib.oturum.ilkSinav);
+  const enErken = gunEkle(buH, -7 * 25); let bas = haftaBasi(ilk && ilk < H.bugun ? ilk : H.bugun); if (bas < enErken) bas = enErken; const sinavSon = haftaBasi(H.ib.oturum.sonSinav || H.ib.oturum.ilkSinav); /* sınavlar bitince lig durmaz: içinde bulunulan hafta hep listede */ const son = sinavSon > buH ? sinavSon : buH;
   const haftalar = []; const tablo = { G: 0, B: 0, M: 0, A: 0, Y: 0, P: 0 };
-  for (let t = bas, i = 0; t <= son && i < 120; t = gunEkle(t, 7), i++) { const olaylar = H.takvim.hepsi.filter((x) => x.tarih >= t && x.tarih <= gunEkle(t, 6) && x.tur !== "diger");
+  for (let t = bas, i = 0; t <= son && i < 160; t = gunEkle(t, 7), i++) { const olaylar = H.takvim.hepsi.filter((x) => x.tarih >= t && x.tarih <= gunEkle(t, 6) && x.tur !== "diger");
     if (t <= buH) { const m = haftaMaci(H, d, t); haftalar.push({ bas: t, mac: m, olaylar, bu: t === buH }); if (m.durum === "gecti" && !m.tatil) { tablo[m.sonuc]++; tablo.A += m.biz; tablo.Y += m.onlar; tablo.P += m.sonuc === "G" ? 3 : m.sonuc === "B" ? 1 : 0; } }
     else haftalar.push({ bas: t, mac: null, olaylar, bu: false }); }
   const form = haftalar.filter((h) => h.mac && h.mac.durum === "gecti").slice(-5).map((h) => h.mac.sonuc); const kalan = haftalar.filter((h) => !h.mac || h.bu).length;
