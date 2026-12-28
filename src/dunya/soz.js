@@ -16,7 +16,7 @@ export const KONUK = {
 export const sozAl = (d) => nes(nes(d && d.y81).soz);
 /* bir sözün kısa adı, gazeteye yazılan cümlesi */
 export function sozYazi(s) { if (!s) return ""; if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)}`; if (s.tur === "saat") return `Toplam ${saat(s.dk)} çalışmak`; if (s.tur === "alti") return "Altı dersin altısına da dokunmak"; if (s.tur === "gun") return `${s.n} ayrı gün çalışmak`; if (s.tur === "olcum") return "Bir ölçüm yapmak"; return "Bu hafta söz yok"; }
-export function sozTirnak(s) { if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)} ayırdım.`; if (s.tur === "saat") return `Haftayı ${saat(s.dk)} ile kapatacağım.`; if (s.tur === "alti") return "Altı dersin hiçbirini kulübede bırakmam."; if (s.tur === "gun") return `Haftanın ${s.n} günü masadayım.`; if (s.tur === "olcum") return "Bir sınav çözüp kendimi ölçeceğim."; return ""; }
+export function sozTirnak(s) { if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)} ayıracağım.`; if (s.tur === "saat") return `Haftayı ${saat(s.dk)} ile kapatacağım.`; if (s.tur === "alti") return "Altı dersin hiçbirini kulübede bırakmam."; if (s.tur === "gun") return `Haftanın ${s.n} günü masadayım.`; if (s.tur === "olcum") return "Bir sınav çözüp kendimi ölçeceğim."; return ""; }
 /* söz ne durumda: yalnız o haftanın kaydına bakar */
 export function sozDurum(H, bas, s) {
   if (!s || s.tur === "yok") return null; const gun = []; for (let i = 0; i < 7; i++) { const t = gunEkle(bas, i); if (t <= H.bugun) gun.push(t); } const bitti = gunEkle(bas, 6) < H.bugun; let v = 0, h = 1, yaz = "";
