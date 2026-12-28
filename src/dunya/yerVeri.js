@@ -7,7 +7,7 @@ const buyut = (q, a, b, d = 0) => { const X = (q[0] + q[2] + q[4] + q[6]) / 4, Y
 const dar = (a, x, k) => (a < 0.8 ? { mx: k, my: x.dy || 0.5, b: x.db || 0.8 } : a < 1.25 ? { ...x, mx: 0.5 } : x);
 export const YER = {
   /* 0-5 forma sırtı, 6-11 dolap plakası */
-  soyunma: { veri: SOYUNMA, dosya: "soyunma", golge: 0.6, boya: true, sicak: 1.25, kA: 1.0, kB: 1.05, yay: 1, sert: 3, dikey: 0.12, salin: 0.012, dinlen: (a) => dar(a, { mx: 0.5, my: 0.5, b: 0.985, db: 0.96 }, 0.5), yazilar: [...SOYUNMA.yazi.map((q) => ({ q, w: 560, h: 880, tur: "boya" })), ...SOYUNMA.plaka.map((q) => ({ q: buyut(q, 1.25, 1.25), w: 780, h: 136, tur: "levha", guc: 1 }))] },
+  soyunma: { veri: SOYUNMA, dosya: "soyunma", golge: 0.6, boya: true, sicak: 1.25, kA: 1.0, kB: 1.05, yay: 1, sert: 3, dikey: 0.12, salin: 0.012, dinlen: (a) => dar(a, { mx: 0.5, my: 0.5, b: 0.985, db: 0.96 }, 0.5), yazilar: [...SOYUNMA.yazi.map((q) => ({ q, w: 560, h: 880, tur: "boya" })), ...SOYUNMA.plaka.map((q) => ({ q: buyut(q, 1.55, 1.62), w: 780, h: 136, tur: "levha", guc: 1.9 }))] },
   /* 0-5 ders sıralarının önü, 6 çekirdek, 7 büyük ekran */
   zirve: { veri: ZIRVE, dosya: "zirve", golge: 0.18, sicak: 1.2, kA: 0.95, kB: 1.3, yay: 0.5, sert: 2, dikey: 1, salin: 0.012, dinlen: (a) => dar(a, { mx: 0.5, my: 0.5, b: 0.985 }, 0.5), yazilar: [...ZIRVE.yazi.map((q) => ({ q, w: 900, h: 200, tur: "levha", guc: 1.6 })), { q: ZIRVE.ekran[0], w: 1900, h: 980, tur: "isik", guc: 0.85 }] },
   /* 0-9 nişlerin altındaki plakalar */
