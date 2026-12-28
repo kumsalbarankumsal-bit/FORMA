@@ -19,6 +19,9 @@ if __name__ == "__main__":
         for f in L: a = oku(f)[..., :3]; lum.append(np.exp(np.log(a.mean(-1) + 2e-3).mean()))
         lum = np.array(lum); n = len(L); k = np.clip(.075 / lum, .3, 3.2); s = np.linspace(0, 1, n); w = np.clip((s - .86) / .14, 0, 1); k = np.exp(np.convolve(np.pad(np.log(k), 14, mode="edge"), np.hanning(29) / np.hanning(29).sum(), "valid")); k = k * (1 - w) + SAHA_K * w; h, en = oku(L[0]).shape[:2]
         yaz((sekiz(ton(parla(oku(f)[..., :3], k[i]), k[i]), i) for i, f in enumerate(L)), sys.argv[3], en, h, 24, int(sys.argv[4]) if len(sys.argv) > 4 else 7000); print("pozlama", k.round(2)[::12], round(os.path.getsize(sys.argv[3]) / 1e6, 2), "MB")
+    elif sys.argv[1] == "pencere":  # film.py pencere <kareler> <çıktı.mp4> <veri/mac.json> [kbit]: ham ışık, küp kök kodlu; renk eğrisini uygulama verir
+        K, cik, V = sys.argv[2:5]; L = sorted(glob.glob(K + "/k*.exr")); j = json.load(open(K + "/yer.json")); m = float(max(np.percentile(oku(f)[..., :3], 99.95) for f in L[::12])); a = oku(L[0]); h, en = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2; ad = (int(L[1][-8:-4]) - int(L[0][-8:-4])) if len(L) > 1 else 1
+        yaz((sekiz(np.cbrt(np.clip(oku(f)[:h, :en, :3] / m, 0, 1)), i) for i, f in enumerate(L)), cik, en, h, round(24 / ad), int(sys.argv[5]) if len(sys.argv) > 5 else 2200); json.dump({"k": round(m, 4), "alt": round(j["alt"], 5), "ust": round(j["ust"], 5)}, open(V, "w")); print(m, os.path.getsize(cik) / 1e6, "MB")
     else:
         _, _, K, D, C, V = sys.argv[:6]; d = oku(D)[..., :3]; im = Image.fromarray(sekiz(ton(parla(d, SAHA_K), SAHA_K))); im.save(C + "/saha.webp", quality=88, method=6); L = sorted(glob.glob(K + "/k*.exr"))
         if L:

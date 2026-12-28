@@ -15948,10 +15948,10 @@ function OdulKatmani({ d, od, git }) {
     if (yPaket > 0 && !raporda) yeni.push({ id: t + "p", ik: "paket", renk: AR.altin, metin: yPaket > 1 ? `${yPaket} yeni paket` : "Yeni paket kazandın", git: "paket" });
     if (s.ay === o.ay && s.kademe > o.kademe) yeni.push({ id: t + "s", ik: "bilet", renk: AR.uvAcik, metin: `Sezon kademesi ${s.kademe}`, git: "sezon" });
     if (s.xp > o.xp && !raporda && s.hafta === o.hafta && s.sira && o.sira && s.sira < o.sira)
-      yeni.push({ id: t + "l", ik: "podyum", renk: AR.yesil, metin: `Ligde ${o.sira}. → ${s.sira}.${s.sira <= LIG_TERFI && o.sira > LIG_TERFI ? " · terfi hattı!" : ""}`, git: "lig" });
+      yeni.push({ id: t + "l", ik: "podyum", renk: AR.yesil, metin: `Ligde ${o.sira}. sıradan ${s.sira}. sıraya${s.sira <= LIG_TERFI && o.sira > LIG_TERFI ? ", terfi hattındasın" : ""}`, git: "lig" });
     if (s.yol > o.yol && YOL2[s.yol - 1]) yeni.push({ id: t + "y", ik: "yol", renk: (YOL2_FAZ[YOL2[s.yol - 1].faz - 1] || [])[2] || "#FFD7AE", metin: `Boğaziçi Yolu · ${YOL2[s.yol - 1].ad}${s.yol - o.yol > 1 ? ` · +${s.yol - o.yol} durak` : ""}`, git: "yol" });
     if (s.usta > o.usta && !raporda) yeni.push({ id: t + "us", ik: "tac", renk: "#FFCB52", metin: `Ders ustalığı · +${s.usta - o.usta} seviye`, git: "ustalik" });
-    if (s.gorev > o.gorev) yeni.push({ id: t + "g", ik: "bilet", renk: "#39E58C", metin: s.gorev - o.gorev > 1 ? `${s.gorev - o.gorev} görev tamamlandı` : "Görev tamamlandı · topla", git: "gorevler" });
+    if (s.gorev > o.gorev) yeni.push({ id: t + "g", ik: "bilet", renk: "#39E58C", metin: s.gorev - o.gorev > 1 ? `${s.gorev - o.gorev} görev tamamlandı` : "Görev tamamlandı, ödülünü al", git: "gorevler" });
     if (s.etkW === o.etkW && s.etk > o.etk) yeni.push({ id: t + "e", ik: "bayrak", renk: od.etk.E.renk, metin: `${od.etk.E.ad} · ${od.etk.esik[s.etk - 1]} jeton`, git: "etkinlik" });
     if (s.sandik > o.sandik) yeni.push({ id: t + "k", ik: "sandik", renk: AR.aqua, metin: "Sandık açılmaya hazır", git: "sandik" });
     if (s.cark > o.cark) yeni.push({ id: t + "c", ik: "cark", renk: "#FF7AD9", metin: "Çark hakkı kazandın", git: "sandik", a: "cark" });
@@ -15959,7 +15959,7 @@ function OdulKatmani({ d, od, git }) {
       .sort((a, b) => KUPA_TIER[a.tier].puan - KUPA_TIER[b.tier].puan);
     if (kupalar.length) { setKupaTost((l) => [...l, ...kupalar.map((k, i) => ({ id: t + "u" + i, k }))].slice(-6)); Ses.cal("kupa");
       try { const K = KUPA_TIER[kupalar[kupalar.length - 1].tier]; setTimeout(() => { FX.patla({ x: window.innerWidth - 190, y: 150, adet: 34, renkler: [K.renk, "#FFFFFF"] }); FX.halka({ x: window.innerWidth - 190, y: 150, r1: 120, renk: K.renk, kalin: 5 }); }, 350); } catch (e) {} }
-    if (yeni.length && !raporda) try { setTimeout(() => FX.patla({ x: window.innerWidth / 2, y: 96, adet: 14, tur: "yildiz", renkler: [yeni[0].renk, "#FFFFFF"] }), 120); } catch (e) {}
+    if (yeni.length && !raporda && document.querySelector("[data-hud-xp]")) try { setTimeout(() => FX.patla({ x: window.innerWidth / 2, y: 96, adet: 14, tur: "yildiz", renkler: [yeni[0].renk, "#FFFFFF"] }), 120); } catch (e) {}
     /* XP küreleri bildirimden seviye göstergesine uçar; rengi giyili XP izinden */
     if (s.xp > o.xp && !raporda && document.querySelector("[data-hud-xp]")) try { const n = clamp(Math.round((s.xp - o.xp) / 40), 3, 14);
       setTimeout(() => FX.kure({ x: window.innerWidth / 2, y: 92, hedef: "[data-hud-xp]", adet: n }), 380); } catch (e) {}
@@ -15973,13 +15973,13 @@ function OdulKatmani({ d, od, git }) {
   useEffect(() => { if (!kupaTost.length) return; const t = setTimeout(() => setKupaTost((l) => l.slice(1)), 4300); return () => clearTimeout(t); }, [kupaTost]);
   const kt = kupaTost[0];
   return <>
-    <div aria-live="polite" style={{ position: "fixed", left: 0, right: 0, top: 70, zIndex: 241, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, pointerEvents: "none" }}>
-      {tost.map((x) => <button key={x.id} type="button" onClick={x.git ? () => git(x.git, x.a) : undefined} className="ar-cam-hud"
+    <div aria-live="polite" style={{ position: "fixed", left: 0, right: 0, top: 14, zIndex: 241, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none" }}>
+      {tost.map((x) => <button key={x.id} type="button" onClick={x.git ? () => git(x.git, x.a) : undefined}
         style={{ position: "relative", pointerEvents: x.git ? "auto" : "none", cursor: x.git ? "pointer" : "default", maxWidth: "calc(100vw / var(--olcek, 1) - 24px)",
-          display: "inline-flex", alignItems: "center", gap: 10, padding: "10px 16px 10px 12px", borderRadius: 999, border: "none",
-          boxShadow: `inset 0 0 0 1px ${x.renk}66, 0 14px 34px rgba(0,0,0,0.5), 0 0 24px ${x.renk}33`, animation: "arTost 3.4s cubic-bezier(.16,1,.3,1) both" }}>
-        <span style={{ width: 30, height: 30, flex: "0 0 30px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: x.renk + "22", color: x.renk }}><Ikon ad={x.ik} boy={17} /></span>
-        <span style={{ fontFamily: FA, fontWeight: 900, fontSize: 19, color: "#fff", letterSpacing: "0.03em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.metin}</span>
+          display: "inline-flex", alignItems: "center", gap: 10, padding: "9px 16px 10px 14px", borderRadius: 0, border: "none", borderLeft: "5px solid #ffb24d", background: "#0a0e15f2",
+          boxShadow: "0 0 0 1px #ffffff26, 0 14px 34px #0009", animation: "arTost 3.4s cubic-bezier(.16,1,.3,1) both" }}>
+        <span style={{ display: "flex", color: "#ffc266" }}><Ikon ad={x.ik} boy={20} /></span>
+        <span style={{ fontFamily: '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif', fontWeight: 650, fontSize: 18.5, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.metin}</span>
         {x.git && <span style={{ color: AR.mid }}><Ikon ad="ileri" boy={15} /></span>}
       </button>)}
     </div>
