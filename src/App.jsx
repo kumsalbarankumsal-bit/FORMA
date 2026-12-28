@@ -421,9 +421,7 @@ function vakaOzet(d) {
 }
 
 /* ═══════════ DİNLEME YÜKÜ · erişilebilirlik katmanı ═══════════
-   Beltone Achieve + MyPal uzak mikrofon kullanıyorsun. İşitme cihazı kullanıcılarında
-   "dinleme çabası" (listening effort) ölçülebilir biçimde yüksektir ve bu yorgunluk
-   bilişsel kaynakları tüketir. English B HL ve French B'nin dinleme bileşenleri bu yüzden
+   Uzak mikrofon ve sessiz ortam kayda girer. Dinleme çabası (listening effort) yorar ve bilişsel kaynakları tüketir. English B HL ve French B'nin dinleme bileşenleri bu yüzden
    diğer becerilerden orantısız maliyetli — ayrı izlenmeyi hak ediyor. */
 const DINLEME_TUR = {
   ders:   { ad: "Sınıf dersi", yuk: 3, ip: "Uzak mikrofonu öğretmene yaklaştır; arka gürültü en büyük düşman." },
@@ -5311,7 +5309,7 @@ Gün ritmi: ${ritimAl(d).yatis} yatış, ${ritimAl(d).kalkis} kalkış; uyanınc
 Baran, 18. IB DP2, Kasım 2027 oturumu. Türkçe A HL, English B HL, Global Politics HL, Math AA SL, Biology SL, French B.
 Extended Essay: Global Politics. TOK Sergisi: IA prompt 20 (kişisel deneyim ve bilgi ilişkisi).
 Hedef: Boğaziçi PSIR, yol YKS. Okul İlişkiler Kulübü (UİK) başkanı. "Vakur" mahlasıyla şiir yazıyor.
-Beltone Achieve işitme cihazı + MyPal uzak mikrofon kullanıyor — dinleme bileşenleri orantısız maliyetli.
+Dinleme bileşenleri onun için diğer becerilerden daha maliyetli: dinleme işlerini kısa ve sessiz ortamda planla.
 
 ── GERİ SAYIM ──
 YKS 2028: ${gsay.yks} gün (${gsay.yksHafta} hafta) · IB Kasım 2027: ${gsay.ib} gün (${gsay.ibHafta} hafta)
@@ -18817,7 +18815,7 @@ function DinlemePaneli({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
               style={{ ...T.giris, width: "100%", fontSize: 15.5 }}>
               {dinlemeDersler.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
           <Hap dolu={y.mikrofon} onClick={() => setY({ ...y, mikrofon: !y.mikrofon })}
-            style={{ fontSize: 15.25 }}>{y.mikrofon ? "MyPal açık" : "Mikrofonsuz"}</Hap>
+            style={{ fontSize: 15.25 }}>{y.mikrofon ? "Uzak mikrofon açık" : "Mikrofonsuz"}</Hap>
           <Hap dolu onClick={() => { if (!(Number(y.dakika) > 0)) return; Ses.cal("dokun");
             kaydet(dinlemeEkle(d, y, bugun)); }} style={{ minHeight: 38 }}>Ekle</Hap>
         </div>
@@ -18832,7 +18830,7 @@ function DinlemePaneli({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 15.5, color: P.hi }}>{T3.ad}</span>
             <span style={{ display: "block", fontSize: 14.75, color: P.lo }}>{x.ders}</span></span>
-          {x.mikrofon && <span style={{ ...T.etiket, fontSize: 14.5, color: P.teal }}>MyPal</span>}
+          {x.mikrofon && <span style={{ ...T.etiket, fontSize: 14.5, color: P.teal }}>Uzak mikrofon</span>}
           <span style={{ ...T.sayi, fontSize: 15.25, color: P.mid, width: 42, textAlign: "right" }}>{x.dakika} dk</span>
           <span style={{ ...T.sayi, fontSize: 15.25, color: P.altin, width: 34, textAlign: "right" }}>
             {Math.round((x.dakika / 60) * T3.yuk * (x.mikrofon ? 0.78 : 1) * 10) / 10}</span>
