@@ -3,32 +3,31 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 export const ELLE_CSS = `
-.el-perde { position: fixed; inset: 0; z-index: 99980; background: rgba(3,8,20,.66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: safe center; padding: 16px; animation: elSol .2s ease-out both; }
+.el-perde { position: fixed; inset: 0; z-index: 99980; background: linear-gradient(90deg, #05070b80, #05070be0 62%); display: grid; place-items: stretch end; animation: elSol .24s ease-out both; }
 @keyframes elSol { from { opacity: 0; } }
-.el-kutu { width: min(620px, 100%); max-height: 100%; overflow: auto; background: #0C1A38; color: #EEF4FF; border-radius: 16px; box-shadow: 0 0 0 1px rgba(150,190,255,.22), 0 30px 80px -20px rgba(0,0,0,.8); padding: 20px; display: grid; gap: 16px;
-  font-family: 'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif; font-size: 15px; line-height: 1.45; animation: elGir .32s cubic-bezier(.2,.9,.25,1.1) both; }
-@keyframes elGir { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-.el-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .el-bas h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; } .el-bas p { margin: 2px 0 0; color: #A9BBDD; font-size: 14px; }
-.el-x { border: none; background: rgba(150,190,255,.12); color: #EEF4FF; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 20px; flex: 0 0 auto; }
-.el-etk { font-size: 13px; font-weight: 700; color: #A9BBDD; margin-bottom: 7px; display: block; }
-.el-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
-.el-cip { border: none; cursor: pointer; min-height: 38px; padding: 0 13px; border-radius: 9px; background: rgba(150,190,255,.10); color: #DCE6FA; font: inherit; font-weight: 600; font-size: 14px; box-shadow: inset 0 0 0 1px rgba(150,190,255,.18); transition: background .15s, transform .12s; }
-.el-cip:active { transform: scale(.96); } .el-cip[aria-pressed="true"] { background: #6FB1FF; color: #04122B; box-shadow: none; }
-.el-izg { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.el-girdi { width: 100%; box-sizing: border-box; min-height: 42px; padding: 8px 11px; border-radius: 9px; border: none; background: rgba(150,190,255,.08); color: #EEF4FF; font: inherit; font-size: 16px; box-shadow: inset 0 0 0 1px rgba(150,190,255,.24); color-scheme: dark; }
-.el-girdi:focus, .el-cip:focus-visible, .el-x:focus-visible, .el-kaydet:focus-visible { outline: 2px solid #6FB1FF; outline-offset: 2px; }
-.el-sure { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .el-sure b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; min-width: 120px; font-variant-numeric: tabular-nums; }
-.el-adim { border: none; cursor: pointer; width: 42px; height: 42px; border-radius: 10px; background: rgba(150,190,255,.12); color: #EEF4FF; font-size: 20px; font-weight: 700; }
-.el-not { font-size: 13.5px; color: #F2C14E; display: flex; gap: 8px; align-items: flex-start; } .el-not.el-iyi { color: #8FE3B0; }
-.el-alt { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid rgba(150,190,255,.14); }
-.el-kaydet { border: none; cursor: pointer; min-height: 46px; padding: 0 22px; border-radius: 11px; background: linear-gradient(135deg, #D7FF3A, #7CE04A); color: #0B0D10; font: inherit; font-weight: 800; font-size: 16px; }
-.el-kaydet:disabled { opacity: .4; cursor: default; }
-.el-liste { display: grid; gap: 6px; } .el-satir { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; background: rgba(150,190,255,.06); font-size: 14px; }
-.el-satir span { flex: 1; min-width: 0; } .el-satir small { color: #8EA2C8; } .el-sil { border: none; background: transparent; color: #FF9A9A; cursor: pointer; font: inherit; font-weight: 700; min-height: 34px; padding: 0 8px; border-radius: 7px; }
-.el-tost { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 99985; background: #EEF4FF; color: #04122B; font-family: 'Atkinson Hyperlegible Next',system-ui,sans-serif; font-weight: 700; padding: 12px 18px; border-radius: 12px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.6); animation: elGir .3s both; display: flex; gap: 14px; align-items: center; }
-.el-tost button { border: none; background: transparent; color: #1F5FBF; font: inherit; font-weight: 800; cursor: pointer; }
-.el-dugme { display: inline-flex; align-items: center; gap: 7px; border: none; cursor: pointer; min-height: 38px; padding: 0 12px; border-radius: 10px; font-weight: 800; font-size: 13px; background: rgba(215,255,58,.14); color: #D7FF3A; box-shadow: inset 0 0 0 1px rgba(215,255,58,.4); white-space: nowrap; font-family: inherit; }
-.el-dugme:active { transform: scale(.96); }
+.el-kutu { --el-koyu: #14171f; --el-soluk: #454b58; width: min(680px, 100%); box-sizing: border-box; height: 100%; overflow: auto; overscroll-behavior: contain; background: radial-gradient(120% 90% at 30% 0%, #fbf5e8, #efe5d0 62%, #dccfb4); color: #14171f; box-shadow: 0 0 90px #000c; padding: 30px 38px 40px; display: grid; gap: 22px; align-content: start;
+  font-family: 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; font-size: 19px; line-height: 1.45; animation: elGir .4s cubic-bezier(.2,.75,.2,1) both; }
+@keyframes elGir { from { opacity: 0; transform: translateX(60px); } }
+.el-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; } .el-bas h2 { margin: 0; font: 740 36px/1.08 'Besley Variable',Georgia,serif; letter-spacing: -.014em; } .el-bas p { margin: 8px 0 0; color: #333945; font-size: 18.5px; max-width: 46ch; }
+.el-x { border: 0; background: none; color: #14171f; min-width: 46px; min-height: 46px; padding: 0 12px; cursor: pointer; font: 650 22px/1 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; box-shadow: inset 0 0 0 2px #14171f; flex: 0 0 auto; } .el-x:hover { background: #14171f; color: #fff; }
+.el-etk { font-size: 18px; font-weight: 700; color: #14171f; margin-bottom: 9px; display: block; }
+.el-cipler { display: flex; flex-wrap: wrap; gap: 8px; }
+.el-cip { border: 0; cursor: pointer; min-height: 44px; padding: 0 15px; background: none; color: #14171f; font: inherit; font-weight: 620; font-size: 18px; box-shadow: inset 0 0 0 1.5px #14171f73; }
+.el-cip:hover { background: #14171f14; } .el-cip[aria-pressed="true"] { background: #14171f; color: #fff; box-shadow: none; }
+.el-izg { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.el-girdi { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 0; background: #fffaf0; color: #14171f; font: inherit; font-size: 19px; box-shadow: inset 0 0 0 1.5px #14171f8c; color-scheme: light; } .el-girdi:disabled { opacity: .55; }
+.el-girdi:focus, .el-cip:focus-visible, .el-x:focus-visible, .el-kaydet:focus-visible, .el-adim:focus-visible, .el-sil:focus-visible { outline: 3px solid #b3202e; outline-offset: 2px; }
+.el-sure { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .el-sure b { font: 740 46px/1 'Besley Variable',Georgia,serif; letter-spacing: -.02em; min-width: 190px; text-align: center; font-variant-numeric: tabular-nums; }
+.el-adim { border: 0; cursor: pointer; width: 50px; height: 50px; background: none; color: #14171f; font: 700 26px/1 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; box-shadow: inset 0 0 0 2px #14171f; } .el-adim:hover { background: #14171f; color: #fff; }
+.el-not { font-size: 18px; color: #8f1723; font-weight: 600; display: flex; gap: 8px; align-items: flex-start; } .el-not.el-iyi { color: #1c6b39; }
+.el-alt { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 18px; border-top: 2px solid #14171f; }
+.el-kaydet { border: 0; cursor: pointer; min-height: 56px; padding: 0 30px; background: #b3202e; color: #fff; font: inherit; font-weight: 720; font-size: 20px; } .el-kaydet:hover { background: #8f1723; } .el-kaydet:disabled { background: #14171f2e; color: #14171f; cursor: default; }
+.el-liste { display: grid; } .el-satir { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #14171f33; background: none; font-size: 18.5px; }
+.el-satir span { flex: 1; min-width: 0; } .el-satir small { color: var(--el-soluk); font-size: 17px; } .el-sil { border: 0; background: none; color: #8f1723; cursor: pointer; font: inherit; font-weight: 700; min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 4px; }
+.el-tost { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 99985; background: #0a0e15; color: #fff; font-family: 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; font-size: 19px; font-weight: 650; padding: 15px 22px; box-shadow: inset 0 3px 0 #ffb24d, 0 18px 50px #000b; animation: elSol .25s both; display: flex; gap: 16px; align-items: center; }
+.el-tost button { border: 0; background: none; color: #ffcd8a; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.el-dugme { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; min-height: 44px; padding: 0 16px; font: 680 17px/1.2 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; background: #ffb24d; color: #14100a; white-space: nowrap; } .el-dugme:hover { background: #ffc677; }
+.el-dar .el-kutu, .el-kutu { scrollbar-width: thin; scrollbar-color: #14171f66 transparent; } @media (max-width: 720px) { .el-kutu { padding: 22px 20px 34px; width: 100%; } .el-bas h2 { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { .el-perde, .el-kutu, .el-tost { animation: none; } }
 `;
 
@@ -78,7 +77,7 @@ export function ElleSeans({ d, bugun, on, kaydet, kapat, yardim }) {
   return <>
     <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
       <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="el-baslik">
-        <div className="el-bas"><div><h2 id="el-baslik">Çalıştığımı yaz</h2><p>Zamanlayıcı yok. Yaptığın çalışmayı gir; odak seansı gibi sayılır.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
+        <div className="el-bas"><div><h2 id="el-baslik">Çalıştığımı yaz</h2><p>Kitabın başında geçen süreyi gir. Uygulama açıkken çalışmışsın gibi aynı maça, aynı ödüle sayılır.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
 
         <div><span className="el-etk">Ders</span><div className="el-cipler" role="radiogroup" aria-label="Ders">{dersler.map((p) =>
           <button key={p.id} type="button" className="el-cip" role="radio" aria-pressed={pid === p.id} aria-checked={pid === p.id} onClick={() => { setPid(p.id); setKonu(""); }}>{p.ad}</button>)}</div></div>
@@ -92,7 +91,7 @@ export function ElleSeans({ d, bugun, on, kaydet, kapat, yardim }) {
             <input type="date" className="el-girdi" style={{ marginTop: 6 }} value={tarih} max={bugun} min={gunEkle(bugun, -30)} aria-label="Tarih" onChange={(e) => e.target.value && setTarih(e.target.value)} /></div>
           <label><span className="el-etk">Saat kaçta başladın?</span><input type="time" className="el-girdi" value={bas} step="300" onChange={(e) => e.target.value && setBas(e.target.value)} /></label>
         </div>
-        {uyku && <div className="el-not">◐ Bu saat uyku pencerende. Çalışma kaydedilir ve dakikaların sayılır, ama ödül ve bonus vermez.</div>}
+        {uyku && <div className="el-not">Bu saat uyku pencerende. Çalışma kaydedilir ve dakikaların sayılır, ama ödül ve bonus vermez.</div>}
         {gelecek && <div className="el-not">Başlangıç saati henüz gelmedi; saati ya da günü düzelt.</div>}
 
         <div><span className="el-etk">Ne yaptın?</span><div className="el-cipler">{TUR_SIRA.filter((k) => SEANS_TUR[k]).map((k) => <button key={k} type="button" className="el-cip" aria-pressed={tur === k} onClick={() => setTur(k)}>{TUR_AD[k] || SEANS_TUR[k].ad}</button>)}</div></div>
@@ -107,7 +106,7 @@ export function ElleSeans({ d, bugun, on, kaydet, kapat, yardim }) {
           <div className="el-liste">{gunun.slice().reverse().slice(0, 8).map((x) => <div key={x.id} className="el-satir"><span>{ad(x.pid)} <small>· {sureYazi(Number(x.dakika) || 0)}{x.saat != null ? ` · ${z2(x.saat)}:00` : ""}{x.elle ? " · elle" : ""}</small></span>
             {x.elle && <button type="button" className="el-sil" onClick={() => sil(x.id)}>Sil</button>}</div>)}</div></div>}
 
-        <div className="el-alt"><span style={{ color: "#A9BBDD", fontSize: 14 }}>{pid ? `${ad(pid)} · ${sureYazi(dk)} · ${tarih === bugun ? "bugün" : tarih} ${bas}` : "Önce dersi seç"}</span>
+        <div className="el-alt"><span style={{ color: "#333945", fontSize: 18 }}>{pid ? `${ad(pid)} · ${sureYazi(dk)} · ${tarih === bugun ? "bugün" : tarih} ${bas}` : "Önce dersi seç"}</span>
           <button type="button" className="el-kaydet" disabled={!gecerli} onClick={kaydetBas}>Kaydet</button></div>
       </div>
     </div>

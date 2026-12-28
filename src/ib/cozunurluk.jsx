@@ -27,21 +27,21 @@ const GRAFIK = [["ultra", "Ultra"], ["yuksek", "Yüksek"], ["dengeli", "Dengeli"
 const yuzde = (v) => `%${Math.round(v * 100)}`;
 
 export const COZ_CSS = `
-.cz-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; padding: 2px; }
-.cz-oge { border: none; cursor: pointer; text-align: left; padding: 9px 11px; border-radius: 10px; background: rgba(150,190,255,.07); color: #DCE6FA; font: inherit; box-shadow: inset 0 0 0 1px rgba(150,190,255,.16); transition: background .15s, transform .12s, box-shadow .15s; }
-.cz-oge b { display: block; font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .cz-oge small { color: #A9BADB; font-size: 13px; } .cz-not { margin: 9px 0 0; font-size: 14px; line-height: 1.5; color: #A9BADB; } .cz-not b { color: #DCE6FA; }
-.cz-oge:hover { background: rgba(150,190,255,.13); } .cz-oge:active { transform: scale(.97); }
-.cz-oge[aria-pressed="true"] { background: #6FB1FF; color: #04122B; box-shadow: none; } .cz-oge[aria-pressed="true"] small { color: #10325F; }
-.cz-onizleme { position: relative; height: 132px; justify-items: start; padding-left: 22px; border-radius: 12px; background: #050B18; box-shadow: inset 0 0 0 1px rgba(150,190,255,.2); overflow: hidden; display: grid; place-items: center; }
-.cz-ekran { position: relative; border-radius: 6px; background: linear-gradient(160deg, #0E2550, #081429); box-shadow: 0 0 0 1.5px rgba(150,190,255,.35); overflow: hidden; transition: width .35s cubic-bezier(.2,.9,.25,1.1), height .35s cubic-bezier(.2,.9,.25,1.1); }
-.cz-ekran i { position: absolute; left: 8%; right: 8%; height: 6%; border-radius: 3px; background: rgba(150,190,255,.32); transition: all .35s cubic-bezier(.2,.9,.25,1.1); }
-.cz-kaydir { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
-.cz-kaydir input[type=range] { width: 100%; accent-color: #6FB1FF; height: 28px; }
-.cz-onay { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 99995; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px);
-  background: #EEF4FF; color: #04122B; padding: 12px 14px 12px 18px; border-radius: 14px; box-shadow: 0 18px 50px -14px rgba(0,0,0,.7); font-family: 'Atkinson Hyperlegible Next',system-ui,sans-serif; font-weight: 700; animation: elGir .3s both; }
-.cz-onay button { border: none; cursor: pointer; min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-weight: 800; }
-.cz-onay .cz-tut { background: #1F5FBF; color: #fff; } .cz-onay .cz-don { background: transparent; color: #1F5FBF; box-shadow: inset 0 0 0 1.5px #1F5FBF; }
-.cz-onay-cubuk { flex-basis: 100%; height: 3px; border-radius: 2px; background: rgba(31,95,191,.18); overflow: hidden; } .cz-onay-cubuk i { display: block; height: 100%; background: #1F5FBF; transform-origin: 0 50%; animation: czGeri 12s linear forwards; }
+.cz-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 0; border-top: 2px solid #14171f; border-bottom: 2px solid #14171f; }
+.cz-oge { border: 0; cursor: pointer; text-align: left; padding: 12px 14px 13px; background: none; color: #14171f; font: inherit; box-shadow: 0 0 0 .5px #14171f40; }
+.cz-oge b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .cz-oge small { color: #454b58; font-size: 16.5px; } .cz-not { margin: 12px 0 0; font-size: 18px; line-height: 1.5; color: #333945; } .cz-not b { color: #14171f; }
+.cz-oge:hover { background: #14171f12; } .cz-oge:focus-visible { outline: 3px solid #b3202e; outline-offset: -3px; position: relative; z-index: 1; }
+.cz-oge[aria-pressed="true"] { background: #14171f; color: #fff; } .cz-oge[aria-pressed="true"] small { color: #ffcd8a; }
+.cz-onizleme { position: relative; height: 146px; justify-items: start; padding-left: 22px; background: #0a0e15; color: #fff; overflow: hidden; display: grid; place-items: center; }
+.cz-ekran { position: relative; background: linear-gradient(170deg, #1a2433, #0a0e15); box-shadow: 0 0 0 2px #ffb24d; overflow: hidden; transition: width .35s cubic-bezier(.2,.9,.25,1), height .35s cubic-bezier(.2,.9,.25,1); }
+.cz-ekran i { position: absolute; left: 8%; right: 8%; height: 6%; background: #ffcd8a80; transition: all .35s cubic-bezier(.2,.9,.25,1); }
+.cz-kaydir { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.cz-kaydir input[type=range] { width: 100%; accent-color: #b3202e; height: 34px; }
+.cz-onay { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 99995; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); box-sizing: border-box;
+  background: #0a0e15; color: #fff; padding: 15px 18px 15px 22px; box-shadow: inset 0 3px 0 #ffb24d, 0 18px 50px #000b; font-family: 'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next',system-ui,sans-serif; font-size: 19px; font-weight: 620; animation: elSol .25s both; }
+.cz-onay button { border: 0; cursor: pointer; min-height: 46px; padding: 0 18px; font: inherit; font-weight: 700; }
+.cz-onay .cz-tut { background: #ffb24d; color: #14100a; } .cz-onay .cz-don { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px #ffffff80; }
+.cz-onay-cubuk { flex-basis: 100%; height: 4px; background: #ffffff26; overflow: hidden; } .cz-onay-cubuk i { display: block; height: 100%; background: #ffb24d; transform-origin: 0 50%; animation: czGeri 12s linear forwards; }
 @keyframes czGeri { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 `;
 
@@ -77,14 +77,14 @@ export function Cozunurluk({ d, kaydet, kapat, mac }) {
   /* önizleme: ekran kutusu sabit; içindeki çubuklar ölçekle büyür */
   const pv = Math.min(1, 1 / taslak);
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
-    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="cz-b" style={{ width: "min(720px, 100%)", zoom: sigdir(simdi, 560, 470) }}>
-      <div className="el-bas"><div><h2 id="cz-b">Görüntü</h2><p>Bu cihaz için. Öbür cihazların kendi ayarı kalır.{mac ? " Kısayol: Cmd + / Cmd − / Cmd 0" : ""}</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
+    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="cz-b" style={{ width: "min(760px, 100%)", zoom: sigdir(simdi, 560, 470) }}>
+      <div className="el-bas"><div><h2 id="cz-b">Görüntü</h2><p>Bu cihaz için. Öbür cihazların kendi ayarı kalır.{mac ? " Kısayol: Cmd + / Cmd − / Cmd 0" : ""}</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
 
       <div className="cz-onizleme" aria-hidden="true">
         <div className="cz-ekran" style={{ width: 210, height: 210 * (H / W) }}>
           {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ top: `${10 + i * 18 * Math.max(0.55, Math.min(2.2, taslak))}%`, height: `${6 * Math.max(0.6, Math.min(2.4, taslak))}%`, width: i === 0 ? `${40 * Math.min(1.8, taslak)}%` : undefined, right: i === 0 ? "auto" : undefined, opacity: 10 + i * 18 * taslak > 92 ? 0 : 1 }} />)}
         </div>
-        <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", maxWidth: "calc(100% - 270px)", textAlign: "right", fontSize: 13, lineHeight: 1.5, color: "#8EA2C8" }}>Pencere {W} × {H}<br />Ekran {ekranW} × {ekranH}{dpr > 1 ? <><br />{dpr}x Retina</> : null}</span>
+        <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", maxWidth: "calc(100% - 270px)", textAlign: "right", fontSize: 17, lineHeight: 1.5, color: "#dbe0e8" }}>Pencere {W} × {H}<br />Ekran {ekranW} × {ekranH}{dpr > 1 ? <><br />{dpr}x Retina</> : null}</span>
       </div>
 
       <div><span className="el-etk">Büyütme: yazılar, düğmeler, bütün ekranlar</span>
@@ -97,10 +97,10 @@ export function Cozunurluk({ d, kaydet, kapat, mac }) {
           <input type="range" min={OLCEK_MIN * 100} max={OLCEK_MAX * 100} step="5" value={Math.round(taslak * 100)} aria-label="Ölçek yüzdesi" onChange={(e) => setTaslak(Number(e.target.value) / 100)} onPointerUp={() => uygula(taslak)} onKeyUp={(e) => { if (/Arrow|Page|Home|End/.test(e.key)) uygula(taslak); }} />
           <button type="button" className="el-adim" aria-label="Büyüt" onClick={() => uygula(taslak + 0.05)}>+</button></div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 6, gap: 10, flexWrap: "wrap" }}>
-          <b style={{ fontSize: 28, fontVariantNumeric: "tabular-nums" }}>{yuzde(taslak)} <span style={{ fontSize: 15, color: "#8EA2C8", fontWeight: 600 }}>{coz(taslak)}</span></b>
+          <b style={{ fontSize: 30, fontVariantNumeric: "tabular-nums" }}>{yuzde(taslak)} <span style={{ fontSize: 18, color: "#454b58", fontWeight: 600 }}>{coz(taslak)}</span></b>
           <span style={{ display: "flex", gap: 6 }}>{Math.abs(ilk.current - simdi) > 0.001 && <button type="button" className="el-cip" onClick={() => uygula(ilk.current)}>Açılıştaki ayar ({yuzde(ilk.current)})</button>}<button type="button" className="el-cip" onClick={() => uygula(oneri)}>Önerilen ({yuzde(oneri)})</button></span></div></div>
 
-      <div><span className="el-etk">Çözünürlük: 3D dünya, stadyum ve efektler</span>
+      <div><span className="el-etk">Çözünürlük: masa, stat ve maç filmi</span>
         <div className="cz-liste" role="radiogroup" aria-label="Çözünürlük">{COZLER.map(([v, ad, alt]) => <button key={v} type="button" role="radio" className="cz-oge" aria-checked={coz3 === v} aria-pressed={coz3 === v} onClick={() => cozSec(v)}><b>{ad}</b><small>{v === EKRAN ? `${Math.round(W * dpr)} × ${Math.round(H * dpr)}` : alt}{v === 0 ? " · önerilen" : ""}</small></button>)}</div>
         <p className="cz-not"><b>Şu an {p3[0]} × {p3[1]} piksel çiziliyor.</b> {coz3 === 0 ? "Otomatik, takılma olursa çözünürlüğü kendiliğinden indirir." : agir ? "Bu, en keskin ve en ağır ayar: MacBook Air ısınıp yavaşlayabilir. Takılırsa Otomatik'e dön." : "Seçtiğin çözünürlük sabit kalır."} Yazılar her ayarda ekranın kendi keskinliğindedir.</p></div>
 

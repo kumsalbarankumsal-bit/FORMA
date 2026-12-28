@@ -226,35 +226,35 @@ export function BildirimPaneli({ kapat, git }) {
   const ac = async () => { if (!destek()) return; let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} } setIzin(p); if (p === "granted") { const y = { ...A, acik: true }; setA(y); ayarYaz(y); gonder({ baslik: "Bildirimler açık", govde: "FORMA sana buradan haber verecek.", etiket: "forma-deneme" }, "deneme", y); } };
   const aktif = A.acik && izin === "granted"; const M = mac();
   const Anahtar = ({ k, ad, alt, ek }) => <div className="el-satir" style={{ alignItems: "center", flexWrap: "wrap" }}>
-    <button type="button" className="el-cip" role="switch" aria-checked={!!A[k]} aria-pressed={!!A[k]} aria-label={ad} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 66 }}>{A[k] ? "Açık" : "Kapalı"}</button>
+    <button type="button" className="el-cip" role="switch" aria-checked={!!A[k]} aria-pressed={!!A[k]} aria-label={ad} onClick={() => u({ [k]: !A[k] })} style={{ minWidth: 86 }}>{A[k] ? "Açık" : "Kapalı"}</button>
     <span style={{ flex: "1 1 180px" }}><b style={{ fontWeight: 700 }}>{ad}</b><br /><small>{alt}</small></span>{ek}</div>;
-  const saatGirdi = (k) => <input type="time" className="el-girdi" style={{ width: 124, minHeight: 38 }} value={A[k] || ""} aria-label="Saat" onChange={(e) => u({ [k]: e.target.value })} />;
+  const saatGirdi = (k) => <input type="time" className="el-girdi" style={{ width: 136, minHeight: 46 }} value={A[k] || ""} aria-label="Saat" onChange={(e) => u({ [k]: e.target.value })} />;
   const zaman = (t) => { const x = new Date(t); const bug = new Date(); return (x.toDateString() === bug.toDateString() ? "" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " ") + x.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
-    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" style={{ width: "min(680px, 100%)" }}>
-      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">×</button></div>
+    <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" >
+      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
       {izin === "yok" ? <div className="el-not">Bu tarayıcı bildirim desteklemiyor.</div>
         : izin === "denied" ? <div className="el-not">Bildirim izni kapalı. Sistem Ayarları › Bildirimler'den FORMA'ya (ya da tarayıcına) izin ver, sonra bu pencereyi yeniden aç.</div>
         : !aktif ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
-        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">✓ Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
+        : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
       <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
-      {sek === "ayar" && <div style={{ display: "grid", gap: 10, opacity: aktif ? 1 : 0.55 }}>
-        {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, color: "#EEF4FF", fontSize: 15 }}>{k.grup}</span><small style={{ color: "#8EA2C8" }}>{k.ac}</small></div>
-          : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 38 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
-        {!A.sabahSaat && <small style={{ color: "#8EA2C8" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
-        <div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Davranış</span></div>
+      {sek === "ayar" && <div style={{ display: "grid", gap: 0 }}>
+        {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, fontSize: 22, marginTop: 14 }}>{k.grup}</span><small style={{ color: "#454b58" }}>{k.ac}</small></div>
+          : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 46 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
+        {!A.sabahSaat && <small style={{ color: "#454b58" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
+        <div style={{ marginTop: 8 }}><span className="el-etk" style={{ fontSize: 22, marginTop: 14 }}>Davranış</span></div>
         <Anahtar k="ses" ad="Ses" alt="Kapalıyken bildirimler sessiz gelir; görsel uyarı hep var" />
         <Anahtar k="biriktir" ad="Odaktayken biriktir" alt="Seans sürerken ödül ve gün bildirimleri bekler, seans bitince tek özet gelir" />
         <Anahtar k="onde" ad="Uygulama öndeyken de ödül bildirimi" alt="Kapalıyken yalnız uygulama arka plandayken gelir" />
         <Anahtar k="baslik" ad="Sekme başlığında canlı sayaç" alt="Odak sırasında kalan süre pencere ya da sekme adında görünür" />
-        {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Mac</span></div>
+        {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ fontSize: 22, marginTop: 14 }}>Mac</span></div>
           <Anahtar k="menuSkor" ad="Menü çubuğunda haftanın skoru" alt="Pencere kapalıyken de durur: 2–1 gibi" /><Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Çalışırken skorun yerini alır: MATH 18:42" />
           <Anahtar k="ilerleme" ad="Dock simgesinde ilerleme çubuğu" alt="Seans hedefe yaklaştıkça dolar" />
           <Anahtar k="rozet" ad="Dock rozeti" alt="Toplanmayı bekleyen ödül sayısı" /></>}
       </div>}
       {sek === "gecmis" && <div className="el-liste">{gecmis.length ? gecmis.map((g) => <button key={g.id} type="button" className="el-satir" style={{ border: "none", textAlign: "left", cursor: g.hedef ? "pointer" : "default", color: "inherit", font: "inherit" }} onClick={() => { if (g.hedef && git) { git(g.hedef); kapat(); } }}>
           <span><b style={{ fontWeight: 700 }}>{g.baslik}</b><br /><small style={{ whiteSpace: "pre-line" }}>{g.govde}</small></span><small style={{ whiteSpace: "nowrap" }}>{zaman(g.t)}</small></button>)
-        : <div className="el-not" style={{ color: "#8EA2C8" }}>Henüz bildirim gönderilmedi.</div>}
+        : <div className="el-not" style={{ color: "#454b58" }}>Henüz bildirim gönderilmedi.</div>}
         {gecmis.length > 0 && <button type="button" className="el-cip" style={{ justifySelf: "start" }} onClick={() => { yaz(GECMIS, []); setGecmis([]); }}>Geçmişi temizle</button>}</div>}
     </div></div>;
 }

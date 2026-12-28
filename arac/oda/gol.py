@@ -255,7 +255,7 @@ else:  # yayın kamerası: aynı maç, tribünden, topu izleyen uzun mercek
 oyuncu.ayar(EN, ORN); S.render.resolution_y = round(EN * 9 / 16 / 2) * 2; S.render.motion_blur_shutter = .46; S.cycles.volume_max_steps = 24; vl = S.view_layers[0]
 # havadaki nem çizimde değil, uzaklık katmanından sonradan eklenir (film.py)
 if bpy.data.objects.get("sis"): bpy.data.objects["sis"].hide_render = True
-vl.use_pass_mist = True; ms_ = S.world.mist_settings; ms_.use_mist = True; ms_.start = 10. if KL != "yayin" else 60.; ms_.depth = 120.; ms_.falloff = "LINEAR"; S.cycles.max_bounces = 3; S.cycles.diffuse_bounces = 2; S.cycles.glossy_bounces = 2
+vl.use_pass_mist = True; ms_ = S.world.mist_settings; ms_.use_mist = True; ms_.start = 10. if KL != "yayin" else 60.; ms_.depth = 120.; ms_.falloff = "LINEAR"; SK = int(os.environ.get('SEK', 3)); S.cycles.max_bounces = SK; S.cycles.diffuse_bounces = min(2, SK); S.cycles.glossy_bounces = min(2, SK)
 for q in ("biz", "rak"): a = vl.aovs.add(); a.name = q; a.type = "VALUE"
 f_ = S.render.image_settings
 try: f_.media_type = "MULTI_LAYER_IMAGE"
