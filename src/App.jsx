@@ -9,6 +9,7 @@ import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
+import { KULUP_RENK_EK } from "./dunya/icerik/kulupRenk.js";
 import { LigMac } from "./dunya/arayuz/ligMac.jsx";
 import { pidDers, pidBilgi } from "./dunya/beyin.js";
 import { DERSLER as IB_DERS } from "./ib/veri.js";
@@ -6169,7 +6170,7 @@ const KULUP_RENK = {
   "Kayserispor": ["#C8102E", "#FFE500", "#FFFFFF"], "Antalyaspor": ["#C8102E", "#FFFFFF", "#000000"],
   "Göztepe": ["#C8102E", "#FFE500", "#FFFFFF"], "Eyüpspor": ["#5C2D91", "#FFFFFF", "#FFE500"],
 };
-function kulupRenk(ad) { const r = KULUP_RENK[ad]; return r ? [r[0], r[1], r[2] || r[1]] : null; }
+function kulupRenk(ad) { const r = KULUP_RENK[ad] || KULUP_RENK_EK[ad]; return r ? [r[0], r[1], r[2] || r[1]] : null; }
 function kulupTema(d) {
   try {
     const ad = (d && d.kulup && d.kulup.ad) || "FC";

@@ -14,7 +14,7 @@ export const SURE = { yakin: [240, 330], basamak: [480, 660], hayal: [900, 1200]
 export const TUR_AD = { yakin: "Yakın", basamak: "Bir basamak yukarısı", hayal: "Hayal", milli: "Millî takım" };
 
 /* ══ KAYIT ══ */
-export function pazarAl(d) { const p = nes(y83Al(d).pazar); return { bas: p.bas || null, n: Number(p.n) || 0, izle: dizi(p.izle).filter((q) => q && q.ad && q.gerek > 0), teklif: dizi(p.teklif).filter((q) => q && q.ad), gecmis: dizi(p.gecmis), hayal: p.hayal || null, milliler: dizi(p.milliler), yurt: p.yurt || null, kurye: p.kurye || null, gecis: Number(p.gecis) || 0 }; }
+export function pazarAl(d) { const p = nes(y83Al(d).pazar); return { bas: p.bas || null, n: Number(p.n) || 0, izle: dizi(p.izle).filter((q) => q && q.ad && q.gerek > 0), teklif: dizi(p.teklif).filter((q) => q && q.ad), gecmis: dizi(p.gecmis), hayal: p.hayal || null, milliler: dizi(p.milliler), yurt: p.yurt || null, kurye: p.kurye || null, gecis: Number(p.gecis) || 0, dosya: nes(p.dosya) }; }
 export const pazarYaz = (d, ek) => y83Yaz(d, { pazar: { ...nes(y83Al(d).pazar), ...ek } });
 
 const gunDk = (d, t, uykuda) => ((d.antrenman || {})[t] || []).reduce((n, s) => n + (s && Number(s.dakika) > 0 && !(uykuda && uykuda(s, t)) ? Number(s.dakika) : 0), 0);
@@ -85,10 +85,10 @@ export function pazarIsle({ d, K, H, havuz, bugun, uykuda, hedefDk }) {
 
 /* ══ KARARLAR ══ */
 export const teklifAcildi = (d, id) => { const p = pazarAl(d); return p.teklif.some((q) => q.id === id && q.hal === "yeni") ? pazarYaz(d, { teklif: p.teklif.map((q) => (q.id === id ? { ...q, hal: "acildi" } : q)) }) : d; };
-export const teklifRed = (d, id, bugun) => { const p = pazarAl(d), q = p.teklif.find((k) => k.id === id); return q ? pazarYaz(d, { teklif: p.teklif.filter((k) => k !== q), gecmis: [...p.gecmis, { tur: q.tur, ad: q.ad, t: bugun, sonuc: "red" }].slice(-80) }) : d; };
+export const teklifRed = (d, id, bugun) => { const p = pazarAl(d), q = p.teklif.find((k) => k.id === id); if (q && !q.son) return pazarYaz(d, { teklif: p.teklif.map((k) => (k === q ? { ...k, hal: "acildi", bekle: bugun } : k)) }); return q ? pazarYaz(d, { teklif: p.teklif.filter((k) => k !== q), gecmis: [...p.gecmis, { tur: q.tur, ad: q.ad, t: bugun, sonuc: "red" }].slice(-80) }) : d; };
 /* kulüp değişince öbür kulüplerin teklifleri düşer, tribüne yeni gözlemciler gelir; millî takım görüşmeleri sürer */
 export function kulupKabul(d, q, bugun, kimden) { const p = pazarAl(d); return pazarYaz(d, { teklif: p.teklif.filter((k) => k.tur !== "kulup"), izle: p.izle.filter((k) => k.tur !== "kulup"), gecis: p.gecis + 1, gecmis: [...p.gecmis, { tur: "kulup", ad: q.ad, t: bugun, sonuc: "kabul", kimden }].slice(-80) }); }
-export function milliKabul(d, q, bugun) { const y = y82Al(d), u = ulkeAl(q.ad); if (!u) return d; const p = pazarAl(d), e = y.milli; const d2 = pazarYaz(d, { teklif: p.teklif.filter((k) => k.tur !== "milli"), izle: p.izle.filter((k) => k.tur !== "milli"), milliler: e ? [...p.milliler, { takim: e.takim, kita: e.kita, bas: e.bas, bit: bugun }].slice(-30) : p.milliler, gecmis: [...p.gecmis, { tur: "milli", ad: q.ad, t: bugun, sonuc: "kabul", kimden: e ? e.takim : null }].slice(-80) }); return y82Yaz(d2, { milli: { takim: u.ad, kita: u.kita, bas: bugun } }); }
+export function milliKabul(d, q, bugun) { const y = y82Al(d), u = ulkeAl(q.ad); if (!u) return d; const p = pazarAl(d), e = y.milli; const d2 = pazarYaz(d, { teklif: p.teklif.filter((k) => k.tur !== "milli"), izle: p.izle.filter((k) => k.tur !== "milli"), dosya: { ...p.dosya, [q.ad]: bugun }, milliler: e ? [...p.milliler, { takim: e.takim, kita: e.kita, bas: e.bas, bit: bugun }].slice(-30) : p.milliler, gecmis: [...p.gecmis, { tur: "milli", ad: q.ad, t: bugun, sonuc: "kabul", kimden: e ? e.takim : null }].slice(-80) }); return y82Yaz(d2, { milli: { takim: u.ad, kita: u.kita, bas: bugun } }); }
 /* kurye vagonu: günde bir gözlemcinin yerine yenisi gelir */
 export const kuryeHak = (d, bugun) => bugunKatar(d, bugun).includes("kurye") && pazarAl(d).kurye !== bugun;
 export const izleDegis = (d, id, bugun) => { const p = pazarAl(d), q = p.izle.find((k) => k.id === id); if (!q || !kuryeHak(d, bugun)) return d; return pazarYaz(d, { izle: p.izle.filter((k) => k !== q), kurye: bugun, n: p.n + 1, gecmis: [...p.gecmis, { tur: q.tur, ad: q.ad, t: bugun, sonuc: "yolla" }].slice(-80) }); };
