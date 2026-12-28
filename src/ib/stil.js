@@ -111,7 +111,7 @@ export const IB_CSS = `
 .ib-cubuklar { display: grid; gap: 8px; }
 .ib-cubuk-satir { display: grid; align-items: center; gap: 10px; min-height: 30px; border: none; background: transparent; padding: 2px 4px; border-radius: 2px; text-align: left; width: 100%; font: inherit; color: inherit; }
 .ib-tik { cursor: pointer; transition: background .16s; } .ib-tik:hover { background: var(--kare-2); } .ib-secili { background: var(--kare-2); box-shadow: inset 0 0 0 1px var(--cizgi-2); }
-.ib-cubuk-ad { font-size: 15.15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: grid; } .ib-cubuk-ad small { font-size: 15.45px; font-weight: 400; color: var(--murekkep-3); }
+.ib-cubuk-ad { font-size: 15.15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: grid; } .ib-cubuk-ad small { font-size: 15.45px; font-weight: 400; color: var(--murekkep-3); white-space: normal; line-height: 1.28; }
 .ib-cubuk-ray { position: relative; display: block; border-left: 1px solid var(--cizgi-2); }
 .ib-cubuk-dolgu { display: block; height: 100%; border-radius: 0 4px 4px 0; transition: width .9s var(--cik), filter .15s; min-width: 0; }
 .ib-cubuk-hedef { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--murekkep); border-radius: 1px; }
