@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./yazi.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
-import "@fontsource-variable/besley/index.css";
 import "@fontsource-variable/shantell-sans/index.css";
 import { ibAl, ibHesap } from "../ib/motor.js";
 import { azMi } from "../ib/hareket.js";

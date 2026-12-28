@@ -1,4 +1,4 @@
-/* SÖZ, KONUK, KART · terzihaneye uğrayanlar ve hafta hafta biriken kâğıtlar. Hepsi kayıttan çıkar; saf hesap, hiçbir şey yazmaz.
+/* SÖZ, KONUK, AFİŞ · basın odasına uğrayanlar ve hafta hafta biriken kâğıtlar. Hepsi kayıttan çıkar; saf hesap, hiçbir şey yazmaz.
    Söz: muhabir haftada bir soru sorar, seçilen cevap o haftanın sözü olur (d.y81.soz[pazartesi]). Ödül vermez; tutulup tutulmadığını yalnız gerçek kayıt söyler. */
 import { DERSLER, DERS_SIRA } from "../ib/veri.js";
 import { haftaBasi, gunEkle, gunFarki, haftaHedef, tohumlu, ond, tarihKisa, gunNo } from "./beyin.js";
@@ -15,12 +15,12 @@ export const KONUK = {
 /* ── SÖZ ── */
 export const sozAl = (d) => nes(nes(d && d.y81).soz);
 /* bir sözün kısa adı, gazeteye yazılan cümlesi */
-export function sozYazi(s) { if (!s) return ""; if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)}`; if (s.tur === "saat") return `Toplam ${saat(s.dk)} çalışmak`; if (s.tur === "alti") return "Altı dersin altısına da dokunmak"; if (s.tur === "gun") return `${s.n} ayrı gün iğneye dokunmak`; if (s.tur === "olcum") return "Bir ölçüm yapmak"; return "Bu hafta söz yok"; }
+export function sozYazi(s) { if (!s) return ""; if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)}`; if (s.tur === "saat") return `Toplam ${saat(s.dk)} çalışmak`; if (s.tur === "alti") return "Altı dersin altısına da dokunmak"; if (s.tur === "gun") return `${s.n} ayrı gün çalışmak`; if (s.tur === "olcum") return "Bir ölçüm yapmak"; return "Bu hafta söz yok"; }
 export function sozTirnak(s) { if (s.tur === "ders") return `${FORMA_AD[s.did]} için ${saat(s.dk)} ayırdım.`; if (s.tur === "saat") return `Haftayı ${saat(s.dk)} ile kapatacağım.`; if (s.tur === "alti") return "Altı dersin hiçbirini kulübede bırakmam."; if (s.tur === "gun") return `Haftanın ${s.n} günü masadayım.`; if (s.tur === "olcum") return "Bir sınav çözüp kendimi ölçeceğim."; return ""; }
 /* söz ne durumda: yalnız o haftanın kaydına bakar */
 export function sozDurum(H, bas, s) {
   if (!s || s.tur === "yok") return null; const gun = []; for (let i = 0; i < 7; i++) { const t = gunEkle(bas, i); if (t <= H.bugun) gun.push(t); } const bitti = gunEkle(bas, 6) < H.bugun; let v = 0, h = 1, yaz = "";
-  if (s.tur === "ders") { h = s.dk; v = gun.reduce((a, t) => a + (H.kopru.dersDk(s.did, t) || 0), 0); yaz = `${Math.round(v)} / ${h} ilmek`; }
+  if (s.tur === "ders") { h = s.dk; v = gun.reduce((a, t) => a + (H.kopru.dersDk(s.did, t) || 0), 0); yaz = `${Math.round(v)} / ${h} dakika`; }
   else if (s.tur === "saat") { h = s.dk; v = gun.reduce((a, t) => a + (H.kopru.toplamGun(t) || 0), 0); yaz = `${ond(v / 60)} / ${ond(h / 60)} saat`; }
   else if (s.tur === "alti") { h = 6; v = DERS_SIRA.filter((q) => gun.some((t) => H.kopru.dersDk(q, t) > 0)).length; yaz = `${v} / 6 ders`; }
   else if (s.tur === "gun") { h = s.n; v = gun.filter((t) => H.kopru.toplamGun(t) > 0).length; yaz = `${v} / ${h} gün`; }
@@ -48,11 +48,11 @@ export function konuklar(H, d) {
   return l.filter((k) => y[k] !== H.bugun);
 }
 
-/* ── KARTPOSTAL ── Nate'in yazdığı arka yüz: o haftanın gerçek sayıları */
-const EK = ["Çayı burada da bulduk.", "Bavulun kilidi takılıyor, dönünce yağlarım.", "Otobüsün arkası şarkı söyledi, ben ördüm.", "Yağmur yedik ama iplik çekmedi.", "Pulu seçmek on dakikamı aldı.", "Stadın bir sıra daha yükseldi, dönünce bak.", "Duvarda bu kart için yer açtım.", "Bir terzi vitrini gördüm. Bizimki daha dolu.", "Flamayı katlamadan getirdim.", "Rakibin formasında bir dikiş atmıştı, söylemedim.", "Trende yanıma oturan da örgü örüyordu.", "Buranın iğneleri ince, ikisini cebime koydum."];
+/* ── AFİŞİN ALTI ── Ekin'in notu: o haftanın gerçek sayıları */
+const EK = ["Çayı burada da bulduk.", "Bavulun kilidi takılıyor, dönünce yağlarım.", "Otobüsün arkası bütün yol şarkı söyledi.", "Yağmur yedik ama kimse şikâyet etmedi.", "Deplasman tribünü maç bitince de susmadı.", "Isınmada herkes senin notlarını konuşuyordu.", "Koridorda bu hafta için yer açtım.", "Rakip hoca kapıda durup elini uzattı.", "Flamayı katlamadan getirdim.", "Top toplayan çocuk senin adını sordu.", "Trende yanıma oturan da öğrenciydi.", "Buranın çimi ağır, bizimkiler yine de koştu."];
 export function kartYazi(H, s, h) {
   const m = h && h.mac; if (!m || (m.durum !== "gecti" && !m.tatil)) return null; const r = tohumlu("kart" + s.id + h.bas); const say = {}; let gun = 0; for (let i = 0; i < 7; i++) { const t = gunEkle(h.bas, i); if (H.kopru.toplamGun(t) > 0) gun++; for (const did of DERS_SIRA) say[did] = (say[did] || 0) + (H.kopru.dersDk(did, t) || 0); } const en = DERS_SIRA.slice().sort((a, b) => say[b] - say[a])[0]; const dk = Math.round(m.dk || 0); const ek = EK[Math.floor(r() * EK.length)]; const l = [];
-  if (m.tatil) l.push("Kaptan, milli arada dinlendik.", "Kartı yine de aldım, dizide boşluk kalmasın."); else if (!dk) l.push("Kaptan, bu hafta sahaya çıkmadık.", "Kartı yine de aldım. Yol uzun, sıradaki şehir bekliyor."); else { l.push(m.sonuc === "G" ? `Kaptan, ${m.biz}–${m.onlar} kazandık. Üç puan bavulda.` : m.sonuc === "B" ? `Kaptan, ${m.biz}–${m.onlar}. Bir puan da puandır.` : `Kaptan, ${m.biz}–${m.onlar} kaybettik. Dönüş yolunda kimse susmadı.`); l.push(`${say2(dk)} diktin, ${gun} gün iğneye dokundun.${say[en] > 0 ? ` En çok ${FORMA_AD[en]}.` : ""}`); }
+  if (m.tatil) l.push("Hocam, milli arada dinlendik.", "Afişi yine de astım, duvarda boşluk kalmasın."); else if (!dk) l.push("Hocam, bu hafta sahaya çıkmadık.", "Yol uzun, sıradaki şehir bekliyor."); else { l.push(m.sonuc === "G" ? `Hocam, ${m.biz}–${m.onlar} kazandık. Üç puan bavulda.` : m.sonuc === "B" ? `Hocam, ${m.biz}–${m.onlar}. Bir puan da puandır.` : `Hocam, ${m.biz}–${m.onlar} kaybettik. Dönüş yolunda herkes haftaya baktı.`); l.push(`${say2(dk)} çalıştın, ${gun} gün masadaydın.${say[en] > 0 ? ` En çok ${FORMA_AD[en]}.` : ""}`); }
   l.push(ek); return l;
 }
 const say2 = (dk) => (dk >= 60 ? `${Math.floor(dk / 60)} saat${dk % 60 ? ` ${dk % 60} dakika` : ""}` : `${dk} dakika`);
@@ -62,13 +62,13 @@ export function kartlar(H, d, sz) { const tur = y81Al(d).tur; if (!tur) return [
 /* ── GAZETEYE DÜŞENLER ── gelen kutusunun üstüne eklenir */
 export function ekHaber(H, d, sz, kutu) {
   const bu = haftaBasi(H.bugun), gec = gunEkle(bu, -7), S = sozAl(d), ok = nes(nes(d.y27).okundu), l = []; const ekle = (o) => l.push({ tur: "beyaz", kim: "Muhabir", eylem: [], oncelik: 1, ...o, okundu: !!ok[o.id] }); const g = gunNo(H.bugun);
-  if (S[bu] && S[bu].tur !== "yok") { const u = sozDurum(H, bu, S[bu]); ekle({ id: `soz-${bu}${u.tamam ? "-t" : ""}`, tur: u.tamam ? "yesil" : "beyaz", konu: u.tamam ? "Kaptan sözünü tuttu" : `Kaptan söz verdi: ${sozYazi(S[bu]).toLocaleLowerCase("tr").replace(/^bu hafta /, "")}`, govde: `“${sozTirnak(S[bu])}” ${u.tamam ? "Hafta bitmeden tamamlandı" : "Şu ana kadar"}: ${u.yaz}.`, oncelik: u.tamam ? 5 : 3.2, did: S[bu].did, eylem: u.tamam ? [] : S[bu].tur === "olcum" ? [{ ad: "Ölçüm gir", is: "olcum" }] : S[bu].did ? [{ ad: "Bu haftaya blok ekle", is: "blok", did: S[bu].did }, { ad: "Çalıştığımı yaz", is: "elle", did: S[bu].did }] : [{ ad: "Planı aç", is: "plan" }] }); }
+  if (S[bu] && S[bu].tur !== "yok") { const u = sozDurum(H, bu, S[bu]); ekle({ id: `soz-${bu}${u.tamam ? "-t" : ""}`, tur: u.tamam ? "yesil" : "beyaz", konu: u.tamam ? "Hoca sözünü tuttu" : `Hoca söz verdi: ${sozYazi(S[bu]).toLocaleLowerCase("tr").replace(/^bu hafta /, "")}`, govde: `“${sozTirnak(S[bu])}” ${u.tamam ? "Hafta bitmeden tamamlandı" : "Şu ana kadar"}: ${u.yaz}.`, oncelik: u.tamam ? 5 : 3.2, did: S[bu].did, eylem: u.tamam ? [] : S[bu].tur === "olcum" ? [{ ad: "Ölçüm gir", is: "olcum" }] : S[bu].did ? [{ ad: "Bu haftaya blok ekle", is: "blok", did: S[bu].did }, { ad: "Çalıştığımı yaz", is: "elle", did: S[bu].did }] : [{ ad: "Planı aç", is: "plan" }] }); }
   else if (!S[sozHafta(H, d)]) ekle({ id: `soru-${sozHafta(H, d)}`, tur: "sari", konu: sozHafta(H, d) === bu ? "Bu haftanın sözü ne?" : "Gelecek haftanın sözü ne?", govde: "Muhabir kapıda bekliyor. Tek soru soracak, cevabını manşete yazacak. Hafta sonunda da gelip bakacak.", oncelik: 4.6, eylem: [{ ad: "Muhabiri dinle", is: "konuk", kim: "muhabir" }] });
-  if (S[gec] && S[gec].tur !== "yok" && g <= 4) { const u = sozDurum(H, gec, S[gec]); ekle({ id: `sozs-${gec}`, tur: u.tamam ? "yesil" : "beyaz", konu: u.tamam ? "Söz tutuldu" : "Söz sökük kaldı", govde: `Geçen hafta “${sozTirnak(S[gec])}” dedin. Hafta ${u.yaz} ile kapandı. ${u.tamam ? "Gazete bunu yazdı." : "Olur; sökülen yer yeniden örülür. Bu hafta daha küçük bir söz de olur."}`, oncelik: 5.6, eylem: S[bu] ? [] : [{ ad: "Bu haftanın sözü", is: "konuk", kim: "muhabir" }] }); }
-  const k = kartlar(H, d, sz).find((q) => q.bas === gec); if (k && g <= 4) ekle({ id: `kart-${gec}`, tur: "yesil", kim: "Postacı", konu: `${k.s.ad}: kartın geldi`, govde: "Nate geçen haftanın kartpostalının arkasını yazdı. Vitrindeki diziye eklendi.", oncelik: 4.2, eylem: [{ ad: "Kartı çevir", is: "kart", h: gec }] });
+  if (S[gec] && S[gec].tur !== "yok" && g <= 4) { const u = sozDurum(H, gec, S[gec]); ekle({ id: `sozs-${gec}`, tur: u.tamam ? "yesil" : "beyaz", konu: u.tamam ? "Söz tutuldu" : "Söz yarım kaldı", govde: `Geçen hafta “${sozTirnak(S[gec])}” dedin. Hafta ${u.yaz} ile kapandı. ${u.tamam ? "Gazete bunu yazdı." : "Olur. Bu hafta daha küçük bir söz de olur."}`, oncelik: 5.6, eylem: S[bu] ? [] : [{ ad: "Bu haftanın sözü", is: "konuk", kim: "muhabir" }] }); }
+  const k = kartlar(H, d, sz).find((q) => q.bas === gec); if (k && g <= 4) ekle({ id: `kart-${gec}`, tur: "yesil", kim: "Ekin Soral", konu: `${k.s.ad}: haftanın afişi hazır`, govde: "Geçen haftanın afişinde şehir, skor ve en iyi anın var. İstersen Mac'inin duvar kâğıdı yaparsın.", oncelik: 4.2, eylem: [{ ad: "Afişi gör", is: "kart", h: gec }] });
   return [...kutu, ...l].sort((a, b) => b.oncelik - a.oncelik);
 }
 
-/* ── AY FORMASI ── o ayın kumaşı: şeritler dersin payı kadar kalın */
+/* ── AY FORMASI ── o ayın forması: şeritler dersin payı kadar kalın */
 export function ayFormalari(H, n = 12) { const ay = {}; for (const t in H.kopru.gun) { if (t > H.bugun) continue; const k = t.slice(0, 7); const q = (ay[k] = ay[k] || { ay: k, dk: 0, ders: {} }); q.dk += H.kopru.toplamGun(t) || 0; for (const did of DERS_SIRA) { const v = H.kopru.dersDk(did, t) || 0; if (v) q.ders[did] = (q.ders[did] || 0) + v; } } return Object.values(ay).filter((q) => q.dk >= 60).sort((a, b) => (a.ay < b.ay ? 1 : -1)).slice(0, n).map((q) => ({ ...q, ad: new Date(q.ay + "-15T12:00:00").toLocaleDateString("tr-TR", { month: "long" }), yil: q.ay.slice(0, 4), pay: DERS_SIRA.filter((x) => q.ders[x] > 0).map((x) => [x, q.ders[x]]).sort((a, b) => b[1] - a[1]) })); }
 export { tarihKisa, DERSLER };

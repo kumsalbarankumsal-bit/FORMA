@@ -9506,17 +9506,12 @@ const ArBaslik = ({ ust, children, sag, style }) => <div style={{ display: "flex
 
 /* ── DÜĞMELER ── */
 function ArDugme({ children, onClick, tip = "vurgu", ikon, buyuk, tam, disabled, nabiz, style, title, ariaLabel }) {
-  const vurgu = tip === "vurgu";
-  const S = vurgu ? { background: "linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 58%), var(--vurgu)", color: "var(--vurgu-yazi)",
-      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -2px 0 rgba(0,0,0,0.18), 0 12px 30px -10px var(--vurgu-golge)" }
-    : tip === "hayalet" ? { background: "rgba(255,255,255,0.06)", color: AR.hi, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.12)" }
-    : tip === "uv" ? { background: "linear-gradient(180deg,#D44A5E,#A42135)", color: "#fff", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 12px 24px -12px rgba(0,0,0,0.8)" }
-    : { background: "linear-gradient(180deg,#F9DD90,#E7B145)", color: "#1A150D", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.6), 0 12px 30px -12px rgba(245,199,92,0.8)" };
+  const S = tip === "hayalet" ? { background: "#0a0e15cc", color: "#fff", boxShadow: "inset 0 0 0 1.5px #ffffff66" } : tip === "uv" ? { background: "#b3202e", color: "#fff" } : { background: "#ffb24d", color: "#14100a" };
   return <button type="button" className={"ar-btn ku-" + tip + (nabiz && !disabled ? " ar-cta" : "")} onClick={disabled ? undefined : (e) => { Ses.cal("dokun"); onClick && onClick(e); }}
     disabled={disabled} title={title} aria-label={ariaLabel}
-    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, border: "none", borderRadius: buyuk ? 7 : 5,
-      minHeight: buyuk ? 58 : 42, padding: buyuk ? "0 26px" : "0 16px", width: tam ? "100%" : undefined, opacity: disabled ? 0.45 : 1,
-      fontFamily: FA, fontWeight: 800, fontSize: buyuk ? 22 : 16, letterSpacing: "0", textTransform: "none", whiteSpace: "nowrap", ...S, ...style }}>
+    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, border: "none", borderRadius: 0,
+      minHeight: buyuk ? 54 : 42, padding: buyuk ? "0 24px" : "0 16px", width: tam ? "100%" : undefined, opacity: disabled ? 0.5 : 1,
+      fontFamily: FN, fontWeight: 700, fontSize: buyuk ? 19 : 16, letterSpacing: "0", textTransform: "none", whiteSpace: "nowrap", ...S, ...style }}>
     {ikon && <Ikon ad={ikon} boy={buyuk ? 22 : 17} />}{children}</button>;
 }
 
@@ -14205,7 +14200,7 @@ function S72Stil() {
     .s7-gorev-alindi { opacity: .6; }
     .s7-yildiz { display: inline-flex; gap: 2px; color: #F5C75C; }
     .s7-dolum { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--vurgu), #60C8DA); transition: width .8s cubic-bezier(.2,.8,.2,1); }
-    .s7-usta { position: relative; border-radius: 2px; padding: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--r) 16%, rgba(255,255,255,0.03)), rgba(255,255,255,0.02)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 30%, transparent); overflow: hidden; }
+    .s7-usta { position: relative; border-radius: 2px; padding: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--r) 20%, #0a0e15f2), #0a0e15f0); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r) 30%, transparent); overflow: hidden; }
     .s7-hex { width: 74px; height: 82px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; background: linear-gradient(160deg, var(--r), color-mix(in srgb, var(--r) 40%, #000)); color: #0E1116; flex: 0 0 74px; }
     .s7-merdiven { display: flex; gap: 3px; }
     .s7-merdiven > span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); }
@@ -20802,7 +20797,7 @@ function MotivasyonPaneli({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
           <span style={{ display: "block", fontSize: 13.75, color: P.hi, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.p.ad}</span>
           <span style={{ display: "block", fontSize: 12.5, color: P.lo }}>{A.ac}</span></span>
         {a.isabet != null && <span style={{ ...T.sayi, fontSize: 13.75, color: c1, width: 38, textAlign: "right" }}>%{Math.round(a.isabet * 100)}</span>}
-        <span style={{ ...T.etiket, fontSize: 12, color: c1, width: 62, textAlign: "right" }}>{A.ad}</span>
+        <span style={{ ...T.etiket, fontSize: 12, color: c1, minWidth: 84, whiteSpace: "nowrap", textAlign: "right" }}>{A.ad}</span>
         {a.kod !== "veriYok" && <span style={{ ...T.cip, fontSize: 12, flex: "0 0 auto" }}>zorluk {a.oneriZorluk}</span>}
       </div>; })}
   </Kart>;
@@ -21192,7 +21187,7 @@ function BakimPaneli({ d, bugun, git, genis }) {
           <span style={{ display: "block", height: 5, borderRadius: 3, background: "rgba(255,255,255,0.08)" }}>
             <span style={{ display: "block", height: "100%", borderRadius: 3, width: `${x.keskinlik}%`,
               background: `linear-gradient(90deg, ${R2[x.kod]}, ${P.teal})` }} /></span></span>}
-        <span style={{ ...T.etiket, fontSize: 12, color: R2[x.kod], width: 62, textAlign: "right" }}>{B.ad}</span>
+        <span style={{ ...T.etiket, fontSize: 12, color: R2[x.kod], minWidth: 96, whiteSpace: "nowrap", textAlign: "right" }}>{B.ad}</span>
       </div>; })}
     <div style={{ display: "flex", gap: 14, marginTop: 10, flexWrap: "wrap", ...T.etiket, fontSize: 12 }}>
       <span>ARALIKLAR {TEKRAR_ARALIK.join(" · ")} gün</span>

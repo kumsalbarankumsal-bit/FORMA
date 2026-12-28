@@ -2,7 +2,7 @@
 // Sayfa yine sitenin adresiyle açılır; böylece bu Mac'teki eski kayıt, hesap ve bulut eşitlemesi olduğu gibi sürer. Yalnız /api/ ve başka adresler ağa çıkar.
 // Pencere kapanınca arka planda çalışır: bildirimler, menü çubuğu sayacı ve Dock göstergeleri sürer. Cmd+Q tamamen kapatır.
 const { app, BrowserWindow, shell, Menu, Tray, nativeImage, nativeTheme, ipcMain, powerMonitor, session, screen } = require("electron");
-const path = require("path"), fs = require("fs");
+const path = require("path"), fs = require("fs"), { execFile } = require("child_process");
 const ADRES = "https://forma-beta-tawny.vercel.app/", EV = new URL(ADRES).host, SITE = path.join(__dirname, "site"), BOLUM = "persist:forma", SURUM = require("./package.json").version;
 app.setName("FORMA"); nativeTheme.themeSource = "dark"; app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 const TUR = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon", ".wasm": "application/wasm", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" };
@@ -88,6 +88,13 @@ ipcMain.on("forma:durum", (_e, p) => {
   try { if (pen && !pen.isDestroyed()) pen.setProgressBar(durum.odak && durum.odak.oran >= 0 ? Math.max(0.01, durum.odak.oran) : -1); } catch (e) {}
 });
 ipcMain.on("forma:goster", goster);
+/* haftanın afişi: Resimler/FORMA klasörüne yazılır, istenirse masaüstü resmi olur. macOS ilk seferinde izin sorar; izin yoksa dosya Finder'da gösterilir */
+ipcMain.handle("forma:duvar", async (_e, veri, ad) => {
+  const b = Buffer.from(veri || []); if (b.length < 100 || b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return { tamam: false };
+  const k = path.join(app.getPath("pictures"), "FORMA"), f = path.join(k, String(ad || "afis").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 60) + ".png"); fs.mkdirSync(k, { recursive: true }); fs.writeFileSync(f, b);
+  const oldu = process.platform === "darwin" && await new Promise((r) => execFile("/usr/bin/osascript", ["-e", `tell application "System Events" to tell every desktop to set picture to (POSIX file "${f}")`], { timeout: 60000 }, (h) => r(!h)));
+  if (!oldu) shell.showItemInFolder(f); return { tamam: oldu, dosya: true };
+});
 
 function uygulamaMenusu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([

@@ -1,5 +1,5 @@
-/* EVREN VERİSİ · kayıttaki gerçek çalışmayı terzihanedeki eşyaların diline çevirir. Saf hesap; hiçbir şey yazmaz.
-   1 dakika çalışma = 1 ilmek. Stat sezonun toplam saatiyle örülür; forma ölçülen notla, yumak konuya güvenle dolar. */
+/* EVREN VERİSİ · kayıttaki gerçek çalışmayı dünyadaki eşyaların diline çevirir. Saf hesap; hiçbir şey yazmaz.
+   Stat sezonun toplam saatiyle, dersler ölçülen notla, konular güvenle dolar. */
 import { kureVeri } from "./kureVeri.js";
 import { DERSLER, DERS_SIRA } from "../ib/veri.js";
 import { DR, BLOK, kis, planAl, gunDurum, haftaBasi, gunEkle, gunNo, gunFarki, haftaHedef, pidDers, tribun, tarihKisa } from "./beyin.js";
@@ -40,7 +40,7 @@ export function konuRaf(kh) { return DERS_SIRA.map((did) => { const D = ((kh && 
 
 /* gazetenin manşeti: sahadaki en taze haber */
 export function manset(H, sz, kutu, gun) { const t = new Date(H.bugun + "T12:00:00"); const tarih = t.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }).toLocaleUpperCase("tr"); const m = sz.bu && sz.bu.mac; const gec = [...sz.haftalar].reverse().find((h) => h.mac && h.mac.durum === "gecti" && !h.mac.tatil); const k = (kutu || []).find((q) => !q.okundu); let baslik, skor = m && !m.tatil ? `${m.biz}–${m.onlar}` : "ARA", renk = m && !m.tatil ? m.rakip.renk : "#1d4fa0";
-  if (gunNo(H.bugun) <= 1 && gec) { baslik = gec.mac.sonuc === "G" ? `${gec.mac.rakip.ad} söküldü` : gec.mac.sonuc === "B" ? `${gec.mac.rakip.ad} ile denge bozulmadı` : `${gec.mac.rakip.ad} ipi kaçırttı`; skor = `${gec.mac.biz}–${gec.mac.onlar}`; renk = gec.mac.rakip.renk; } else if (gun && gun.dk >= 180) baslik = `Bugün ${Math.round(gun.dk)} ilmek atıldı`; else if (k) baslik = k.konu; else baslik = m && m.biz > m.onlar ? "İplik elimizde" : "Sıra sende"; return { tarih, baslik, skor, renk }; }
+  if (gunNo(H.bugun) <= 1 && gec) { baslik = gec.mac.sonuc === "G" ? `${gec.mac.rakip.ad} yenildi` : gec.mac.sonuc === "B" ? `${gec.mac.rakip.ad} ile denge bozulmadı` : `${gec.mac.rakip.ad} bu hafta öndeydi`; skor = `${gec.mac.biz}–${gec.mac.onlar}`; renk = gec.mac.rakip.renk; } else if (gun && gun.dk >= 180) baslik = `Bugün ${Math.round(gun.dk)} dakika çalışıldı`; else if (k) baslik = k.konu; else baslik = m && m.biz > m.onlar ? "Maç elimizde" : "Sıra sende"; return { tarih, baslik, skor, renk }; }
 
 /* bütün oda tek nesnede */
 export function evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas: bakBas }) {
