@@ -1,9 +1,8 @@
 /* IB modu · Kokpit ve Dersler */
 import React, { useMemo, useState } from "react";
 import { DiplomaPlani } from "./plan.jsx";
-import { Kilim } from "./kilim.jsx";
-import { azMi } from "./hareket.js";
-import { Ik, Durum, GeriSayim, Damga, Onay, tarihGun, tarihKisa, kalanYazi, tarihNesne, kimlik } from "./ortak.jsx";
+import { Koltuk } from "./koltuk.jsx";
+import { Ik, Durum, Onay, tarihGun, tarihKisa, kalanYazi, tarihNesne, kimlik } from "./ortak.jsx";
 import { Halka, Kivilcim, CizgiGrafik, YatayCubuk, Sutunlar, Radar, IsiTakvim, IsiOlcek, Gosterge, Olcer, GrafikKart, Sayi, bicim } from "./grafik.jsx";
 import { Pafta, Bos, Duzey, DersNokta, Adim, Kaydirak, Cipler, NotSayi, yuzdeYazi, dkYazi, TarihSatir } from "./parca.jsx";
 import { DERSLER, ZIHIN_IPUCU, SINIR_NOTU } from "./veri.js";
@@ -16,23 +15,22 @@ const MOD_AD = ["Kötü", "Düşük", "Orta", "İyi", "Harika"];
 export function Kokpit({ H, ib, yaz, bugun, api, git, ac, tost }) {
   const [uz, setUz] = useState(null);
   const plan = H.dersler.map((x) => ({ id: x.id, ad: x.ad, kisa: x.kisa, duzey: x.duzey, renk: x.renk, not: x.not, hedef: x.hedef }));
-  const ilk = tarihNesne(ib.oturum.ilkSinav); ilk.setHours(9, 0, 0, 0);
   const haftalar = H.kopru.hafta.map((h) => ({ ad: tarihKisa(h.bas).replace(/\.$/, ""), uzun: `${tarihKisa(h.bas)} haftası`, deger: h.dk / 60, ek: "çalışma" }));
   const buHafta = H.kopru.hafta[11] ? H.kopru.hafta[11].dk : 0;
   const modSec = (v) => { yaz((s) => ({ ...s, zihin: { ...s.zihin, gun: { ...s.zihin.gun, [bugun]: { ...(s.zihin.gun[bugun] || {}), mod: v, t: Date.now() } } } })); tost("Bugünün kaydı alındı"); };
   const bos = H.eksikNot === H.dersler.length && !ib.olcum.length;
   return <div className="ib-ekran ib-izg">
-    <Kilim H={H} az={azMi() || !!api.sakin} git={git} uz={uz} setUz={setUz} />
+    <Koltuk H={H} git={git} uz={uz} setUz={setUz} />
     <div className="ib-kahraman-izg">
       <div className="ib-izg">
       <Pafta className="ib-vurgulu" baslik="Diploma planı" alt="Her hücre bir puan. Dolu hücreler bugünkü durumun, çerçeveli olanlar hedefe kalan yol."
-        sag={H.kosul.kotu ? <Durum tur="kritik">{H.kosul.kotu} koşul riskte</Durum> : H.eksikNot ? <Durum tur="bilgi">{H.eksikNot} derste veri yok</Durum> : <Damga vur>YOLUNDA</Damga>}>
+        sag={H.kosul.kotu ? <Durum tur="kritik">{H.kosul.kotu} koşul riskte</Durum> : H.eksikNot ? <Durum tur="bilgi">{H.eksikNot} derste veri yok</Durum> : <Durum tur="iyi">Yolunda</Durum>}>
         <DiplomaPlani dersler={plan} cekirdekPuan={H.cek.puan} casOran={H.cas.oran} uz={uz} setUz={setUz} sec={(id) => (id === "cekirdek" ? git("cekirdek") : git("dersler", { did: id }))} aday={ib.aday || api.ad || "Aday"} oturum={ib.oturum.ad} />
         {bos && <div className="ib-bos" style={{ marginTop: 12 }}><span>Plan henüz boş. Bir ölçüm ya da öğretmen tahmini girdiğinde hücreler yanmaya başlar.</span>
           <span className="ib-sira"><button type="button" className="ib-dugme" onClick={() => ac({ tur: "olcum" })}>İlk ölçümü ekle</button><button type="button" className="ib-dugme ib-dugme-ikincil" onClick={() => git("dersler")}>Tahminî notları gir</button></span></div>}
       </Pafta>
     <div className="ib-ders-serit">{H.dersler.map((x) => <button key={x.id} type="button" className="ib-pafta ib-pafta-tik ib-ders-kart" onClick={() => git("dersler", { did: x.id })} onPointerEnter={() => setUz(x.id)} onPointerLeave={() => setUz(null)}
-        style={{ "--dr": x.renk, outline: uz === x.id ? "1.5px solid var(--dr)" : "none" }} aria-label={`${x.ad} ${x.duzey}, not ${x.notTam == null ? "yok" : x.notTam}, hedef ${x.hedef}`}>
+        style={{ "--dr": x.renk, outline: uz === x.id ? "1.5px solid var(--vurgu)" : "none" }} aria-label={`${x.ad} ${x.duzey}, not ${x.notTam == null ? "yok" : x.notTam}, hedef ${x.hedef}`}>
         <span className="ib-sira" style={{ gap: 7, flexWrap: "nowrap" }}><DersNokta did={x.id} /><b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.kisa}</b><Duzey z={x.duzey} /></span>
         <span className="ib-sira" style={{ justifyContent: "space-between", alignItems: "flex-end", marginTop: 10, flexWrap: "nowrap" }}><NotSayi not={x.not} boy={38} /><Kivilcim veri={x.trend.slice(-10).map((t) => t.y)} renk={x.renk} w={78} h={30} min={0} max={100} /></span>
         <Olcer oran={x.not == null ? 0 : (x.not - 1) / 6} renk={x.renk} isaret={(x.hedef - 1) / 6} etiket={`${x.kisa} hedefe göre`} kalin={6} />
@@ -41,7 +39,7 @@ export function Kokpit({ H, ib, yaz, bugun, api, git, ac, tost }) {
       </div>
       <div className="ib-izg">
         <Pafta baslik="İlk sınava kalan" alt={`${tarihGun(ib.oturum.ilkSinav)}${ib.sinav.some((s) => s.tahmini) ? " · tahminî tarih" : ""}`} sag={<button type="button" className="ib-dugme ib-dugme-ince" onClick={() => git("takvim")}>Takvim</button>}>
-          <GeriSayim hedefMs={ilk.getTime()} buyuk saniye />
+          <p className="ib-gun"><b>{Math.max(0, H.kalanGun)}</b> gün</p>
           <div className="ib-sira ib-kucuk ib-ikincil" style={{ marginTop: 12, gap: 16 }}><span><b className="ib-sayi" style={{ color: "var(--murekkep)" }}>{Math.max(0, Math.floor(H.kalanGun / 7))}</b> hafta</span><span><b className="ib-sayi" style={{ color: "var(--murekkep)" }}>{H.takvim.acik.filter((t) => t.tur === "teslim").length}</b> açık teslim</span><span><b className="ib-sayi" style={{ color: "var(--murekkep)" }}>{H.takvim.yedi.length}</b> iş bu hafta</span></div>
         </Pafta>
         <Pafta baslik="Bugünün reçetesi" alt="Açığın, takvimin ve tekrar günlerinin gösterdiği sıra">

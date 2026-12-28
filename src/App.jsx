@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ReferenceLine } from "recharts";
-import IBDashboard from "./ib/IBDashboard.jsx";
-import { ModGecis, ModAnahtar, MOD_CSS } from "./ib/gecis.jsx";
+import IBDashboard, { IB_EKRAN } from "./ib/IBDashboard.jsx";
 import { FORMA73_CSS, DiplomaKarti } from "./ib/forma73.jsx";
 import { ibYaziYukle } from "./ib/stil.js";
 import { ibAl } from "./ib/motor.js";
@@ -6216,6 +6215,7 @@ const SIK_KULLANILAN = [
   { ik: "▤", ad: "Takım", s: "kadro" },
   { ik: "◈", ad: "Maç", s: "mac" },
 ];
+const IB_NAV = { id: "ib", ad: "IB Diploma", alt: IB_EKRAN.map((x) => ({ ad: x.ad, s: "ib", a: x.id })) };
 /* aktif ekrandan hangi menü grubunda olduğumuzu bul */
 function navGrupBul(sekme, altSekme) {
   for (const g of FM_NAV) for (const a of g.alt)
@@ -6276,11 +6276,11 @@ function kulupTema(d) {
     const k = armaKimlik(ad);
     const ana = gercek ? gercek[0] : k.ana, ikinci = gercek ? gercek[1] : k.ikinci;
     return { ana, ikinci, koyu: ana + "E6", sis: ana + "24", cizgi: ikinci + "55",
-      grad: `linear-gradient(96deg, ${ana}, ${ikinci})`,
+      grad: [ana, ikinci, gercek && gercek[2]].find((x) => { const n = parseInt(String(x || "").slice(1, 7), 16); if (Number.isNaN(n)) return false; const l = ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; return l > 0.1 && l < 0.5; }) || "#33405A",
       navGrad: `linear-gradient(178deg, ${ana}D9 0%, ${ana}8C 42%, rgba(14,10,31,0.94) 100%)` };
   } catch (e) {
     return { ana: P.mor, ikinci: P.morAcik, koyu: P.kati, sis: "rgba(139,92,246,0.16)", cizgi: P.cizgiSert,
-      grad: `linear-gradient(96deg, ${P.mor}, ${P.morAcik})`,
+      grad: "#33405A",
       navGrad: `linear-gradient(178deg, rgba(36,30,56,0.97), rgba(26,22,41,0.95))` };
   }
 }
@@ -9489,7 +9489,7 @@ function oyunHesapla(d, bugun) {
    Grafik kalitesi (Ultra · Yüksek · Dengeli · Pil) kök sınıfıyla yönetilir:
    bulanıklık yalnız Ultra'da panellere iner, Pil'de sürekli animasyon yoktur.
    ══════════════════════════════════════════════════════════════════════ */
-const FA = FD;
+const FA = "'Anybody Variable'," + YEDEK_GENIS; /* başlık — mekânların yazısıyla aynı */
 const AR = { zemin: "#07080A", hi: "#F5F5F6", mid: "#CED1D7", lo: "#A7ACB6", cizgi: "rgba(255,255,255,0.12)", cizgi2: "rgba(255,255,255,0.18)",
   uv: "#79758A", uvAcik: "#D9D6E8", aqua: "#AEC4DD", altin: "#F6C06F", alev: "#F49B58", alev2: "#B93341", yesil: "#8FB89A", kirmizi: "#E98186" };
 const ARK = () => ({ borderRadius: 2 });
@@ -12017,11 +12017,11 @@ function HikayeSeridi({ hikayeler, gorulen, ac, genis }) {
     {hikayeler.map((h, i) => { const g = gorulen.includes(h.id);
       return <button key={h.id} type="button" className="ar-btn" onClick={() => ac(i)} aria-label={`${h.ad} hikâyesi${g ? ", görüldü" : ", yeni"}`}
         style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, border: "none", background: "transparent", padding: 0, flex: "0 0 auto", scrollSnapAlign: "start" }}>
-        <span className={g ? "" : "ar-halka"} style={{ width: boy + 6, height: boy + 6, borderRadius: "50%", padding: 3, display: "flex",
-          background: g ? "rgba(255,255,255,0.14)" : undefined, boxShadow: g ? "none" : "0 0 18px rgba(245,126,100,0.35)" }}>
+        <span style={{ width: boy + 6, height: boy + 6, borderRadius: "50%", padding: 3, display: "flex",
+          background: g ? "rgba(255,255,255,0.14)" : "#FFB24D" }}>
           <span style={{ width: "100%", height: "100%", borderRadius: "50%", padding: 3, background: "#0C0E11", display: "flex" }}>
             <span style={{ width: "100%", height: "100%", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
-              background: `linear-gradient(145deg, ${h.renk[0]}, ${h.renk[1]})`, color: "#0E1116" }}>
+              background: "#161B25", color: "#F0E6D0" }}>
               {h.foto ? <img src={NATE_FOTO} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Ikon ad={h.ik} boy={Math.round(boy * 0.42)} kalin={2.1} />}
             </span></span></span>
         <span style={{ fontFamily: FN, fontWeight: 700, fontSize: 13.25, color: g ? AR.lo : AR.hi, letterSpacing: "0" }}>{h.ad}</span>
@@ -12786,8 +12786,8 @@ function Lobi(p) {
       <span className="s7-et-isik" aria-hidden style={{ "--r": "#BEB4ED" }} />
       <span style={{ display: "flex", gap: 6, position: "relative" }}>{v72Paket.slice(0, 4).map((x, i) => <span key={x.id} className="ar-suzul" style={{ animationDelay: `${i * 0.3}s`, display: "inline-flex" }}><PaketGorsel tur={x.tur} boy={genis ? 52 : 40} isik={false} /></span>)}</span>
       <div style={{ flex: "1 1 320px", minWidth: 0, position: "relative" }}>
-        <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 12.75, letterSpacing: "0", color: "#C1F1D9", textTransform: "none" }}>Hoş geldin paketlerin duruyor</div>
-        <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 34 : 25, color: "#fff", lineHeight: 1, textTransform: "none", marginTop: 3 }}>Arena 3.0 açıldı</div>
+        <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 12.75, letterSpacing: "0", color: "#C1F1D9", textTransform: "none" }}>Açılmadı, seni bekliyor</div>
+        <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 34 : 25, color: "#fff", lineHeight: 1, textTransform: "none", marginTop: 3 }}>Hoş geldin paketleri</div>
         <div style={{ ...TIP.govde(13.5), color: AR.hi, marginTop: 6, opacity: 0.9 }}>Konu Haritası {binlik((d.konular || []).filter((k) => k && !k.gizli).length)} konuya, Boğaziçi Yolu {YOL2.length} durakla 5.000 saate çıktı; ilk 1.400 saati tamamen IB. Albüme {binlik(KVR.length)} kavram kartı ve {binlik(KOLEKSIYON.length)} efsane; rafa {binlik(Object.keys(PAKET_TUR).length)} paket türü, özel baskılar ve {binlik(GUC_ID.length)} güçlendirici. Yanında günlük görevler, haftalık etkinlik, ders ustalığı ve birleştirme tezgâhı. {v72Paket.length} hoş geldin paketi seni bekliyor.</div>
       </div>
       <span style={{ display: "flex", gap: 8, position: "relative" }}>
@@ -12798,7 +12798,7 @@ function Lobi(p) {
       background: "linear-gradient(110deg, rgba(245,199,92,0.28), rgba(153,139,208,0.26) 45%, rgba(96,200,218,0.14)), rgba(13,15,19,0.92)" }}>
       <span style={{ display: "flex", gap: 6 }}>{[...v71Paket, ...hosPaket].slice(0, 4).map((x) => <PaketGorsel key={x.id} tur={x.tur} boy={genis ? 48 : 38} isik={false} />)}</span>
       <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-        <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 30 : 23, color: "#fff", lineHeight: 1.02, textTransform: "none" }}>Arena 2.0 açıldı</div>
+        <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 30 : 23, color: "#fff", lineHeight: 1.02, textTransform: "none" }}>Hoş geldin paketleri</div>
         <div style={{ ...TIP.govde(13.5), color: AR.mid, marginTop: 4 }}>{(() => { const K = od.koleksiyon; const top = KOLEKSIYON.length + SOZ_KART.length + ARMA_KART.length + K.muf.toplam + Object.keys(KOZMETIK).length + KUPALAR.length + GUC_ID.length;
           return <>Albüm 48 karttan <b style={{ color: "#fff" }}>{binlik(top)} öğeye</b> çıktı: {KOLEKSIYON.length} efsane, {SOZ_KART.length} söz, {ARMA_KART.length} arma, {binlik(K.muf.toplam)} müfredat çıkartması, {Object.keys(KOZMETIK).length} kozmetik, {KUPALAR.length} kupa, {GUC_AILE_ID.length} ailede {GUC_ID.length} güçlendirici ve {Object.keys(PAKET_TUR).length} paket türü. Yanında haftalık lig, sandıklar, çark ve odak seansı. {v71Paket.length + hosPaket.length} hediye paketi seni bekliyor.</>; })()}</div>
       </div>
@@ -16078,15 +16078,14 @@ export default function App() {
   const dRef = useRef(null), tRef = useRef(null);
   /* v73 · iki mod: FORMA (arena) ve IB (diploma panosu). Seçim cihaz başına hatırlanır; kayıt ortaktır. */
   const [mod, setMod] = useState(() => { try { return window.localStorage.getItem("forma:mod") === "ib" ? "ib" : "forma"; } catch (e) { return "forma"; } });
-  const [gecis, setGecis] = useState(null);
   const [elle, setElle] = useState(null);
   const [zil, setZil] = useState(false);
   const modRef = useRef(mod); modRef.current = mod;
-  const gecisRef = useRef(null); gecisRef.current = gecis;
   const ibApi = useRef({}).current;
   const modYaz = useCallback((m) => { setMod(m); try { window.localStorage.setItem("forma:mod", m); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} }, []);
-  const modDegis = useCallback((hedef, kaynak) => { if (gecisRef.current) return; const h = hedef || (modRef.current === "ib" ? "forma" : "ib"); if (h === modRef.current) return;
-    try { Ses.cal(h === "ib" ? "yukselme" : "gecis"); } catch (e) {} try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} setGecis({ hedef: h, kaynak: kaynak || null, k: Date.now() }); }, []);
+  /* IB, Zirve salonunun içindedir: geçişi mekânın kendi yürüyüşü yapar */
+  const modDegis = useCallback((hedef) => { const h = hedef || (modRef.current === "ib" ? "forma" : "ib"); if (h !== modRef.current) modYaz(h); }, [modYaz]);
+  const [ibEkran, setIbEkran] = useState(() => { try { const e = window.localStorage.getItem("forma:ib:ekran"); return IB_EKRAN.some((x) => x.id === e) ? e : "kokpit"; } catch (e) { return "kokpit"; } });
   /* v73.2 · bildirim kontrolü: dakikada bir; en güncel kayıtla */
   const bildirimD = useRef(null);
   const motorRef = useRef(null), eylemRef = useRef(null);
@@ -16111,7 +16110,7 @@ export default function App() {
   useEffect(() => { Depo.yapimKontrol().then(setYapim); }, []);
   useEffect(() => { if (d) { Ses.ayarla(d.ayarlar.ses !== false, d.ayarlar.sesSeviye); dunyaSesAyar(d.ayarlar.ses !== false, d.ayarlar.sesSeviye, d.ayarlar.ortamSes, d.ayarlar.muzikSes, d.ayarlar.efektSes); } }, [d && d.ayarlar.ses, d && d.ayarlar.sesSeviye, d && d.ayarlar.ortamSes, d && d.ayarlar.muzikSes, d && d.ayarlar.efektSes]);
   /* sesin hâli: odak seansında susar, geç saatte sakinleşir */
-  const odakta = !!(d && d.oyun && d.oyun.aktifSeans); useEffect(() => { const f = () => { const h = new Date().getHours(); sesHal({ odak: odakta, gece: h >= 21 || h < 6 }); }; f(); const iv = setInterval(f, 60000); return () => clearInterval(iv); }, [odakta]); useEffect(() => { if (mod === "ib") sesSahne("eski"); }, [mod]);
+  const odakta = !!(d && d.oyun && d.oyun.aktifSeans); useEffect(() => { const f = () => { const h = new Date().getHours(); sesHal({ odak: odakta, gece: h >= 21 || h < 6 }); }; f(); const iv = setInterval(f, 60000); return () => clearInterval(iv); }, [odakta]); 
   useEffect(() => { const f = () => sesUyandir(); window.addEventListener("pointerdown", f); window.addEventListener("keydown", f); const b = Calar.abone((q) => muzikVar(q.calan || Ses.muzikDurum())); return () => { window.removeEventListener("pointerdown", f); window.removeEventListener("keydown", f); b(); }; }, []);
   useEffect(() => { const f = () => Ses.uyandir();
     window.addEventListener("pointerdown", f, { once: true }); window.addEventListener("keydown", f, { once: true });
@@ -16221,15 +16220,16 @@ export default function App() {
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
   useMemo(() => { if (!d) return; ibApi.uykuda = (s, t) => { const h = seansSaati(s, t); if (h == null) return false; const z = ritimZaman(d)(t); return saatAraliktaMi(h, z.u0, z.u1); }; ibApi.ritim = (t) => ritimZaman(d)(t); ibApi.uykuHedef = (t) => ritimZaman(d)(t).uykuHedef; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); if (!ibApi.havuz) { ibApi.havuz = kulupHavuzu().map((k) => ({ ...k, ulkeAd: (ULKELER[k.ulke] || {}).ad || "" })); ibApi.kulupGec = kulupGec; } } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
   const dunya = useDunya(d, bugun, ibApi, simdi);
-  if (yuk || !d) return <Acilis />; if (mod === "ib") setTimeout(perdeBitir, 900);
+  if (yuk || !d) return <Acilis />;
   const kilitli = d.gunluk.sonIslenen === bugun;
   const macFx = d.sezon.fikstur.find((f) => f.tarih === bugun && !f.ertelendi);
-  const git = (id, alt) => { Ses.cal("gecis"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
+  const git = (id, alt) => { Ses.cal("gecis"); if (id === "ib") { const e = IB_EKRAN.some((x) => x.id === alt) ? alt : "kokpit"; setIbEkran(e); try { window.localStorage.setItem("forma:ib:ekran", e); } catch (er) {} if (modRef.current !== "ib") modYaz("ib"); window.scrollTo(0, 0); return; }
+    if (modRef.current === "ib") modYaz("forma"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
   eylemRef.current = (h) => { if (!h) return; const dd = (bildirimD.current && bildirimD.current.d) || d; const now = Date.now();
     if (h.tip === "uyandi") { motorRef.current && motorRef.current.simdi(); return; }
     if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
     if (h.s) { modYaz("forma"); git(h.s, h.a); return; }
-    if (h.ib) { try { window.localStorage.setItem("forma:ib:ekran", h.ib); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-ib-git", { detail: h.ib })); } catch (e) {} modYaz("ib"); return; }
+    if (h.ib) { git("ib", h.ib); return; }
     if (h.odak) { odakAc({}); return; }
     if (h.duraklat || h.surdur) { const as = dd.oyun && dd.oyun.aktifSeans; if (!as) return; const y = odakDurakli(as) ? odakSurdur(dd, now) : odakDuraklat(dd, now); if (y !== dd) { (kaydet.sessiz || kaydet)(y); Ses.cal("tik"); } return; }
     if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
@@ -16239,7 +16239,6 @@ export default function App() {
   /* v81 · terzihanenin eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
   ibApi.nateSor = async (gecmis, soru) => { try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
-  const gecisAlt = gecis ? (gecis.hedef === "ib" ? (() => { try { const ib = ibAl(d); const g = Math.max(0, gunFark(ib.oturum.ilkSinav, bugun)); return `${ib.oturum.ad} · ilk sınava ${g} gün`; } catch (e) { return "Kasım 2027"; } })() : (d.kulup && d.kulup.ad ? `${d.kulup.ad} · sahaya dönüş` : "Sahaya dönüş")) : "";
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
   const gorunum = d.donusBekleyen ? <KampEkrani d={d} kaydet={kaydet} bugun={bugun} />
@@ -16296,18 +16295,16 @@ export default function App() {
   const kapali = !!(d.donusBekleyen || d.devreBekleyen || teklif);
   return (
     <div style={{ ...T.kok, zoom: olcekE, "--olcek": olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
-      <style>{FORMA73_CSS + MOD_CSS + ELLE_CSS + COZ_CSS}</style>
+      <style>{FORMA73_CSS + ELLE_CSS + COZ_CSS}</style>
       {zil && <BildirimPaneli kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
       {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} mac={typeof window !== "undefined" && !!window.formaMac} />}
       {olcekOnay && <OlcekOnay onay={olcekOnay} olcek={olcekE} kapat={() => setOlcekOnay(null)} />}
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />
-      {gecis && <ModGecis key={gecis.k} hedef={gecis.hedef} kaynak={gecis.kaynak} altYazi={gecisAlt} ortada={() => modYaz(gecis.hedef)} bitti={() => setGecis(null)} />}
-      {mod === "ib" && <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} mod={mod} modDegis={modDegis} olcek={olcekE} /></Sinir>}
-      {mod !== "ib" && <Doku />}
       <a href={mod !== "ib" && ODA_ID.has(sekme) && !kapali ? "#oda" : "#icerik"} className="td-atla">İçeriğe atla</a>
-      <div ref={kokRef} style={{ position: "relative", zIndex: 3, flex: "1 1 100%", width: "100%", minWidth: 0, display: mod === "ib" ? "none" : undefined }}>
-        {mod !== "ib" && <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme, altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={FM_NAV} navGrup={navGrupBul} grupBildirim={grupBildirim}
-          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || gecis || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
+      <div ref={kokRef} style={{ position: "relative", zIndex: 3, flex: "1 1 100%", width: "100%", minWidth: 0 }}>
+        <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme: mod === "ib" ? "ib" : sekme, altSekme: mod === "ib" ? ibEkran : altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={mod === "ib" ? [...FM_NAV, IB_NAV] : FM_NAV} navGrup={(a, b) => (a === "ib" ? "ib" : navGrupBul(a, b))} grupBildirim={grupBildirim}
+          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
+        {mod === "ib" ? <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} modDegis={modDegis} olcek={olcekE} ekran={ibEkran} setEkran={(e) => git("ib", e)} /></Sinir> :
         <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh / var(--olcek, 1) - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           <main id="icerik" style={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "hidden",
             padding: genisXL ? "16px 18px 24px" : genis ? "13px 14px 20px" : "11px 11px 92px" }}>
@@ -16323,8 +16320,8 @@ export default function App() {
             {genis && <Sinir><DurumCubugu d={d} bugun={bugun} kilitli={kilitli} /></Sinir>}
             <YukariBtn genis={genis} />
           </main>
-        </div>
-        </Dunya></Sinir>}
+        </div>}
+        </Dunya></Sinir>
       </div>
       <Sinir><OdulKatmani d={d} od={od} git={git} /></Sinir>
       <SesYazi acik={d.ayarlar.ses !== false && d.ayarlar.sesYazi !== false} />
@@ -21259,7 +21256,7 @@ function AkademiPaneli({ d, kaydet, bugun, git, genis = false, sutun = 1, baslan
     </Kart></>;
 
   const ICERIK = { kitap: pKitap, kaynak: pKaynak, kelime: pKelime, yazi: pYazi };
-  const pUst = <Kart renk="amber" baslik="Akademi" altBaslik={`${ko.bitti} kitap · ${kyo.toplam} kaynak · ${klo.toplam} kelime · ${yzo.toplamKelime.toLocaleString("tr-TR")} kelime yazıldı`} ikon="▦">
+  /* sekmeler üst şeritte; aynı liste ikinci kez çizilmez */ const pUst = document.documentElement.dataset.dunya ? null : <Kart renk="amber" baslik="Akademi" altBaslik={`${ko.bitti} kitap · ${kyo.toplam} kaynak · ${klo.toplam} kelime · ${yzo.toplamKelime.toLocaleString("tr-TR")} kelime yazıldı`} ikon="▦">
     <div className="td-kaydir" style={{ display: "flex", gap: 0, overflowX: "auto", borderBottom: `1px solid ${P.cizgi}` }}>
       {SEK.map(([k2, v]) => { const a = sek === k2;
         return <button key={k2} className="pes-ray" onClick={() => { Ses.cal("tik"); setSek(k2); }}
@@ -21533,7 +21530,7 @@ function AjandaPaneli({ d, kaydet, bugun, git, genis = false, sutun = 1, baslang
     </Kart>}</>;
 
   const ICERIK = { gorev: pGorev, teslim: pTeslim, sayim: pSayim, kapanis: pKapanis };
-  const pUst = <Kart renk="amber" baslik="Ajanda" altBaslik={`${go.acik} görev · ${gs.yakin.gun} gün ${gs.yakin.ad}`} ikon="▦">
+  const pUst = document.documentElement.dataset.dunya ? null : <Kart renk="amber" baslik="Ajanda" altBaslik={`${go.acik} görev · ${gs.yakin.gun} gün ${gs.yakin.ad}`} ikon="▦">
     <div className="td-kaydir" style={{ display: "flex", gap: 0, overflowX: "auto", borderBottom: `1px solid ${P.cizgi}` }}>
       {SEK.map(([k, v]) => { const a = sek === k;
         return <button key={k} className="pes-ray" onClick={() => { Ses.cal("tik"); setSek(k); }}
@@ -22087,7 +22084,7 @@ function TaktikPlanlama({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
       {[["ikisi", "İkisi de"], ["sahip", "Topa sahipken"], ["rakip", "Top rakipteyken"]].map(([k, v]) =>
         <Hap key={k} dolu={gorunum === k} onClick={() => setGorunum(k)} style={{ fontSize: 12.75, padding: "0 8px", minHeight: 26 }}>{v}</Hap>)}</span>}>
     <div style={{ position: "relative", width: "100%", aspectRatio: "68/92", borderRadius: R.m, overflow: "hidden",
-      background: "linear-gradient(178deg, #394456, #2B3341)", boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
+      background: "linear-gradient(178deg, #3F6B34, #22431F)", boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
       <svg viewBox="0 0 68 92" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} y={i * 11.5} width="68" height="5.75" fill="#fff" opacity="0.035" />)}
         <g stroke="rgba(255,255,255,0.30)" strokeWidth="0.35" fill="none">
