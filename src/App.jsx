@@ -16087,7 +16087,7 @@ export default function App() {
   const modDegis = useCallback((hedef) => { const h = hedef || (modRef.current === "ib" ? "forma" : "ib"); if (h !== modRef.current) modYaz(h); }, [modYaz]);
   const [ibEkran, setIbEkran] = useState(() => { try { const e = window.localStorage.getItem("forma:ib:ekran"); return IB_EKRAN.some((x) => x.id === e) ? e : "kokpit"; } catch (e) { return "kokpit"; } });
   /* v73.2 · bildirim kontrolü: dakikada bir; en güncel kayıtla */
-  const bildirimD = useRef(null);
+  const bildirimD = useRef(null); const [dunyaEylem, setDunyaEylem] = useState(null);
   const motorRef = useRef(null), eylemRef = useRef(null);
   const [coz, setCoz] = useState(false); const [olcekOnay, setOlcekOnay] = useState(null);
   const olcekE = useOlcek(d);
@@ -16228,13 +16228,15 @@ export default function App() {
   eylemRef.current = (h) => { if (!h) return; const dd = (bildirimD.current && bildirimD.current.d) || d; const now = Date.now();
     if (h.tip === "uyandi") { motorRef.current && motorRef.current.simdi(); return; }
     if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
-    if (h.s) { modYaz("forma"); git(h.s, h.a); return; }
+    if (h.s) { modYaz("forma"); git(h.s, h.a); return; } if (h.mac) { modYaz("forma"); setDunyaEylem({ mac: 1, k: now }); return; }
     if (h.ib) { git("ib", h.ib); return; }
     if (h.odak) { odakAc({}); return; }
     if (h.duraklat || h.surdur) { const as = dd.oyun && dd.oyun.aktifSeans; if (!as) return; const y = odakDurakli(as) ? odakSurdur(dd, now) : odakDuraklat(dd, now); if (y !== dd) { (kaydet.sessiz || kaydet)(y); Ses.cal("tik"); } return; }
     if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
   };
-  bildirimD.current = { d, bugun };
+  /* menü çubuğundaki skor: haftanın maçı tek satırda */
+  const macSkor = (() => { try { const m = dunya.sz && dunya.sz.bu && dunya.sz.bu.mac; if (!m || m.tatil) return null; const ad = (d.kulup && d.kulup.ad) || "FORMA"; const k = (s) => String(s).replace(/[^\p{L}]/gu, "").slice(0, 3).toLocaleUpperCase("tr"); return { metin: `${k(ad)} ${m.biz}–${m.onlar} ${m.rakip.kod || k(m.rakip.ad)}`, satir: `${ad} ${m.biz}–${m.onlar} ${m.rakip.ad}${m.durum === "gecti" ? "" : ` · ${Math.max(1, Math.round(m.dakika))}. dakika`}` }; } catch (e) { return null; } })();
+  bildirimD.current = { d, bugun, mac: macSkor };
   ibApi.yolEtap = YOL2_ETAP; ibApi.yolDurak = YOL2; ibApi.yolFaz = YOL2_FAZ; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekSec(v, d); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   /* v81 · terzihanenin eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
@@ -16303,7 +16305,7 @@ export default function App() {
       <a href={mod !== "ib" && ODA_ID.has(sekme) && !kapali ? "#oda" : "#icerik"} className="td-atla">İçeriğe atla</a>
       <div ref={kokRef} style={{ position: "relative", zIndex: 3, flex: "1 1 100%", width: "100%", minWidth: 0 }}>
         <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme: mod === "ib" ? "ib" : sekme, altSekme: mod === "ib" ? ibEkran : altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={mod === "ib" ? [...FM_NAV, IB_NAV] : FM_NAV} navGrup={(a, b) => (a === "ib" ? "ib" : navGrupBul(a, b))} grupBildirim={grupBildirim}
-          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
+          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} istek={dunyaEylem} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || (d.oyun && d.oyun.aktifSeans))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
         {mod === "ib" ? <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} modDegis={modDegis} olcek={olcekE} ekran={ibEkran} setEkran={(e) => git("ib", e)} /></Sinir> :
         <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh / var(--olcek, 1) - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           <main id="icerik" style={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "hidden",

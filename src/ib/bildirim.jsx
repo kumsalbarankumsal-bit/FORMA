@@ -31,7 +31,7 @@ export const BKAT = [
   { id: "yatis", ad: "Yatış saati", alt: "Yatıştan 15 dakika önce", v: true },
   { id: "hafta", ad: "Haftanın özeti", alt: "Pazar, yatıştan bir saat önce", v: true },
 ];
-const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, rozet: true, ilerleme: true, baslik: true,
+const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, menuSkor: true, rozet: true, ilerleme: true, baslik: true,
   ...Object.fromEntries(BKAT.filter((k) => k.id).map((k) => [k.id, k.v])) };
 const oku = (k, v) => { try { const x = JSON.parse(window.localStorage.getItem(k)); return x == null ? v : x; } catch (e) { return v; } };
 const yaz = (k, v) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -172,7 +172,7 @@ export function bildirimMotoru({ al, y }) {
   }
 
   /* canlı gösterge: sekme başlığı + Mac menü çubuğu, Dock ilerlemesi, rozet */
-  function canli(A, d, bugun, od, ctx, now) {
+  function canli(A, d, bugun, od, ctx, now, x9) {
     const as = ctx.as; let metin = null, oran = -1, kisa = "";
     if (as) {
       const aktif = y.odakAktifMs(as, now), hedefMs = (Number(as.hedef) || 50) * 60000; const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
@@ -188,7 +188,7 @@ export function bildirimMotoru({ al, y }) {
     const M = mac(); if (!M || !M.durum) return;
     const B = (od && od.bildirim) || {}; const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0);
     let sonraki = null; try { const x = takvimHesap(ibAl(d), bugun).acik.find((q) => q.tur !== "diger"); if (x) sonraki = `${x.ad} · ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün"}`; } catch (e) {}
-    const paket = { odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
+    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
       bilgi: [`Bugün ${sureYazi(od ? od.bugunDkTop || od.bugunDk || 0 : 0)}${od && od.seri ? ` · seri ${od.seri} gün` : ""}`, odul ? `${odul} ödül bekliyor` : null, sonraki ? `Sıradaki: ${sonraki}` : null].filter(Boolean) };
     const j = JSON.stringify(paket); if (j !== sonMac) { sonMac = j; try { M.durum(paket); } catch (e) {} }
   }
@@ -204,7 +204,7 @@ export function bildirimMotoru({ al, y }) {
     let od = null; if (as || tam || mac()) { try { od = y.oyunDurum(d, bugun); } catch (e) {} }
     try { odakIzle(A, d, bugun, od, ctx, now); } catch (e) {}
     if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} }
-    try { canli(A, d, bugun, od, ctx, now); } catch (e) {}
+    try { canli(A, d, bugun, od, ctx, now, x.mac || null); } catch (e) {}
   }
   let iv = null, n = 0;
   return {
@@ -248,7 +248,7 @@ export function BildirimPaneli({ kapat, git }) {
         <Anahtar k="onde" ad="Uygulama öndeyken de ödül bildirimi" alt="Kapalıyken yalnız uygulama arka plandayken gelir" />
         <Anahtar k="baslik" ad="Sekme başlığında canlı sayaç" alt="Odak sırasında kalan süre pencere ya da sekme adında görünür" />
         {M && <><div style={{ marginTop: 8 }}><span className="el-etk" style={{ color: "#EEF4FF", fontSize: 15 }}>Mac</span></div>
-          <Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Saatin yanında: MATH 18:42" />
+          <Anahtar k="menuSkor" ad="Menü çubuğunda haftanın skoru" alt="Pencere kapalıyken de durur: 2–1 gibi" /><Anahtar k="menuSayac" ad="Menü çubuğunda canlı sayaç" alt="Çalışırken skorun yerini alır: MATH 18:42" />
           <Anahtar k="ilerleme" ad="Dock simgesinde ilerleme çubuğu" alt="Seans hedefe yaklaştıkça dolar" />
           <Anahtar k="rozet" ad="Dock rozeti" alt="Toplanmayı bekleyen ödül sayısı" /></>}
       </div>}

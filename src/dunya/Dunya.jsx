@@ -72,6 +72,7 @@ export function Dunya(p) {
   const sec = useCallback((id) => gitR.current(id), []);
   const okundu = useCallback((id) => { const y = yAl(dR.current); if (!y.okundu[id]) sessiz(yYaz(dR.current, { okundu: Object.fromEntries([...Object.entries(y.okundu).slice(-160), [id, 1]]) })); }, [sessiz]);
   const filmAc = useCallback((b) => { const h = sz.haftalar.find((q) => q.bas === (typeof b === "string" ? b : bu)); const m = h && h.mac; if (!m || m.tatil) { tost(m ? "Milli arada maç yok" : "Bu haftanın maçı yok"); return; } setFilm(m); }, [sz, bu]);
+  useEffect(() => { if (p.istek && p.istek.mac) filmAc(); }, [p.istek]); /* menü çubuğundan: haftanın maçını aç */
   const ibAc = useCallback(() => modDegis("ib", { x: window.innerWidth / 2, y: window.innerHeight / 2 }), [modDegis]);
   const is = useCallback((ne, q = {}) => { const cur = dR.current; const pid = q.pid || (q.did ? dersPid(api.gruplar, q.did) : null);
     if (ne.startsWith("ib:")) { eylem({ ib: ne.slice(3) }); return; } if (ne.startsWith("eski:")) { git(ne.slice(5), q.a); return; }
