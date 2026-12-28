@@ -2,7 +2,7 @@
    Boşta 30 kareye iner, sekme gizlenince ya da üstünü bütünüyle kapatan bir pencere açılınca durur. */
 import * as THREE from "three";
 import gsap from "gsap";
-import { oran, cozAl } from "./piksel.js";
+import { oran, cozAl, buyutme } from "./piksel.js";
 const TAM_V = `out vec2 u; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); u = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const GLF = (g) => `precision highp float; in vec2 u; out vec4 c;\n${g}`;
 const INDIR = GLF(`uniform sampler2D t; uniform vec2 px; uniform float esik; uniform float ilk;
@@ -71,7 +71,7 @@ export class Motor {
   }
   /* 3B noktaya bağlı DOM etiketi: konum her karede yazılır, React'i yormaz */
   etiketle(el, nokta, o = {}) { const q = { el, n: nokta, ...o }; this.et.add(q); return () => this.et.delete(q); }
-  etiketler() { const v = this._v || (this._v = new THREE.Vector3()); this.et.forEach((q) => { if (!q.el) return; if (typeof q.n === "function") q.n(v); else if (q.n.isObject3D) q.n.getWorldPosition(v); else v.copy(q.n); if (q.dy) v.y += q.dy; const uz = v.distanceTo(this.kamera.position); v.project(this.kamera); const gor = v.z < 1 && (!q.kosul || q.kosul(uz)) && Math.abs(v.x) < 1.25 && Math.abs(v.y) < 1.25; if (!gor) { if (q.el.style.visibility !== "hidden") q.el.style.visibility = "hidden"; return; } q.el.style.visibility = "visible"; q.el.style.transform = `translate3d(${((v.x * 0.5 + 0.5) * this.w).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * this.h).toFixed(1)}px,0)`; }); }
+  etiketler() { const v = this._v || (this._v = new THREE.Vector3()); this.et.forEach((q) => { if (!q.el) return; if (typeof q.n === "function") q.n(v); else if (q.n.isObject3D) q.n.getWorldPosition(v); else v.copy(q.n); if (q.dy) v.y += q.dy; const uz = v.distanceTo(this.kamera.position); v.project(this.kamera); const gor = v.z < 1 && (!q.kosul || q.kosul(uz)) && Math.abs(v.x) < 1.25 && Math.abs(v.y) < 1.25; if (!gor) { if (q.el.style.visibility !== "hidden") q.el.style.visibility = "hidden"; return; } q.el.style.visibility = "visible"; const z = buyutme(q.el.offsetParent) || 1; q.el.style.transform = `translate3d(${(((v.x * 0.5 + 0.5) * this.w) / z).toFixed(1)}px,${(((-v.y * 0.5 + 0.5) * this.h) / z).toFixed(1)}px,0)`; }); }
   ekran(n, v = new THREE.Vector3()) { v.copy(n).project(this.kamera); return [(v.x * 0.5 + 0.5) * this.w, (-v.y * 0.5 + 0.5) * this.h, v.z]; }
   vur(x, y, l) { this.iz.setFromCamera({ x: (x / this.w) * 2 - 1, y: -(y / this.h) * 2 + 1 }, this.kamera); return this.iz.intersectObjects(l, true)[0] || null; }
   /* geçiş bayrağı: çapraz kapanır, orta() çalışır, açılır */

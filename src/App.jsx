@@ -9,7 +9,7 @@ import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
-import { pidDers } from "./dunya/beyin.js";
+import { pidDers, pidBilgi } from "./dunya/beyin.js";
 import { DERSLER as IB_DERS } from "./ib/veri.js";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
 import { azMi } from "./ib/hareket.js";
@@ -12045,7 +12045,7 @@ function OdakKurulum({ d, bugun, ayar, kapat, basla, genis }) {
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}><div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="ok-b">
       <div className="el-bas"><div><h2 id="ok-b">Bugün ne çalışıyorsun?</h2><p>Dersini seç, tünelden çık. Süre bir hedef, geri sayım değil: istediğin an bitirirsin.</p></div><button type="button" className="el-x" onClick={kapat}>Kapat</button></div>
       {gece && <div className="el-not">Uyku saatindesin. Çalışman kaydedilir ama bonus vermez. Kısa tut, asıl maç sabah.</div>}
-      <div><span className="el-etk">Ders</span><div className="el-cipler">{dersler.map((p) => <Cip key={p.id} a={pid === p.id} onClick={() => { setPid(p.id); setKonuId(null); }}>{p.kisaAd || p.ad}</Cip>)}</div>
+      <div><span className="el-etk">Ders</span><div className="el-cipler">{dersler.map((p) => <Cip key={p.id} a={pid === p.id} onClick={() => { setPid(p.id); setKonuId(null); }}>{pidBilgi(d, dersGruplari(d), p.id).ad}</Cip>)}</div>
         {pid && <p className="sk-n">{son7[pid] ? `Son yedi günde ${sureSade(son7[pid])} çalıştın.` : "Bu derse yedi gündür uğramadın."}</p>}</div>
       <div><span className="el-etk">Ne kadar?</span><div className="el-sure"><button type="button" className="el-adim" aria-label="5 dakika azalt" onClick={() => setHedef(clamp(hedef - 5, 5, 180))}>−</button><b aria-live="polite">{sureSade(hedef)}</b><button type="button" className="el-adim" aria-label="5 dakika artır" onClick={() => setHedef(clamp(hedef + 5, 5, 180))}>+</button></div>
         <div className="el-cipler" style={{ marginTop: 10 }}>{[5, 25, 50, 75, 90, 120].map((m) => <Cip key={m} a={hedef === m} onClick={() => setHedef(m)}>{m === 5 ? "Yalnız 5 dakika" : sureSade(m)}</Cip>)}</div></div>
