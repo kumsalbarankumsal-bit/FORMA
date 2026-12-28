@@ -119,7 +119,7 @@ def kaleci(o, c, TT, kr):
         if u >= 1: z = -.02
         T = Tr(x, YG + .85 + .12 * hz, hip - (.80 if u >= 1 else .80 * yum(.55, 1., u)) + z) @ Ry(y * rol) @ Tr(0, 0, -hip)
         hzr = 1 - yum(-.3, .1, u)
-        for yy, sg in (("S", 1), ("G", -1)): q = M_["kalca"] @ Tr(0, sg * .11, -.03) @ Rx(sg * .20 * hzr) @ Ry(math.radians(-24 * hzr)); M_["ust" + yy] = M_["ust" + yy].lerp(q, hzr); M_["alt" + yy] = M_["ust" + yy] @ Tr(0, 0, -.44) @ Ry(math.radians(40 * hzr)); M_["ayak" + yy] = M_["alt" + yy] @ Tr(.035, 0, -.46) @ Ry(-math.pi / 2 + .25 * hzr); q = M_["govde"] @ Tr(0, sg * .195, .50) @ Rx(-sg * (.62 * hzr + .1)) @ Ry(math.radians(-16)); M_["kol" + yy] = M_["kol" + yy].lerp(q, hzr); M_["on" + yy] = M_["kol" + yy] @ Tr(0, 0, -.29) @ Ry(math.radians(-48))
+        for yy, sg in (("S", 1), ("G", -1)): q = M_["kalca"] @ Tr(0, sg * .11, -.03) @ Rx(sg * .20 * hzr) @ Ry(math.radians(-24 * hzr)); M_["ust" + yy] = M_["ust" + yy].lerp(q, hzr); M_["alt" + yy] = M_["ust" + yy] @ Tr(0, 0, -.44) @ Ry(math.radians(40 * hzr)); M_["ayak" + yy] = M_["alt" + yy] @ Tr(.035, 0, -.46) @ Ry(-math.pi / 2 + .25 * hzr); q = M_["govde"] @ Tr(0, sg * .195, .50) @ Rx(sg * (.52 * hzr + .1)) @ Ry(math.radians(-26)); M_["kol" + yy] = M_["kol" + yy].lerp(q, hzr); M_["on" + yy] = M_["kol" + yy] @ Tr(0, 0, -.29) @ Ry(math.radians(-62)) @ Rx(-sg * .25 * hzr)
         M_ = {a: T @ q for a, q in M_.items()}; M_ = kollar(M_, yum(-.25, .30, u), .10)
         for yy, sg in (("S", 1), ("G", -1)) if hz > .02 else (): M_["alt" + yy] = M_["ust" + yy] @ Tr(0, 0, -.44) @ Ry(math.radians(20 + 34 * hz * (sg * y < 0))); M_["ayak" + yy] = M_["alt" + yy] @ Tr(.035, 0, -.46) @ Ry(-math.pi / 2 + .5)
         out.append(M_)

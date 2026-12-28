@@ -44,12 +44,12 @@ def yon(i):
 # ── gövde ── eklemler: kalça, diz, omuz, dirsek. Boy 1,80
 UST, ALT, AYAK = .44, .43, .085
 def kapsul(ad, p, mal, ex=1., ey=1., n=12):
-    """p: (z, r) kesitleri, aşağı doğru"""
-    v = [(r * ex * math.cos(TAU * i / n), r * ey * math.sin(TAU * i / n), z) for z, r in p for i in range(n)]; f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(p) - 1) for i in range(n)] + [tuple(range(n)), tuple(range((len(p) - 1) * n, len(p) * n))[::-1]]; o = nesne(ad, v, f, mal); s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = 1; return o
+    """p: (z, r[, x çarpanı]) kesitleri, aşağı doğru"""
+    v = [(q[1] * ex * (q[2] if len(q) > 2 else 1.) * math.cos(TAU * i / n), q[1] * ey * math.sin(TAU * i / n), q[0]) for q in p for i in range(n)]; f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(p) - 1) for i in range(n)] + [tuple(range(n)), tuple(range((len(p) - 1) * n, len(p) * n))[::-1]]; o = nesne(ad, v, f, mal); s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = 1; return o
 def oyuncu(no, mf, ms, mc, mt, mk, sac):
     """mf forma, ms şort, mc çorap, mt ten, mk krampon. Döner: parçalar sözlüğü"""
     o = {}; A = f"o{no}"
-    o["kalca"] = kapsul(A + "kalca", [(.13, .125), (.08, .150), (-.02, .168), (-.10, .165)], ms, 1., .74); o["govde"] = kapsul(A + "govde", [(.60, .055), (.565, .105), (.53, .172), (.44, .186), (.30, .168), (.15, .152), (.02, .160), (-.03, .150)], mf, .66, 1.06, 16); o["bas"] = kapsul(A + "bas", [(.285, .02), (.27, .062), (.22, .090), (.15, .094), (.09, .078), (.055, .058), (.02, .052), (-.03, .060)], mt, 1., .84); s = kapsul(A + "sac", [(.295, .02), (.282, .068), (.235, .097), (.17, .099), (.13, .090)], sac, 1.02, .88); s.parent = o["bas"]; s.location = (-.010, 0, 0)
+    o["kalca"] = kapsul(A + "kalca", [(.13, .125), (.08, .150), (-.02, .168), (-.10, .165)], ms, 1., .74); o["govde"] = kapsul(A + "govde", [(.60, .055), (.565, .105), (.53, .172), (.44, .186), (.30, .168), (.15, .152, 1.20), (.02, .162, 1.58), (-.035, .162, 1.64)], mf, .66, 1.06, 16); o["bas"] = kapsul(A + "bas", [(.285, .02), (.27, .062), (.22, .090), (.15, .094), (.09, .078), (.055, .058), (.02, .052), (-.03, .060)], mt, 1., .84); s = kapsul(A + "sac", [(.295, .02), (.282, .068), (.235, .097), (.17, .099), (.13, .090)], sac, 1.02, .88); s.parent = o["bas"]; s.location = (-.010, 0, 0)
     for y in "SG":
         o["ust" + y] = kapsul(A + "ust" + y, [(.03, .085), (-.06, .098), (-.20, .088), (-.34, .066), (-UST, .058)], mt, 1.05, .95); q = kapsul(A + "sort" + y, [(.05, .100), (-.05, .118), (-.18, .118), (-.27, .114)], ms, 1.05, .98); q.parent = o["ust" + y]
         o["alt" + y] = kapsul(A + "alt" + y, [(.02, .056), (-.06, .062), (-.15, .066), (-.26, .054), (-.38, .040), (-ALT, .040)], mc, 1.05, .95); o["ayak" + y] = kapsul(A + "ayak" + y, [(.10, .036), (.03, .046), (-.04, .050), (-.12, .046), (-.175, .026)], mk, .80, 1., 10)
@@ -68,7 +68,7 @@ def poz(o, x, y, bak, faz, v, egim, vur=0.):
     kl = kok @ Rz(a * .16 * sn(faz)) @ Rx(egim); M_["kalca"] = kl; gv = kl @ Tr(0, 0, .09) @ Ry(a * .20 + .03) @ Rz(-a * .36 * sn(faz)); M_["govde"] = gv; M_["bas"] = gv @ Tr(.015, 0, .60) @ Ry(-a * .12) @ Rz(a * .20 * sn(faz))
     for y, s, b in (("S", 1, bS), ("G", -1, bG)):
         u = kl @ Tr(0, s * .092, -.03) @ Ry(-b[0]) @ Rx(-s * .03); M_["ust" + y] = u; l = u @ Tr(0, 0, -UST) @ Ry(b[1]); M_["alt" + y] = l; M_["ayak" + y] = l @ Tr(.035, 0, -ALT - .030) @ Ry(-math.pi / 2 + b[2] - (b[0] - b[1]) * .0) @ Tr(0, 0, 0)
-        f = faz + (math.pi if s > 0 else 0); om = a * math.radians(40) * sn(f) - a * math.radians(6); dk = math.radians(22) + a * math.radians(66) + a * math.radians(16) * sn(f); q = gv @ Tr(0, s * .195, .50) @ Rx(-s * (.17 + .10 * (1 - a))) @ Ry(-om); M_["kol" + y] = q; M_["on" + y] = q @ Tr(0, 0, -.29) @ Ry(-dk)
+        f = faz + (math.pi if s > 0 else 0); om = a * math.radians(40) * sn(f) - a * math.radians(6); dk = math.radians(22) + a * math.radians(66) + a * math.radians(16) * sn(f); q = gv @ Tr(0, s * .195, .50) @ Rx(s * (.11 + .06 * (1 - a))) @ Ry(-om); M_["kol" + y] = q; M_["on" + y] = q @ Tr(0, 0, -.29) @ Ry(-dk) @ Rx(-s * .30 * a)
     return M_
 def kur_mac(kaydir=0, ilk=0, son=N):
     """oyuncuları ve topu kurar, ilk..son karelerine anahtar koyar. kaydir: sahne karesi f'de maçın (f + kaydir) karesi oynar"""

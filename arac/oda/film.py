@@ -32,7 +32,7 @@ if __name__ == "__main__":
         def puslu(a, ms):
             """yağmurlu havanın pusu: uzakta ışık yayılır, kontrast yumuşar; ışık direklerinin çevresinde yoğunlaşır"""
             if ms is None: return a
-            m = yay(yay(ms))[..., None] ** .8; h_, w_ = a.shape[:2]; y = np.linspace(1, 0, h_)[:, None, None]; g = np.array([.105, .122, .150]) * (.55 + .75 * y); return a * (1 - .26 * m) + g * m
+            m = yay(yay(ms))[..., None] ** .8; h_, w_ = a.shape[:2]; y = np.linspace(1, 0, h_)[:, None, None]; g = np.array([.056, .068, .090]) * (1.12 - .86 * y); return a * (1 - .20 * m) + g * m
         def renkle(b):
             """gece yayını: derin gölge, temiz ışık, çimde canlı yeşil"""
             y = b.mean(-1, keepdims=True); b = b + (b - y) * .10; b = np.clip(b, 0, 1); return np.clip(b * b * (3 - 2 * b) * .55 + b * .45, 0, 1)
