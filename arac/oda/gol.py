@@ -74,9 +74,9 @@ class Izle:
 class Sabit:
     def __init__(s, poz, hed): s.poz, s.hed = poz, hed
 def kah_kur(ad):
-    if ad == "trivela": return Izle(K[ad]["biz"][0], 1.05, Yol((0, 1.5, 3.9, .95), (.6, 1.5, 4.4, .74), (1.05, 1.3, 4.9, .62), (4.4, 1.7, 4.1, .74)), Yol((0, -9, 1.2), (1.05, -9, 1.6), (1.8, -13, 1.9), (4.4, -16, 1.75))), 30., 0
-    if ad == "rovesata": return Sabit(Yol((0, 5.6, 29.8, .60), (1.4, 5.2, 27.4, .54), (2.1, 5.0, 26.9, .56), (4.4, 4.3, 25.8, .72)), Yol((0, -1.4, 19.6, 2.2), (1.4, -.5, 18.0, 2.05), (2.1, .1, 16.8, 1.9), (4.4, .6, 15.6, 1.6))), 28., 0
-    if ad == "solo": return Izle(K[ad]["biz"][0], 2.56, Yol((0, .4, 5.4, 1.35), (1.4, 1.0, 5.8, 1.15), (2.2, 2.6, 6.2, .85), (2.56, 3.2, 6.4, .72), (4.7, 2.8, 5.6, .80)), Yol((0, -4, 1.1), (1.4, -6, 1.1), (2.2, 12, 1.3), (2.56, 18, 1.6), (3.2, 15, 1.8), (4.7, 14, 1.7))), 28., 0
+    if ad == "trivela": return Izle(K[ad]["biz"][0], 1.05, Yol((0, 1.9, 8.4, 1.0), (.6, 1.9, 8.5, .84), (1.05, 1.7, 8.7, .74), (4.4, 2.1, 7.4, .84)), Yol((0, -5, 1.4), (1.05, -6, 1.7), (1.8, -11, 1.9), (4.4, -14, 1.8))), 34., 0
+    if ad == "rovesata": return Sabit(Yol((0, 6.6, 34.0, .70), (.9, 5.7, 29.8, .60), (1.4, 5.2, 27.8, .56), (2.1, 5.0, 26.9, .56), (4.4, 4.3, 25.8, .72)), Yol((0, -1.4, 19.6, 2.2), (1.4, -.5, 18.0, 2.05), (2.1, .1, 16.8, 1.9), (4.4, .6, 15.6, 1.6))), 28., 0
+    if ad == "solo": return Izle(K[ad]["biz"][0], 2.56, Yol((0, .5, 8.4, 1.5), (1.4, 1.2, 8.4, 1.25), (2.2, 3.0, 8.4, .95), (2.56, 3.6, 8.4, .82), (4.7, 3.2, 7.2, .9)), Yol((0, -4, 1.1), (1.4, -6, 1.1), (2.2, 12, 1.3), (2.56, 17, 1.6), (3.2, 14, 1.8), (4.7, 13, 1.7))), 32., 0
     if ad == "alti": return Sabit(Yol((0, -4.6, 48.5, 8.8), (1.2, -2.0, 43.4, 6.8), (2.24, -.4, 34.6, 3.9), (2.8, -.7, 32.0, 2.9), (4.6, -.8, 31.0, 2.5)), Yol((0, -1.2, 30, .2), (1.2, 1.8, 24, .6), (2.24, -.8, 17., 1.3), (2.8, -.8, 14, 1.9), (4.6, -.6, 13, 1.9))), 30., None
     if ad == "total": return Sabit(Yol((0, 6.4, 52, 9.2), (1.05, 3., 46.8, 7.2), (2.24, -.6, 35.6, 4.0), (2.8, -.2, 32.6, 2.9), (4.6, 0., 31.6, 2.5)), Yol((0, 2.8, 33, .2), (1.05, -1.4, 26.5, .6), (2.24, 1.2, 17.4, 1.3), (2.8, 1.0, 14, 1.9), (4.6, .8, 13, 1.9))), 30., None
 KH = kah_kur(KL) if os.environ.get("ACI", "1") == "1" else None
@@ -222,7 +222,7 @@ def arka_tribun():
         if min(b) > 83.5 and max(b) < 132: c.objects.link(o)
     e = bpy.data.objects.new("arkaT", None); bpy.context.scene.collection.objects.link(e); e.instance_type = "COLLECTION"; e.instance_collection = c; e.matrix_world = Matrix.Translation((0, 85.5, 0)) @ Matrix.Rotation(math.pi, 4, "Z"); print("arka tribün", len(c.objects), flush=True)
     no = bpy.data.objects.get("nokta")
-    if no: n = len(no.data.vertices); q = np.empty(n * 3, "f4"); no.data.vertices.foreach_get("co", q); q = q.reshape(n, 3); P_ = np.array([KH["poz"](t)[:2] for t in np.linspace(0, 4, 60)]); H_ = np.array([KH["hed"](t)[:2] for t in np.linspace(0, 4, 60)]); i_ = rg.integers(0, 60, n); d_ = H_[i_] - P_[i_]; d_ /= np.linalg.norm(d_, axis=1, keepdims=True); r_ = 1.0 + 26 * rg.random(n) ** 1.6; y_ = rg.uniform(-.62, .62, n) * r_; xy = P_[i_] + d_ * r_[:, None] + np.stack([-d_[:, 1], d_[:, 0]], 1) * y_[:, None]; q[:, :2] = xy; q[:, 2] = q[:, 2].max(); ko = q[:, 1] < 4; q[ko, 1] = 4 + rg.random(int(ko.sum())) * 30; no.data.vertices.foreach_set("co", q.ravel()); no.data.update()
+    if no: n = len(no.data.vertices); q = np.empty(n * 3, "f4"); no.data.vertices.foreach_get("co", q); q = q.reshape(n, 3); P_ = np.array([KH["poz"](t)[:2] for t in np.linspace(0, 4, 60)]); H_ = np.array([KH["hed"](t)[:2] for t in np.linspace(0, 4, 60)]); i_ = rg.integers(0, 60, n); d_ = H_[i_] - P_[i_]; d_ /= np.linalg.norm(d_, axis=1, keepdims=True); r_ = .9 + 24 * rg.random(n) ** 1.45; y_ = rg.uniform(-.80, .80, n) * r_; xy = P_[i_] + d_ * r_[:, None] + np.stack([-d_[:, 1], d_[:, 0]], 1) * y_[:, None]; q[:, :2] = xy; q[:, 2] = q[:, 2].max(); ko = q[:, 1] < 4; q[ko, 1] = 4 + rg.random(int(ko.sum())) * 30; no.data.vertices.foreach_set("co", q.ravel()); no.data.update()
 def zipla():
     """tribün ayakta: herkes kendi evresinde zıplar, kollar inip kalkar"""
     for i in range(7):
@@ -234,8 +234,9 @@ def zipla():
         L(ps.outputs[0], sx.inputs[0]); kx = mt("FLOOR", mt("ADD", mt("MULTIPLY", sx.outputs[0], 2.), .5)); ky = mt("FLOOR", mt("DIVIDE", mt("SUBTRACT", sx.outputs[1], 87.9), .82)); c2 = n("ShaderNodeCombineXYZ"); L(kx, c2.inputs[0]); L(ky, c2.inputs[1]); L(c2.outputs[0], wn.inputs["Vector"]); f = mt("ADD", mt("MULTIPLY", st.outputs[0], mt("ADD", mt("MULTIPLY", wn.outputs[0], 3.), 13.)), mt("MULTIPLY", wn.outputs[0], 40.)); y = mt("MULTIPLY", mt("ABSOLUTE", mt("SINE", mt("MULTIPLY", f, .5))), .26); L(y, cm.inputs[2]); L(gi.outputs[0], sp.inputs[0]); L(cm.outputs[0], sp.inputs["Offset"]); L(sp.outputs[0], go.inputs[0]); o.modifiers.new("zip", "NODES").node_group = g
 t0 = time.time(); S = None
 if k:
-    disari.SIRA = 40; disari.KULE = 40.; disari.YAPRAK = 130000; disari.CIM = 9.4; disari.YEN = (6.4, .80); disari.DIR = ((-47., 128), (47., 129), (-46, -6), (46, -6)); disari.SKOR = (-14., 14., G0 + 26., G0 + 34., 113.)
-    if KH and KH["f"] is None: disari.SU = 0.; disari.YAPRAK = 0  # yukarıdan bakan kamera: yaprak ve su birikintisi göz yorar
+    disari.SIRA = 40; disari.KULE = 40.; disari.YAPRAK = 130000 if not KH else 150000; disari.CIM = 9.4; disari.YEN = (6.4, .80); disari.DIR = ((-47., 128), (47., 129), (-46, -6), (46, -6)); disari.SKOR = (-14., 14., G0 + 26., G0 + 34., 113.)
+    if KH: disari.SU = 0.
+    if KH and KH["f"] is None: disari.YAPRAK = 0  # yukarıdan bakan kamera: yaprak ve su birikintisi göz yorar
     if KH: disari.SIRA = 24; disari.DIR = ((-47., 128), (47., 129), (-25, -28), (25, -28))
     I = disari.kur(); yol.kalabalik(); cizgiler(); isiklar(I); S = bpy.context.scene; TT = saat(); kr = list(range(-1, N + 1)); T_ = np.concatenate([[TT[0] * 2 - TT[1]], TT, [TT[-1] * 2 - TT[-2]]]); KB = file_kur(TT); print("file hazır", round(time.time() - t0, 1), "son t", round(TT[-1], 2), "top", KB[-1].round(2), flush=True)
     import mekan_top; tp = mekan_top.top((0, 0, 0), R_, (0, 0, 0), (.70, .69, .64), (.02, .02, .024)); B_ = np.concatenate([[KB[0] * 2 - KB[1]], KB, [KB[-1]]]); ro = Matrix.Identity(3); v_ = []
