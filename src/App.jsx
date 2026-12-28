@@ -9489,7 +9489,7 @@ function oyunHesapla(d, bugun) {
    Grafik kalitesi (Ultra · Yüksek · Dengeli · Pil) kök sınıfıyla yönetilir:
    bulanıklık yalnız Ultra'da panellere iner, Pil'de sürekli animasyon yoktur.
    ══════════════════════════════════════════════════════════════════════ */
-const FA = "'Anybody Variable'," + YEDEK_GENIS; /* başlık — mekânların yazısıyla aynı */
+const FA = "'Besley Variable',Georgia,'Times New Roman',serif"; /* başlık — mekânların yazısıyla aynı; Anybody'nin küçük i'si noktasını yutuyordu */
 const AR = { zemin: "#07080A", hi: "#F5F5F6", mid: "#CED1D7", lo: "#A7ACB6", cizgi: "rgba(255,255,255,0.12)", cizgi2: "rgba(255,255,255,0.18)",
   uv: "#79758A", uvAcik: "#D9D6E8", aqua: "#AEC4DD", altin: "#F6C06F", alev: "#F49B58", alev2: "#B93341", yesil: "#8FB89A", kirmizi: "#E98186" };
 const ARK = () => ({ borderRadius: 2 });

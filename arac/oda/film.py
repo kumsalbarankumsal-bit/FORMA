@@ -23,19 +23,23 @@ if __name__ == "__main__":
         import OpenEXR, re; K, ad, cik, V = sys.argv[2:6]; kb = int(sys.argv[6]) if len(sys.argv) > 6 else 5200; pz = float(sys.argv[7]) if len(sys.argv) > 7 else .50; L = sorted(glob.glob(K + "/k*.exr")); os.makedirs(cik, exist_ok=True)
         def ac(f):
             with OpenEXR.File(f) as e: c = {n: v.pixels for q in e.parts for n, v in q.channels.items()}
-            return next(v for n, v in c.items() if "Combined" in n)[..., :3].astype("f4"), next(v for n, v in c.items() if "biz" in n), next(v for n, v in c.items() if "rak" in n)
+            return next(v for n, v in c.items() if "Combined" in n)[..., :3].astype("f4"), next(v for n, v in c.items() if "biz" in n), next(v for n, v in c.items() if "rak" in n), next((v for n, v in c.items() if "Mist" in n), None)
         def yay(m):
             """maskedeki az örnek pürüzünü siler"""
             g = np.array([.06, .24, .40, .24, .06], "f4"); m = np.clip(np.asarray(m, "f4"), 0, 1)
             for ax in (0, 1): m = sum(np.roll(m, i - 2, ax) * g[i] for i in range(5))
             return m
+        def puslu(a, ms):
+            """yağmurlu havanın pusu: uzakta ışık yayılır, kontrast yumuşar; ışık direklerinin çevresinde yoğunlaşır"""
+            if ms is None: return a
+            m = yay(yay(ms))[..., None] ** .8; h_, w_ = a.shape[:2]; y = np.linspace(1, 0, h_)[:, None, None]; g = np.array([.105, .122, .150]) * (.55 + .75 * y); return a * (1 - .26 * m) + g * m
         def renkle(b):
             """gece yayını: derin gölge, temiz ışık, çimde canlı yeşil"""
             y = b.mean(-1, keepdims=True); b = b + (b - y) * .10; b = np.clip(b, 0, 1); return np.clip(b * b * (3 - 2 * b) * .55 + b * .45, 0, 1)
         h, en = ac(L[0])[0].shape[:2]; h = h // 4 * 4
         def kare():
             for i, f in enumerate(L):
-                a, m1, m2 = ac(f); u = sekiz(renkle(ton(parla(a[:h], pz), pz)), i); m = np.concatenate([yay(q[:h])[::1, ::1].reshape(h // 2, 2, en // 2, 2).mean((1, 3)) for q in (m1, m2)], 1); yield np.ascontiguousarray(np.concatenate([u, np.repeat((m * 255 + .5).astype("uint8")[..., None], 3, -1)], 0))
+                a, m1, m2, ms = ac(f); a = puslu(a, ms); u = sekiz(renkle(ton(parla(a[:h], pz), pz)), i); m = np.concatenate([yay(q[:h])[::1, ::1].reshape(h // 2, 2, en // 2, 2).mean((1, 3)) for q in (m1, m2)], 1); yield np.ascontiguousarray(np.concatenate([u, np.repeat((m * 255 + .5).astype("uint8")[..., None], 3, -1)], 0))
         yaz(kare(), f"{cik}/{ad}.mp4", en, h + h // 2, 24, kb); j = json.load(open(K + "/yer.json")); j["sure"] = round(len(L) / 24, 3); eski = json.loads(re.search(r"KLIP = (\{.*\});", open(V).read()).group(1)) if os.path.exists(V) else {}; eski[ad] = j; open(V, "w").write("/* maç filminin çekimleri: süre, vuruş ve gol anı (saniye); arac/oda/film.py yazar */\nexport const KLIP = " + json.dumps(eski) + ";\n"); print(ad, j, round(os.path.getsize(f"{cik}/{ad}.mp4") / 1e6, 2), "MB")
     elif sys.argv[1] == "pencere":  # film.py pencere <kareler> <çıktı.mp4> <veri/mac.json> [kbit]: ham ışık, küp kök kodlu; renk eğrisini uygulama verir
         K, cik, V = sys.argv[2:5]; L = sorted(glob.glob(K + "/k*.exr")); j = json.load(open(K + "/yer.json")); m = float(max(np.percentile(oku(f)[..., :3], 99.95) for f in L[::12])); a = oku(L[0]); h, en = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2; ad = (int(L[1][-8:-4]) - int(L[0][-8:-4])) if len(L) > 1 else 1

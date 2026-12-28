@@ -7,6 +7,6 @@ tribun/ · Gerçek kalabalık kayıtları
   Lisans: Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
   Değişiklikler: kesildi, üst üste bindirildi, hızı ve perdesi kaydırıldı, eşitlendi, düzeyi ayarlandı, bir bölümü döngüye çevrildi (arac/ses/tribun.py).
 
-muzik/ · FORMA için bestelendi ve bilgisayarda çalındı (arac/muzik/besteci.py). Hiçbir hazır kayıt ya da örnek içermez.
+muzik/ · FORMA için bestelendi ve bilgisayarda çalındı (arac/muzik/besteci.py ve radyo.py). Hiçbir hazır kayıt ya da örnek içermez.
 
 Düdük, top, file, kâğıt ve ayak sesleri uygulamada üretilir (src/dunya/ses/uret.js).

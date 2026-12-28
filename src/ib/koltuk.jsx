@@ -1,7 +1,7 @@
 /* KIRK BEŞ KOLTUK · salonun plan görünüşü. Her ders yedi koltuk, çekirdek üç; kazanılan her puanın lambası yanar, hedefe kalanlar yalnız çerçeveli durur. */
 import React from "react";
 export const KOLTUK_CSS = `
-.kt-s h3 { font: 800 clamp(24px, calc(var(--vw, 1vw) * 2.1), 32px)/1.1 'Anybody Variable', system-ui !important; font-stretch: 108%; } .kt-s > p { font-size: 17px; color: var(--murekkep-2); margin: 6px 0 20px !important; max-width: 62ch; }
+.kt-s h3 { font: 740 clamp(24px, calc(var(--vw, 1vw) * 2.1), 32px)/1.1 'Besley Variable', Georgia, serif !important; } .kt-s > p { font-size: 17px; color: var(--murekkep-2); margin: 6px 0 20px !important; max-width: 62ch; }
 .kt { display: grid; grid-template-columns: repeat(6, minmax(0, 7fr)) minmax(0, 3.6fr); gap: 18px 20px; } .kt button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; min-width: 0; } .kt .sr { display: flex; gap: 3px; border-bottom: 3px solid var(--kt-m); padding: 0 2px; }
 .kt i { flex: 1 1 0; min-width: 0; height: 56px; position: relative; } .kt i::before { content: ""; position: absolute; top: 9px; left: 12%; right: 12%; height: 5px; background: var(--kt-s); } .kt i[data-h="1"]::before { background: none; box-shadow: inset 0 0 0 1.5px var(--kt-h); } .kt i[data-y="1"]::before { background: #ffe0ab; box-shadow: 0 0 12px 1px #ffb24dcc; }
 .kt i::after { content: ""; position: absolute; top: 14px; bottom: 0; left: 0; right: 0; clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%); background: linear-gradient(#ffb24de6, #ffb24d3d); opacity: var(--k, 0); transition: opacity .5s; } .kt i[data-y="1"]::after { opacity: 1; animation: ktY .7s calc(var(--n) * 45ms) backwards; } @keyframes ktY { from { opacity: 0; } }

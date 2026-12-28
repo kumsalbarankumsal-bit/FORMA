@@ -1,7 +1,7 @@
 /* IB bölümü · görsel dil: Zirve salonunun içindeki ekranlar. İki okuma yüzeyi: koyu cam ya da krem kâğıt; ikisinin de arkasında salon durur.
-   Yazılar pakette gelir: gövde ve sayılar Atkinson Hyperlegible Next, başlıklar Anybody. */
+   Yazılar pakette gelir: gövde ve sayılar Atkinson Hyperlegible Next, başlıklar Besley. */
 export const IB_YAZI = "'Atkinson Hyperlegible Next Variable','Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-export const IB_BASLIK = "'Anybody Variable','Arial Black',system-ui,sans-serif";
+export const IB_BASLIK = "'Besley Variable',Georgia,'Times New Roman',serif";
 export function ibYaziYukle() {}
 export const IB_CSS = `
 .ib-kok { --yay: cubic-bezier(.2,.9,.25,1.12); --cik: cubic-bezier(.23,1,.32,1); --r: 2px;
