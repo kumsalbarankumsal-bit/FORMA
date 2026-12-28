@@ -1,4 +1,5 @@
 /* ÇALIŞMA DOSYASI · hafta planı, sezonun geçmişi ve konular. Üçü de masadaki kâğıtta; hesap beyin.js'te. */
+import { RakipKunye } from "./rakip.jsx";
 import React, { useMemo, useRef, useState } from "react";
 import { DERSLER, DERS_SIRA } from "../../ib/veri.js";
 import { Doktrin } from "./kurePano.jsx";
@@ -29,7 +30,7 @@ export function PlanKagit({ d, H, K, gruplar, bugun, bas, setBas, kaydet, tost, 
     <div className="cp">{yedek.map((p) => <button key={p} type="button" aria-pressed={sec === p} onClick={() => setSec(sec === p ? null : p)}><i className="nk" style={{ "--r": rk(p) }} />{ad(p)}</button>)}</div>
     {K && bas === bu && <Doktrin {...{ K, doktrinSec, doktrinPlan, planUyar }} />}
     <h3>Derslerin payı</h3>{oz.ders.map((q) => <div key={q.id} className="py"><b>{FORMA_AD[q.id]}</b><Cubuk v={q.plan / en} hedef={q.ideal / en} renk={DM[q.id]} ad={`${FORMA_AD[q.id]}: planda ${sure(q.plan)}, koçun payı ${sure(q.ideal)}`} /><span>{sure(q.plan)}, pay {sure(q.ideal)}</span></div>)}<p className="iki">Kırmızı çizgi koçun önerdiği pay. Hedefe uzaklık, HL yükü ve yaklaşan tarihlerden çıkar.</p>
-    {!mac.tatil && <><h3>{mac.rakip.ad}</h3><p>{mac.rakip.neden}. {mac.rakip.oner} {mac.rakip.hoca ? `Hocaları ${mac.rakip.hoca}. ${mac.rakip.oyun}` : ""}{oz.eksik.length > 0 ? ` Bu planda ${oz.eksik.map((q) => FORMA_AD[q]).join(", ")} yok.` : ""}</p></>}
+    {!mac.tatil && <RakipKunye r={mac.rakip} ek={oz.eksik.length > 0 ? ` Bu planda ${oz.eksik.map((q) => FORMA_AD[q]).join(", ")} yok.` : ""} />}
     <div className="sra"><button type="button" className="bg" onClick={() => { const o = d; kaydet(sablonYap(d, bas)); tost("Bu plan artık her haftanın şablonu", () => kaydet(o)); }}>Her hafta böyle olsun</button>{ozel && <button type="button" className="bg" onClick={() => { const o = d; const p = { ...yAl(d).plan }; delete p[bas]; kaydet(yYaz(d, { plan: p })); tost("Şablona dönüldü", () => kaydet(o)); }}>Şablona dön</button>}<button type="button" className="bg" aria-pressed={mac.tatil} onClick={() => { const y = { ...yAl(d).tatil }; if (y[bas]) delete y[bas]; else y[bas] = true; kaydet(yYaz(d, { tatil: y })); }}>{mac.tatil ? "Milli arayı kaldır" : "Bu haftaya milli ara ver"}</button></div><p className="iki">Milli arada maç oynanmaz ve serin bozulmaz: hastalık, tatil ya da sınav dönüşü için.</p></>;
 }
 /* ── SEZONUN GEÇMİŞİ ── gün gün, hafta hafta */

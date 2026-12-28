@@ -48,6 +48,7 @@ const RAKIP = {
   belirsiz: { ad: "Belirsizlik FC", hoca: "İsimsiz hoca", oyun: "Kadrosunu maç saatine kadar açıklamaz. Bir ölçüm, bütün planını ortaya çıkarır.", kod: "BEL", renk: "#C9D2C2", neden: "Üç haftadır hiçbir ders ölçülmedi", oner: "Bir ölçüm gir: nerede durduğunu bilmek planı değiştirir." },
   yedi: { ad: "Yedi FC", hoca: "Teo Yedinci", oyun: "Senden hiçbir şey istemez, yalnız en iyi hâlinle çıkmanı bekler.", kod: "YDİ", renk: "#FFE066", neden: "Büyük bir risk görünmüyor; rakip artık hedefin kendisi", oner: "7'ye en yakın derse bir blok daha ver." },
 };
+for (const k in RAKIP) RAKIP[k].id = k;
 const gunDk = (H, t) => (H.kopru.gun[t] ? H.kopru.gun[t].dkG || 0 : 0);
 export function rakipBul(H, bas) {
   const { ib, kopru } = H; const once = (n) => gunEkle(bas, -n);
