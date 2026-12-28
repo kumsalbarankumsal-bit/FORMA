@@ -9,6 +9,7 @@ import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
+import { LigMac } from "./dunya/arayuz/ligMac.jsx";
 import { pidDers, pidBilgi } from "./dunya/beyin.js";
 import { DERSLER as IB_DERS } from "./ib/veri.js";
 import { perdeAc, perdeBitir } from "./dunya/arayuz/perdeTek.js";
@@ -5041,10 +5042,10 @@ function senkronize(d, bugun, simdiDk) {
   if (bosluk > 7 && !s.donusBekleyen) {
     const kaydirma = bosluk - 1;
     const fikstur = s.sezon.fikstur.map((f) => (f.oynandi || f.ertelendi ? f : { ...f, tarih: addDays(f.tarih, kaydirma) }));
-    s = { ...s, sezon: { ...s.sezon, fikstur }, donusBekleyen: { gun: bosluk, tarih: bugun }, gunluk: { ...s.gunluk, sonIslenen: addDays(bugun, -1) } };
-    return s;
+    s = { ...s, sezon: { ...s.sezon, fikstur }, gunluk: { ...s.gunluk, sonIslenen: addDays(bugun, -1) } };
+    return donusKarsila(s, bugun, bosluk);
   }
-  if (s.donusBekleyen) return s;
+  if (s.donusBekleyen) return donusKarsila(s, bugun, s.donusBekleyen.gun);
   let guard = 0;
   while (gunFark(bugun, s.gunluk.sonIslenen) > 1 && guard < 400) {
     guard++;
@@ -5064,6 +5065,8 @@ function senkronize(d, bugun, simdiDk) {
   const macFx = s.sezon.fikstur.find((f) => f.tarih === bugun && !f.oynandi && !f.ertelendi);
   if (!bugunIslendi && simdiDk >= dkStr(s.ayarlar.macSaati)) {
     s = gunUygula(s, bugun);
+    /* izlenmemiş dünkü maç yenisi başlamadan kendi oynanır, fikstürde boşluk kalmaz */
+    if (macFx && s.devreBekleyen && s.devreBekleyen.no !== macFx.no) { const eski = s.sezon.fikstur.find((f) => f.no === s.devreBekleyen.no && !f.oynandi); if (eski) s = macSonuIsle(s, macOyna(s, eski, s.devreBekleyen.tarih, "sakin")); }
     if (macFx) s = { ...s, devreBekleyen: { no: macFx.no, tarih: bugun } };
     s = { ...s, gunluk: { ...s.gunluk, sonIslenen: bugun } };
   }
@@ -5083,6 +5086,8 @@ function kampaDon(d, bugun) {
     rolBaslangic: p.rolBaslangic || addDays(bugun, -21) }));
   return { ...d, oyuncular, donusBekleyen: null, gunluk: { ...d.gunluk, sonIslenen: addDays(bugun, -1) } };
 }
+/* uzun aradan dönüş: ekran kapanmaz, kadro dinlenmiş karşılar; malzemeci telefonda haber verir (d.y82.donus) */
+const donusKarsila = (s, bugun, gun) => { const y = kampaDon(s, bugun); return { ...y, y82: { ...(y.y82 && typeof y.y82 === "object" ? y.y82 : {}), donus: { gun, tarih: bugun } } }; };
 /* önizleme: bugünkü antrenman uygulanmış hâli (kilitlenmemişse) */
 /* ── ÖNİZLEME ÖNBELLEĞİ ──
    Bu fonksiyon tüm günlük motoru çalıştırır ve ekranda 13 ayrı yerden çağrılıyordu.
@@ -15409,7 +15414,7 @@ export default function App() {
   const sonListe = useRef(null);
   useEffect(() => {
     if (!d || (d.ayarlar || {}).muzikOto === false) return;
-    const hedef = d.devreBekleyen || sekme === "mac" || sekme === "turnuva" ? "mac"
+    const hedef = sekme === "mac" || sekme === "turnuva" ? "mac"
       : sekme === "bugun" || sekme === "anlatma" || sekme === "konu" ? "calisma"
       : sekme === "muze" || sekme === "arsiv" || sekme === "sosyal" ? "mola" : "menu";
     if (sonListe.current === hedef) return;
@@ -15448,7 +15453,7 @@ export default function App() {
       (kaydet.sessiz || kaydet)({ ...d, oyun: { ...d.oyun, ritimGecmis: yeni } }); } catch (e) {} }, [d && d.ayarlar && d.ayarlar.ritim, bugun]);
   /* Arena · oyun katmanı — aynı kayıt nesnesi için önbellekten döner */
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
-  useMemo(() => { if (!d) return; ibApi.uykuda = (s, t) => { const h = seansSaati(s, t); if (h == null) return false; const z = ritimZaman(d)(t); return saatAraliktaMi(h, z.u0, z.u1); }; ibApi.ritim = (t) => ritimZaman(d)(t); ibApi.uykuHedef = (t) => ritimZaman(d)(t).uykuHedef; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); if (!ibApi.havuz) { ibApi.havuz = kulupHavuzu().map((k) => ({ ...k, ulkeAd: (ULKELER[k.ulke] || {}).ad || "" })); ibApi.kulupGec = kulupGec; } } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
+  useMemo(() => { if (!d) return; ibApi.uykuda = (s, t) => { const h = seansSaati(s, t); if (h == null) return false; const z = ritimZaman(d)(t); return saatAraliktaMi(h, z.u0, z.u1); }; ibApi.ritim = (t) => ritimZaman(d)(t); ibApi.uykuHedef = (t) => ritimZaman(d)(t).uykuHedef; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); if (!ibApi.havuz) { ibApi.havuz = kulupHavuzu().map((k) => ({ ...k, ulkeAd: (ULKELER[k.ulke] || {}).ad || "" })); ibApi.kulupGec = kulupGec; ibApi.kulupBilgi = kulupBilgi; } } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
   const dunya = useDunya(d, bugun, ibApi, simdi);
   if (yuk || !d) return <Acilis />;
   const kilitli = d.gunluk.sonIslenen === bugun;
@@ -15474,7 +15479,7 @@ export default function App() {
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
   const gorunum = d.donusBekleyen ? <KampEkrani d={d} kaydet={kaydet} bugun={bugun} />
-    : d.devreBekleyen ? <CanliMac d={d} kaydet={kaydet} bugun={bugun} genis={genis} genisXL={genisXL} sutun={sutun} />
+    : d.devreBekleyen && sekme === "mac" ? <CanliMac d={d} kaydet={kaydet} bugun={bugun} git={git} genis={genis} sutun={sutun} />
     : <div key={sekme + (altSekme || "")} className="ar-ekran"><span className="f73-tarama" aria-hidden="true" /><Sinir>
         {(sekme === "lobi" || ODA_ID.has(sekme)) && <Lobi {...p} />}
         {sekme === "bulten" && <AnaSayfa {...p} />}
@@ -15524,7 +15529,7 @@ export default function App() {
         {sekme === "arsiv" && <Arsiv {...p} />}
       </Sinir></div>;
   const teklif = !!(d.kariyer && d.kariyer.durum === "teklifBekliyor");
-  const kapali = !!(d.donusBekleyen || d.devreBekleyen || teklif);
+  /* günün lig maçı dünyayı kapatmaz: telefon haber verir, maç odası seni bekler; üç gün izlenmezse kendi oynanır */ const kapali = !!(d.donusBekleyen || teklif);
   return (
     <div style={{ ...T.kok, zoom: olcekE, "--olcek": olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
       <style>{FORMA73_CSS + ELLE_CSS + COZ_CSS + PALET_CSS + SK_CSS}</style>
@@ -21833,168 +21838,13 @@ function HizliMac({ d, kaydet, bugun, genis, sutun = 1 }) {
       </div></Kart>
   </>;
 }
-/* ═══ CANLI MAÇ — OSM tarzı dakika dakika izleme ═══ */
-function CanliMac({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1 }) {
-  const db = d.devreBekleyen;
-  const fx = d.sezon.fikstur.find((f) => f.no === db.no);
-  const [faz, setFaz] = useState("ilk");          /* ilk · devre · ikinci · bitti */
-  const [dk, setDk] = useState(0);
-  const [hiz, setHiz] = useState(2);
-  const [durdu, setDurdu] = useState(false);
-  const [ton, setTon] = useState(null);
-  const [cik, setCik] = useState([]);
-  const [sonMac, setSonMac] = useState(null);
-  const akis = useRef(null);
-  const onizleme1 = useMemo(() => (fx ? macOyna(d, fx, db.tarih, "sakin") : null), [d, fx, db]);
-  const anlati = useMemo(() => { const m = sonMac || onizleme1; return m ? macAnlati(d, m, bugun) : []; }, [sonMac, onizleme1, d, bugun]);
-  const gosterMac = sonMac || onizleme1;
-  const sinir = faz === "ilk" ? 45 : 90;
-  useEffect(() => { if (durdu || faz === "devre" || faz === "bitti") return;
-    const iv = setInterval(() => setDk((x) => { if (x >= sinir) return x; return Math.round((x + 0.25) * 4) / 4; }), Math.max(70, 240 / hiz));
-    return () => clearInterval(iv); }, [durdu, hiz, sinir, faz]);
-  useEffect(() => { if (dk >= 45 && faz === "ilk") setFaz("devre");
-    if (dk >= 90 && faz === "ikinci") setFaz("bitti"); }, [dk, faz]);
-  useEffect(() => { if (akis.current) akis.current.scrollTop = akis.current.scrollHeight; }, [dk]);
-  /* olay sesleri — her dakikada o dakikaya düşen olayları çal */
-  const sonSes = useRef(-1);
-  useEffect(() => {
-    if (dk === sonSes.current) return; sonSes.current = dk;
-    if (dk === 0) { Ses.cal("dudukBas"); return; }
-    const olay = anlati.filter((x) => x.dk === dk);
-    for (const o of olay) {
-      if (o.tip === "gol") Ses.cal(o.biz ? "golBiz" : "golRakip");
-      else if (o.tip === "direk") Ses.cal("direk");
-      else if (o.tip === "pozisyon") Ses.cal("pozisyon");
-      else if (o.tip === "kart") Ses.cal("kart");
-      else if (o.tip === "sakat") Ses.cal("uyari");
-      else if (o.tip === "durum" && Math.abs(o.mom || 0) > 22) Ses.cal("baski");
-      else if (o.tip === "devre") Ses.cal("dudukSon");
-      else if (o.tip === "baslama" && dk === 46) Ses.cal("dudukBas");
-    }
-  }, [dk, anlati]);
-  /* maç sonu sesi */
-  useEffect(() => { if (faz !== "bitti" || !gosterMac) return;
-    Ses.cal("dudukSon");
-    setTimeout(() => Ses.cal(gosterMac.sonuc === "G" ? "galibiyet" : gosterMac.sonuc === "B" ? "beraber" : "maglup"), 700);
-  }, [faz]);
-  if (!fx || !gosterMac) return null;
-  const gorunen = anlati.filter((x) => x.dk <= dk && (faz !== "ilk" || x.dk <= 45));
-  const ist = anlikIstatistik(gosterMac, anlati, dk);
-  const yorgun = gosterMac.reytingler.filter((r) => { const p = d.oyuncular.find((x) => x.id === r.pid); return p && p.kondisyon < 55; });
-  const devreBasla = (secilenTon) => { const yeni = devreTamamla(d, secilenTon, cik);
-    const m = (yeni.maclar || []).slice(-1)[0]; setSonMac(m); setTon(secilenTon); setFaz("ikinci"); setDk(46); };
-  const bitir = () => { const yeni = devreTamamla(d, ton || "sakin", cik); kaydet(yeni); };
-  const RENK = { gol: P.limon, pozisyon: P.mavi, direk: P.turuncu, kart: P.altin, sakat: P.kirmizi,
-    degisiklik: P.mid, durum: P.lo, yorum: P.morAcik, devre: P.altin, baslama: P.teal, bitis: P.altin };
-  const skorbord = <div style={{ position: "relative", overflow: "hidden", borderRadius: R.l, padding: "16px 15px", marginBottom: 11,
-    background: "linear-gradient(135deg, rgba(156,137,201,0.30), rgba(42,50,64,0.95) 55%, rgba(32,37,47,0.98))",
-    boxShadow: `${GOLGE.ic}, inset 0 0 0 1px ${P.cizgiSert}, ${GOLGE.d3}` }}>
-    <span style={ISIK(P.mor, P.morAcik)} />
-    <div style={{ display: "flex", justifyContent: "space-between", ...T.etiket, fontSize: 12.25, marginBottom: 11 }}>
-      <span style={{ color: fx.derbi ? P.kirmizi : P.altin }}>{fx.derbi ? "DERBİ" : "LİG"} · {fx.no}. HAFTA</span>
-      <span>{fx.evSahibi ? "İÇ SAHA" : "DEPLASMAN"}</span></div>
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: genis ? 18 : 10 }}>
-      <span style={{ flex: 1, textAlign: "right", minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: FN, fontWeight: 700, fontSize: genis ? 19 : 15, color: "#FFF" }}>{d.kulup.ad}</span></span>
-      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ ...T.sayi, fontSize: genis ? 46 : 38, color: P.limon, lineHeight: 1, textShadow: `0 0 24px ${P.limon}66` }}>{ist.biz}</span>
-        <span style={{ ...TIP.display(24), color: P.lo }}>·</span>
-        <span style={{ ...T.sayi, fontSize: genis ? 46 : 38, color: "#FFF", lineHeight: 1 }}>{ist.rakip}</span></span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: FN, fontWeight: 700, fontSize: genis ? 19 : 15, color: P.mid }}>{fx.rakip}</span></span>
-    </div>
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 12 }}>
-      <span className={faz === "devre" || faz === "bitti" ? "" : "pes-yanip"} style={{ width: 8, height: 8, borderRadius: "50%",
-        background: faz === "bitti" ? P.lo : P.kirmizi, boxShadow: faz === "bitti" ? "none" : `0 0 10px ${P.kirmizi}` }} />
-      <span style={{ ...TIP.display(20), color: "#FFF" }}>{faz === "bitti" ? "90" : dk}<span style={{ fontSize: 14, color: P.lo }}>′</span></span>
-      <span style={{ ...T.etiket, fontSize: 12.25 }}>{faz === "devre" ? "DEVRE ARASI" : faz === "bitti" ? "MAÇ SONU" : "CANLI"}</span>
-    </div>
-    <div style={{ height: 4, borderRadius: 2, background: "rgba(255,255,255,0.10)", marginTop: 11, overflow: "hidden" }}>
-      <div style={{ height: "100%", width: `${(dk / 90) * 100}%`, background: `linear-gradient(90deg,${P.mor},${P.morAcik})`, transition: "width .3s" }} /></div>
-  </div>;
-  const momentumCubuk = <div style={{ marginBottom: 11 }}>
-    <div style={{ display: "flex", justifyContent: "space-between", ...T.etiket, fontSize: 12, marginBottom: 4 }}>
-      <span style={{ color: P.teal }}>{d.kulup.ad}</span><span>MOMENTUM</span><span style={{ color: P.kirmizi }}>{fx.rakip}</span></div>
-    <div style={{ position: "relative", height: 8, borderRadius: 4, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: "rgba(255,255,255,0.25)" }} />
-      <div style={{ position: "absolute", height: "100%", borderRadius: 4, transition: "all .35s",
-        left: ist.mom >= 0 ? "50%" : `${50 + ist.mom / 2}%`, width: `${Math.abs(ist.mom) / 2}%`,
-        background: ist.mom >= 0 ? `linear-gradient(90deg,${P.teal},${P.yesil})` : `linear-gradient(90deg,${P.kirmizi},${P.turuncu})` }} /></div>
-  </div>;
-  const istSatir = <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0, 1fr))", gap: 7, marginBottom: 11 }}>
-    {[["Topla", `%${ist.topla}`, `%${100 - ist.topla}`], ["Şut", ist.sut, ist.sutRakip],
-      ["xG", ist.xg.toFixed(2), ist.xgRakip.toFixed(2)], ["Pozisyon", ist.sut + ist.biz, ist.sutRakip + ist.rakip]].map(([ad, a, b]) =>
-      <div key={ad} style={{ ...T.kutu, padding: "7px 8px", textAlign: "center" }}>
-        <div style={{ ...T.etiket, fontSize: 12 }}>{ad}</div>
-        <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 2 }}>
-          <span style={{ ...T.sayi, fontSize: 14, color: P.teal }}>{a}</span>
-          <span style={{ ...T.sayi, fontSize: 14, color: P.lo }}>{b}</span></div></div>)}
-  </div>;
-  const kontrol = <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginBottom: 11 }}>
-    <Hap dolu={!durdu} onClick={() => setDurdu(!durdu)} style={{ fontSize: 13.5 }}>{durdu ? "▶ Devam" : "❙❙ Duraklat"}</Hap>
-    {[1, 2, 4, 8].map((x) => <Hap key={x} dolu={hiz === x} onClick={() => setHiz(x)} style={{ fontSize: 13.25, padding: "0 10px" }}>×{x}</Hap>)}
-    <Hap onClick={() => setDk(sinir)} style={{ fontSize: 13.25 }}>Devreye atla</Hap>
-  </div>;
-  const feed = <div ref={akis} style={{ maxHeight: genis ? 420 : 300, overflowY: "auto", paddingRight: 4 }}>
-    {gorunen.map((x, i) => <div key={i} style={{ display: "flex", gap: 10, padding: "7px 0", borderBottom: `1px solid ${P.cizgi}`,
-      animation: "tdGir .25s ease-out both" }}>
-      <span style={{ ...T.sayi, fontSize: 13.75, color: P.lo, width: 28, flex: "0 0 28px", textAlign: "right" }}>{x.dk}′</span>
-      <span style={{ width: 3, borderRadius: 2, background: RENK[x.tip] || P.lo, flex: "0 0 3px" }} />
-      <span style={{ flex: 1, fontSize: x.tip === "gol" ? 14.5 : 12.5, lineHeight: 1.55,
-        fontWeight: x.tip === "gol" ? 700 : 400,
-        color: x.tip === "gol" ? (x.biz ? P.limon : P.kirmizi) : x.tip === "yorum" ? P.morAcik : x.tip === "durum" ? P.lo : P.hi,
-        fontStyle: x.tip === "yorum" ? "italic" : "normal" }}>{x.metin}</span></div>)}
-    {gorunen.length === 0 && <div style={{ padding: "20px 0", textAlign: "center", color: P.lo, fontSize: 14 }}>Maç başlıyor…</div>}
-  </div>;
-  const devrePanel = faz === "devre" && <Kart renk="amber" baslik="Devre Arası" altBaslik="Soyunma odası konuşması ikinci yarıyı değiştirir" ikon="◷">
-    <div style={{ ...T.etiket, fontSize: 12.25, color: P.altin, marginBottom: 6 }}>İLK YARI DEĞERLENDİRMELERİ</div>
-    {gosterMac.reytingler.slice(0, 5).map((r) => <div key={r.pid} style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 26 }}>
-      <span style={{ ...T.sayi, fontSize: 13.75, color: P.lo, width: 20 }}>{r.sirtNo}</span>
-      <span style={{ flex: 1, fontSize: 13.75, color: P.hi }}>{r.kisaAd}</span>
-      <Rozet v={r.reyting.toFixed(1)} /></div>)}
-    {yorgun.length > 0 && <>
-      <div style={{ ...T.etiket, fontSize: 12.25, color: P.altin, margin: "11px 0 6px" }}>DEĞİŞİKLİK · {cik.length}/3</div>
-      <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{yorgun.map((r) => <Hap key={r.pid} dolu={cik.includes(r.pid)}
-        onClick={() => setCik(cik.includes(r.pid) ? cik.filter((x) => x !== r.pid) : cik.length < 3 ? [...cik, r.pid] : cik)}
-        style={{ fontSize: 13.25 }}>{r.sirtNo} {r.kisaAd}</Hap>)}</div></>}
-    <div style={{ margin: "12px 0 8px" }}><AiKutu baslik="Ekin ne öneriyor?" cagir={() => aiDevreTavsiye(d, bugun, ist.biz - ist.rakip, fx.rakip)} /></div>
-    <div style={{ ...T.etiket, fontSize: 12.25, color: P.altin, margin: "12px 0 6px" }}>KONUŞMA TONU</div>
-    {Object.entries(DEVRE_TON).map(([k, Tn]) => { const dg = Tn.dogru(ist.biz - ist.rakip);
-      return <button key={k} className="pes-oyuncu" onClick={() => devreBasla(k)} style={{ display: "flex", alignItems: "center", gap: 9,
-        width: "100%", minHeight: 42, padding: "0 12px", marginBottom: 5, border: "none", cursor: "pointer", borderRadius: R.m, textAlign: "left",
-        background: "rgba(255,255,255,0.04)", boxShadow: `inset 0 0 0 1px ${P.cizgi}` }}>
-        <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 14.25, color: P.hi, fontWeight: 600 }}>{Tn.ad}</span>
-          <span style={{ display: "block", fontSize: 12.75, color: P.lo }}>{Tn.ac}</span></span>
-        <span style={{ ...T.etiket, fontSize: 12.25, color: dg ? P.yesil : P.kirmizi }}>{dg ? "motive" : "gergin"}</span></button>; })}
-  </Kart>;
-  const bitisPanel = faz === "bitti" && <Kart renk={gosterMac.sonuc === "G" ? "yesil" : gosterMac.sonuc === "B" ? "amber" : "kirmizi"}
-    baslik={gosterMac.sonuc === "G" ? "Kazandık" : gosterMac.sonuc === "B" ? "Berabere" : "Kaybettik"}
-    altBaslik={`${d.kulup.ad} ${gosterMac.golBiz} — ${gosterMac.golRak} ${fx.rakip}`} ikon="◈">
-    {gosterMac.adam && <div style={{ padding: "12px 14px", borderRadius: R.m, marginBottom: 11,
-      background: "linear-gradient(90deg, rgba(242,178,52,0.22), rgba(242,178,52,0.04))", boxShadow: `inset 0 0 0 1px ${P.cizgiSert}` }}>
-      <div style={{ ...T.etiket, fontSize: 12.25, color: P.altin }}>MAÇIN ADAMI</div>
-      <div style={{ fontFamily: FN, fontWeight: 700, fontSize: 24, color: "#FFF", marginTop: 2 }}>
-        {gosterMac.adam.kisaAd} <span style={{ color: P.altin }}>{gosterMac.adam.reyting.toFixed(1)}</span></div></div>}
-    <div style={{ fontSize: 14, color: P.mid, lineHeight: 1.65, marginBottom: 12 }}>
-      {gosterMac.sonuc === "G" ? "Bugünkü çalışman sahaya yansıdı. Sonucu kayda geçir." :
-        gosterMac.sonuc === "B" ? "Puanı paylaştık. Zayıf halkayı onarmadan üçe çıkmak zor." :
-        "Bugün olmadı. Sonuç kayıtlara geçecek — sahadaki eksik, çalışılmayan ders."}</div>
-    <Btn2 onClick={bitir}>Sonucu kaydet ve devam et</Btn2>
-  </Kart>;
-  /* FM26 tam maç görünümü — skor başlığı, dizilişler, istatistik, saha, kadro şeridi */
-  const fmMac = sonMac || onizleme1;
-  const fmOnbir = useMemo(() => { try { return ilkOnbir({ ...d, oyuncular: onizleme(d, bugun) }, "lig").onbir; } catch (e) { return []; } }, [d, bugun]);
-  const fmPanel = fmMac && fmOnbir.length ? <MacFM d={d} mac={fmMac} dk={dk} onbir={fmOnbir}
-    duraklat={() => setDurdu(!durdu)} duruyor={durdu} genis={genis} sutun={sutun}
-    tavsiye={faz === "devre" ? "Devre arası. İstatistiklere bakınca maçın kontrolünün kimde olduğunu görüyoruz — tonunu buna göre seç."
-      : faz === "bitti" ? "Maç bitti. Sonucu kaydedip raporu inceleyebilirsin." : null} /> : null;
-  return <>{fmPanel}
-    {skorbord}
-    {faz !== "devre" && faz !== "bitti" && kontrol}
-    {momentumCubuk}{istSatir}
-    {devrePanel}{bitisPanel}
-    <Kart renk="mavi" baslik="Maç Akışı" altBaslik={`${dk}. dakika`} ikon="▤">{feed}</Kart>
-  </>;
+/* maç yayını dunya/arayuz/ligMac.jsx'te; burada hesap ve kadro görünümü bağlanır */
+function CanliMac({ d, kaydet, bugun, git, genis = false, sutun = 1 }) {
+  const db = d.devreBekleyen, fx = d.sezon.fikstur.find((f) => f.no === db.no);
+  const onbir = useMemo(() => { try { return ilkOnbir({ ...d, oyuncular: onizleme(d, bugun) }, "lig").onbir; } catch (e) { return []; } }, [d, bugun]);
+  if (!fx) return null;
+  return <LigMac d={d} fx={fx} bugun={bugun} kaydet={kaydet} kapat={() => git("ana")} api={{ macOyna, macAnlati, devreTamamla, DEVRE_TON, ad: (pid) => pidBilgi(d, dersGruplari(d), pid).ad, renk: (ad) => { try { const k = armaKimlik(ad); return kulupRenk(ad) || [k.ana, k.ikinci]; } catch (e) { return null; } } }}
+    detay={(m, dk) => (onbir.length ? <MacFM d={d} mac={m} dk={dk} onbir={onbir} duraklat={() => {}} duruyor genis={genis} sutun={sutun} tavsiye={null} /> : null)} />;
 }
 const Btn2 = ({ children, onClick }) => <button className="pes-hap" onClick={onClick}
   style={{ ...T.hap, ...T.hapDolu, width: "100%", minHeight: 46, fontSize: 14.5, borderRadius: R.m }}>{children}</button>;
