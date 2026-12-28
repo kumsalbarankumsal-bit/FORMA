@@ -2,7 +2,7 @@
    Söz: muhabir haftada bir soru sorar, seçilen cevap o haftanın sözü olur (d.y81.soz[pazartesi]). Ödül vermez; tutulup tutulmadığını yalnız gerçek kayıt söyler. */
 import { DERSLER, DERS_SIRA } from "../ib/veri.js";
 import { haftaBasi, gunEkle, gunFarki, haftaHedef, tohumlu, ond, tarihKisa, gunNo } from "./beyin.js";
-import { FORMA_AD, haftaSehir, y81Al } from "./evrenVeri.js";
+import { FORMA_AD, haftaSehir, y81Al } from "./evrenVeri.js"; import { EV } from "./icerik/sehirler.js";
 
 const nes = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const saat = (dk) => `${ond(Math.round(dk / 30) / 2)} saat`;
@@ -50,7 +50,7 @@ export function kartYazi(H, s, h) {
 }
 const say2 = (dk) => (dk >= 60 ? `${Math.floor(dk / 60)} saat${dk % 60 ? ` ${dk % 60} dakika` : ""}` : `${dk} dakika`);
 /* varılmış şehirler, en yenisi önde */
-export function kartlar(H, d, sz) { const tur = y81Al(d).tur; if (!tur) return []; const ilk = H.ib.oturum.ilkSinav; return sz.haftalar.filter((h) => h.bas >= tur.bas && h.bas <= H.bugun).map((h) => ({ h, bas: h.bas, s: haftaSehir(tur, h.bas, ilk) })).filter((q) => q.s).reverse(); }
+export function kartlar(H, d, sz) { const tur = y81Al(d).tur; if (!tur) return []; const ilk = H.ib.oturum.ilkSinav; const on = gunEkle(tur.bas, -7); /* tur gelecek pazartesi başlıyorsa bu hafta da duvarsız kalmasın */ return sz.haftalar.filter((h) => h.bas >= on && h.bas <= H.bugun).map((h) => ({ h, bas: h.bas, s: h.bas === on ? { ...EV, id: "hazirlik", ad: "Hazırlık haftası", yil: Number(on.slice(0, 4)) } : haftaSehir(tur, h.bas, ilk) })).filter((q) => q.s && (q.s.id !== "hazirlik" || q.bas === haftaBasi(H.bugun) || (q.h.mac && q.h.mac.dk > 0))).reverse(); }
 
 /* ── GAZETEYE DÜŞENLER ── gelen kutusunun üstüne eklenir */
 export function ekHaber(H, d, sz, kutu) {
