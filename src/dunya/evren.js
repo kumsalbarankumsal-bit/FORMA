@@ -31,7 +31,7 @@ export class Evren {
   saat(h) { this._h = h; for (const s of [this.kure, this.masa, ...Object.values(this.yer)]) if (s && s.saat) s.saat(h); this.m.uyan(); }
   boyut() { const s = this.m.sahne; if (!s) return; if (s === this.kure) { this.m.rig.koy(s.kam()); this.kureKay(); } else if (s.boyut) s.boyut(); this.m.uyan(); }
   hareket(az) { this.az = az; this.m.rig.az = az; this.m.rig.el = !az && this.sahneAd === "kure" ? 0.5 : 0; }
-  basla() { this.m.basla(); } durdur(v) { this.m.durdu = !!v; if (!v) this.m.uyan(); }
+  basla() { this.m.basla(); } durdur(v) { const d = !!v || !!this.kilit; this.m.durdu = d; if (!d) this.m.uyan(); }
   bitir() { try { gsap.globalTimeline.getChildren(true, true, true).forEach((t) => t.kill()); } catch (e) {} this.kara.remove(); this.m.bitir(); }
 }
 export { gsap };

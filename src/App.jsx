@@ -6186,7 +6186,7 @@ function kulupTema(d) {
   }
 }
 const MENU = [
-  { id: "ana", ad: "Masa", ik: "⌂" }, { id: "kayitmasa", ad: "Çalışma kaydı", ik: "✎" }, { id: "plan", ad: "Hafta planı", ik: "▦" }, { id: "kure", ad: "Dünya", ik: "◉" }, { id: "oyuncular", ad: "Soyunma odası", ik: "◍" }, { id: "kupa", ad: "Kupa", ik: "♛" }, { id: "dokuma", ad: "Zirve salonu", ik: "▲" }, { id: "simulator", ad: "Final gecesi", ik: "◎" }, { id: "sezonyolu", ad: "Sezon yolu", ik: "➜" }, { id: "bavul", ad: "Haftanın şehri", ik: "◈" }, { id: "manset", ad: "Haberler", ik: "▤" }, { id: "yunraf", ad: "Konular", ik: "▦" }, { id: "vitrinoda", ad: "Kupa koridoru", ik: "▣" }, { id: "konuk", ad: "Basın odası", ik: "◍" }, { id: "kulupoda", ad: "Kulüp dolabı: bütün odalar", ik: "▣" },  { id: "lobi", ad: "Lobi", ik: "⌂" }, { id: "bulten", ad: "Genel Bakış", ik: "▤" }, { id: "bugun", ad: "Antrenman", ik: "◷" }, { id: "kadro", ad: "Takım", ik: "▤" },
+  { id: "ana", ad: "Masa", ik: "⌂" }, { id: "kayitmasa", ad: "Çalışma kaydı", ik: "✎" }, { id: "plan", ad: "Hafta planı", ik: "▦" }, { id: "kure", ad: "Dünya", ik: "◉" }, { id: "oyuncular", ad: "Soyunma odası", ik: "◍" }, { id: "kupa", ad: "Kupa", ik: "♛" }, { id: "dokuma", ad: "Zirve salonu", ik: "▲" }, { id: "simulator", ad: "Final gecesi", ik: "◎" }, { id: "sezonyolu", ad: "Sezon yolu", ik: "➜" }, { id: "bavul", ad: "Haftanın şehri", ik: "◈" }, { id: "manset", ad: "Haberler", ik: "▤" }, { id: "yunraf", ad: "Konular", ik: "▦" }, { id: "vitrinoda", ad: "Kupa koridoru", ik: "▣" }, { id: "konuk", ad: "Basın odası", ik: "◍" }, { id: "yoldefteri", ad: "Yol defteri: harita, damgalar, manzaralar", ik: "▤" }, { id: "kulupoda", ad: "Kulüp dolabı: bütün odalar", ik: "▣" },  { id: "lobi", ad: "Lobi", ik: "⌂" }, { id: "bulten", ad: "Genel Bakış", ik: "▤" }, { id: "bugun", ad: "Antrenman", ik: "◷" }, { id: "kadro", ad: "Takım", ik: "▤" },
   { id: "paket", ad: "Paketler", ik: "✦" }, { id: "sezon", ad: "Sezon Bileti", ik: "◈" }, { id: "koleksiyon", ad: "Koleksiyon", ik: "▣" }, { id: "profil", ad: "Oyuncu Kartım", ik: "★" },
   { id: "sandik", ad: "Sandık ve Çark", ik: "▣" }, { id: "magaza", ad: "Mağaza", ik: "◇" }, { id: "kupalar", ad: "Kupalar", ik: "♛" }, { id: "guc", ad: "Güçlendiriciler", ik: "⚡" },
   { id: "lig", ad: "Haftalık Lig", ik: "▲" }, { id: "meydan", ad: "Meydan Okuma", ik: "⚑" }, { id: "yol", ad: "Boğaziçi Yolu", ik: "➜" },
@@ -8611,6 +8611,8 @@ function odakSurdur(d, now = Date.now()) {
   const l = [...as.duraklar]; l[l.length - 1] = [l[l.length - 1][0], now];
   return { ...d, oyun: { ...o, aktifSeans: { ...as, duraklar: l } } };
 }
+/* bir durak daha: hedef uzar, kaydın üst sınırı da onunla birlikte. Yalnız sınır dolmadan, kişi kendisi isterse */
+function odakUzat(d, ek = 50, now = Date.now()) { const o = oyunGoc(d); const as = o.aktifSeans; if (!as) return d; const dk = odakAktifMs(as, now) / DK_MS; if (dk > Math.min(240, Math.max(as.hedef * 1.5, as.hedef + 30))) return d; return { ...d, oyun: { ...o, aktifSeans: { ...as, hedef: clamp(Math.round(Math.max(as.hedef, dk) + ek), 10, 180) } } }; }
 function odakVazgec(d) { const o = oyunGoc(d); return { ...d, oyun: { ...o, aktifSeans: null } }; }
 /* seansın kaydı · bitiş, duraklatılmışsa molanın başıdır (mola süresi seansa sayılmaz) */
 function odakSeansKaydi(as, now, sonuc = {}) {
@@ -12002,6 +12004,14 @@ const sureYazi = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const h
   return h ? `${h}:${z2(m)}:${z2(x)}` : `${z2(m)}:${z2(x)}`; };
 
 const seansKimlik = (d, pid, konuId, konuAd) => { const p = (d.oyuncular || []).find((x) => x.id === pid) || {}; const did = pidDers(dersGruplari(d), pid); const k = konuId ? (d.konular || []).find((x) => x.id === konuId) : null; return { did, dersAd: (did && IB_DERS[did] && (IB_DERS[did].kisa || IB_DERS[did].ad)) || oyK(p) || p.ad || "Çalışma", konuAd: k ? k.ad : konuAd || "" }; };
+/* biten çalışmanın getirdikleri: biletin ucuna bagaj etiketi olarak bağlanır, her etiket kendi odasını açar */
+const raporKazanc = (r, bugun) => { try { const s = oyunDurum(r.sonraD, bugun), o = r.once; if (!s || !o) return []; const l = []; const f = (k) => Math.max(0, k(s) - k(o)); const ek = (id, sayi, ad, not, git, a) => l.push({ id, sayi, ad, not, git, a });
+  const xp = f((q) => q.xp); if (xp > 0) ek("xp", `+${binlik(xp)}`, "XP", s.sv.seviye > o.sv.seviye ? `${s.sv.seviye}. seviyeye çıktın` : `${s.sv.seviye + 1}. seviyeye ${binlik(Math.max(0, s.sv.gerek - s.sv.icinde))} XP kaldı`, "kulup", "kunye");
+  const yp = s.paketler.filter((p) => !o.paketler.some((q) => q.id === p.id)), sp = yp.filter((p) => p.surpriz).length; if (yp.length) ek("paket", yp.length, yp.length > 1 ? "yeni paket" : "yeni paket", sp ? "Biri yolda düşen sürpriz kutu" : "Açılmayı bekliyor", "paket");
+  const kp = [...s.kupa.acik].filter((id) => ![...o.kupa.acik].includes(id) && KUPA_ID[id]); if (kp.length) ek("kupa", kp.length, kp.length > 1 ? "yeni kupa" : "yeni kupa", KUPA_ID[kp[0]].ad, "kupalar");
+  const gv = f((q) => q.bildirim.gorev || 0); if (gv) ek("gorev", gv, "görev tamam", "Ödülünü al", "gorevler"); const sn = f((q) => q.bildirim.sandik || 0); if (sn) ek("sandik", sn, "sandık hazır", "Kilidi açıldı", "sandik"); const ck = f((q) => q.cark.hak || 0); if (ck) ek("cark", ck, "çark hakkı", "Çevirmeye hazır", "sandik", "cark");
+  if (s.sezon.ay === o.sezon.ay && s.sezon.kademe > o.sezon.kademe) ek("sezon", `${s.sezon.kademe}.`, "sezon kademesi", "Sezon biletin ilerledi", "sezon"); if (s.yol2.ist > o.yol2.ist && YOL2[s.yol2.ist - 1]) ek("yol", `${s.yol2.ist}.`, "Boğaziçi durağı", YOL2[s.yol2.ist - 1].ad, "yol"); if (s.etk.w === o.etk.w && s.etk.seviye > o.etk.seviye) ek("etk", `${s.etk.seviye}.`, "etkinlik basamağı", s.etk.E.ad, "etkinlik");
+  const so = ligSiraAl(o), ss = ligSiraAl(s); if (o.lig.buHafta === s.lig.buHafta && so && ss && ss < so) ek("lig", `${ss}.`, "sıradasın", `Hocalar liginde ${so - ss} basamak yukarı`, "lig"); return l; } catch (e) { console.error("kazanç", e); return []; } };
 const raporOdul = (r, bugun) => { try { const s = oyunDurum(r.sonraD, bugun); return s && r.once ? s.paketler.filter((p) => !r.once.paketler.some((q) => q.id === p.id)).length : 0; } catch (e) { return 0; } };
 function OdakKatmani({ d, kaydet, bugun, git, genis }) {
   const [kurulum, setKurulum] = useState(null);
@@ -12010,9 +12020,11 @@ function OdakKatmani({ d, kaydet, bugun, git, genis }) {
   const [ayr, setAyr] = useState(false);
   const [simdi, setSimdi] = useState(() => Date.now());
   const as = d && d.oyun && d.oyun.aktifSeans;
-  useEffect(() => { const f = (ayar) => { if (d && d.oyun && d.oyun.aktifSeans) setAcik(true); else if (ayar && ayar.hemen && ayar.pid) { (kaydet.sessiz || kaydet)(odakBaslat(d, { pid: ayar.pid, konuId: ayar.konuId, hedef: ayar.hedef || 50 }, Date.now())); setAcik(true); setAyr(false); Ses.cal("dudukBas"); } else setKurulum(ayar || {}); }; ODAK_HAT.add(f); return () => ODAK_HAT.delete(f); }, [d]);
+  useEffect(() => { const f = (ayar) => { if (d && d.oyun && d.oyun.aktifSeans) setAcik(true); else if (ayar && ayar.hemen && ayar.pid) { (kaydet.sessiz || kaydet)(odakBaslat(d, { pid: ayar.pid, konuId: ayar.konuId, hedef: ayar.hedef || 50 }, Date.now())); setAcik(true); setAyr(false); if ((d.ayarlar || {}).seansYer === "stat") Ses.cal("dudukBas"); } else setKurulum(ayar || {}); }; ODAK_HAT.add(f); return () => ODAK_HAT.delete(f); }, [d]);
   useEffect(() => { if (!as) return; setSimdi(Date.now()); const iv = setInterval(() => setSimdi(Date.now()), 1000); return () => clearInterval(iv); }, [as && as.id]);
-  const sessiz = kaydet.sessiz || kaydet;
+  const sessiz = kaydet.sessiz || kaydet; const trende = ((d && d.ayarlar) || {}).seansYer !== "stat";
+  const kazanc = useMemo(() => (rapor ? raporKazanc(rapor, bugun) : []), [rapor && rapor.seans]);
+  /* bilet açıkken bekletilen seviye ekranı, bilet kapanınca gelir */ useEffect(() => { if (!rapor && ARENA_BAYRAK.bekle) { const f = ARENA_BAYRAK.bekle; ARENA_BAYRAK.bekle = null; if (!as) setTimeout(f, 350); } }, [!rapor]);
   const bitir = (sonuc) => {
     const now = Date.now();
     const once = oyunDurum(d, bugun);
@@ -12021,18 +12033,18 @@ function OdakKatmani({ d, kaydet, bugun, git, genis }) {
     const r = odakBitir(dp, bugun, now, sonuc);
     if (r.seans) ARENA_BAYRAK.rapor = Date.now();
     kaydet(r.d);
-    if (r.seans) { Ses.cal("dudukSon"); setRapor({ once, sonraD: r.d, seans: r.seans }); } else Ses.cal("kapa");
+    if (r.seans) { if (!trende) Ses.cal("dudukSon"); setRapor({ once, sonraD: r.d, seans: r.seans }); } else Ses.cal("kapa");
   };
   if (!d) return null;
   return <><style>{SEANS_CSS}</style>
     {kurulum && !as && <OdakKurulum d={d} bugun={bugun} ayar={kurulum} kapat={() => setKurulum(null)} genis={genis}
-      basla={(ayar) => { sessiz(odakBaslat(d, ayar, Date.now())); setKurulum(null); setAcik(true); Ses.cal("dudukBas"); }} />}
-    {as && acik && <SeansEkran key={as.id} as={as} aktifDk={odakAktifMs(as, simdi) / DK_MS} durakli={odakDurakli(as)} tavan={Math.min(240, Math.max(as.hedef * 1.5, as.hedef + 30))} {...seansKimlik(d, as.pid, as.konuId, as.konuAd)} gece={uykuPencereMi(new Date(simdi).getHours() + new Date(simdi).getMinutes() / 60, ritimGuvenli(d))}
+      basla={(ayar) => { const y = ayar.yer === "stat" ? "stat" : "tren"; const dd = ((d.ayarlar || {}).seansYer || "tren") === y ? d : { ...d, ayarlar: { ...d.ayarlar, seansYer: y } }; sessiz(odakBaslat(dd, ayar, Date.now())); setKurulum(null); setAcik(true); if (y === "stat") Ses.cal("dudukBas"); }} />}
+    {as && acik && <SeansEkran key={as.id} d={d} yer={(d.ayarlar || {}).seansYer || "tren"} uzat={() => sessiz(odakUzat(d))} as={as} aktifDk={odakAktifMs(as, simdi) / DK_MS} durakli={odakDurakli(as)} tavan={Math.min(240, Math.max(as.hedef * 1.5, as.hedef + 30))} {...seansKimlik(d, as.pid, as.konuId, as.konuAd)} gece={uykuPencereMi(new Date(simdi).getHours() + new Date(simdi).getMinutes() / 60, ritimGuvenli(d))}
       duraklat={() => { sessiz(odakDurakli(as) ? odakSurdur(d, Date.now()) : odakDuraklat(d, Date.now())); Ses.cal("tik"); }}
       kucult={() => setAcik(false)} ayrinti={() => setAyr(true)} bitir={bitir} vazgec={() => { sessiz(odakVazgec(d)); Ses.cal("kapa"); }} />}
     {as && acik && ayr && <SeansDefteri d={d} as={as} simdi={simdi} bugun={bugun} kapat={() => setAyr(false)} />}
     {as && !acik && <OdakMini d={d} as={as} simdi={simdi} ac={() => setAcik(true)} genis={genis} />}
-    {rapor && !rapor.odul && <SeansSonu {...seansKimlik(d, rapor.seans.pid)} dakika={rapor.seans.dakika} soru={rapor.seans.soru} dogru={Math.round((rapor.seans.soru * rapor.seans.dogruluk) / 100)} oduller={raporOdul(rapor, bugun)} yeni={() => { const s = rapor.seans; setRapor(null); sessiz(odakBaslat(d, { pid: s.pid, konuId: s.konuId, hedef: 50 }, Date.now())); setAcik(true); Ses.cal("dudukBas"); }} masa={() => setRapor(null)} odulAc={() => setRapor({ ...rapor, odul: true })} />}
+    {rapor && !rapor.odul && <SeansSonu {...seansKimlik(d, rapor.seans.pid)} dakika={rapor.seans.dakika} soru={rapor.seans.soru} dogru={Math.round((rapor.seans.soru * rapor.seans.dogruluk) / 100)} oduller={raporOdul(rapor, bugun)} yeni={() => { const s = rapor.seans; setRapor(null); sessiz(odakBaslat(d, { pid: s.pid, konuId: s.konuId, hedef: 50 }, Date.now())); setAcik(true); if (!trende) Ses.cal("dudukBas"); }} kazanc={kazanc} kazancAc={(k) => { setRapor(null); git(k.git, k.a); }} masa={() => setRapor(null)} odulAc={() => setRapor({ ...rapor, odul: true })} />}
     {rapor && rapor.odul && <SeansRaporu d={rapor.sonraD} once={rapor.once} seans={rapor.seans} bugun={bugun} genis={genis}
       kapat={() => setRapor(null)} git={(s) => { setRapor(null); git(s); }} yeni={() => { setRapor(null); setKurulum({}); }} />}
   </>;
@@ -12047,7 +12059,7 @@ function OdakKurulum({ d, bugun, ayar, kapat, basla, genis }) {
   const [pid, setPid] = useState(ayar.pid || oneri);
   const [hedef, setHedef] = useState(ayar.hedef || 50);
   const [tur, setTur] = useState(ayar.tur || "hucumHareketleri");
-  const [konuId, setKonuId] = useState(ayar.konuId || null);
+  const [konuId, setKonuId] = useState(ayar.konuId || null); const [yer, setYer] = useState((d.ayarlar || {}).seansYer === "stat" ? "stat" : "tren");
   useEffect(() => { if (konuId && !(d.konular || []).some((k) => k && k.id === konuId && k.pid === pid)) setKonuId(null); }, [pid]);
   const r = ritimGuvenli(d); const x = new Date(); const saat = x.getHours() + x.getMinutes() / 60;
   const gece = uykuPencereMi(saat, r), safak = safakPencereMi(saat, r);
@@ -12059,17 +12071,18 @@ function OdakKurulum({ d, bugun, ayar, kapat, basla, genis }) {
   const acar = [od && od.bugunDk < PAKET_ESIK.ilk && od.bugunDk + hedef >= PAKET_ESIK.ilk && "Günün ilk paketi", od && Math.floor((od.bugunDk + hedef) / PAKET_ESIK.dilim) > Math.floor(od.bugunDk / PAKET_ESIK.dilim) && "Dakika paketi", od && od.cark.gunluk === 0 && od.bugunDk + hedef >= 25 && "Günün çarkı",
     od && od.sandik.acilis && !od.sandik.acilis.hazir && `Sandık ${Math.min(od.sandik.acilis.gerek, od.sandik.acilis.ilerleme + hedef)}/${od.sandik.acilis.gerek} dakikaya gelir`, hedef >= 90 && "Tahta sandık (90 dakikalık odak)"].filter(Boolean);
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}><div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="ok-b">
-      <div className="el-bas"><div><h2 id="ok-b">Bugün ne çalışıyorsun?</h2><p>Dersini seç, tünelden çık. Süre bir hedef, geri sayım değil: istediğin an bitirirsin.</p></div><button type="button" className="el-x" onClick={kapat}>Kapat</button></div>
+      <div className="el-bas"><div><h2 id="ok-b">Bugün ne çalışıyorsun?</h2><p>Dersini seç, yola çık. Süre bir hedef, geri sayım değil: istediğin an inersin.</p></div><button type="button" className="el-x" onClick={kapat}>Kapat</button></div>
       {gece && <div className="el-not">Uyku saatindesin. Çalışman kaydedilir ama bonus vermez. Kısa tut, asıl maç sabah.</div>}
       <div><span className="el-etk">Ders</span><div className="el-cipler">{dersler.map((p) => <Cip key={p.id} a={pid === p.id} onClick={() => { setPid(p.id); setKonuId(null); }}>{pidBilgi(d, dersGruplari(d), p.id).ad}</Cip>)}</div>
         {pid && <p className="sk-n">{son7[pid] ? `Son yedi günde ${sureSade(son7[pid])} çalıştın.` : "Bu derse yedi gündür uğramadın."}</p>}</div>
       <div><span className="el-etk">Ne kadar?</span><div className="el-sure"><button type="button" className="el-adim" aria-label="5 dakika azalt" onClick={() => setHedef(clamp(hedef - 5, 5, 180))}>−</button><b aria-live="polite">{sureSade(hedef)}</b><button type="button" className="el-adim" aria-label="5 dakika artır" onClick={() => setHedef(clamp(hedef + 5, 5, 180))}>+</button></div>
         <div className="el-cipler" style={{ marginTop: 10 }}>{[5, 25, 50, 75, 90, 120].map((m) => <Cip key={m} a={hedef === m} onClick={() => setHedef(m)}>{m === 5 ? "Yalnız 5 dakika" : sureSade(m)}</Cip>)}</div></div>
+      <div><span className="el-etk">Nerede?</span><div className="el-cipler"><Cip a={yer === "tren"} onClick={() => setYer("tren")}>Gece Treni</Cip><Cip a={yer === "stat"} onClick={() => setYer("stat")}>Saha kenarı</Cip></div></div>
       <div><span className="el-etk">Nasıl?</span><div className="el-cipler">{ODAK_TUR.map(([id, ad]) => <Cip key={id} a={tur === id} onClick={() => setTur(id)}>{ad.replace(" · ", " ve ")}</Cip>)}</div></div>
       {pid && <div><span className="el-etk">Konu (istersen)</span><OdakKonuSec d={d} bugun={bugun} pid={pid} konuId={konuId} sec={setKonuId} /></div>}
       <div className="el-alt" style={{ alignItems: "flex-start" }}><div style={{ flex: "1 1 260px" }}><b className="sk-xp">+{binlik(tahmin)} XP</b><p className="sk-n">{[safak && !gece && "şafak bonusu içinde", hedef >= 50 && !gece && "kombo içinde", ...aktifGuc.map((a) => a.G.ad)].filter(Boolean).join(", ") || "tahminî kazanç"}</p>
         {acar.length > 0 && <p className="sk-n">Bu seansın açtıkları: {acar.join(", ")}.</p>}{!acar.length && sp && <p className="sk-n">{sp.ad} için bundan sonra {Math.max(0, sp.hedef - od.bugunDk - hedef)} dakika kalır.</p>}</div>
-        <button type="button" className="el-kaydet" disabled={!pid} onClick={() => pid && basla({ pid, hedef, tur, konuId })}>Tünele çık</button></div>
+        <button type="button" className="el-kaydet" disabled={!pid} onClick={() => pid && basla({ pid, hedef, tur, konuId, yer })}>{yer === "stat" ? "Sahaya çık" : "Trene bin"}</button></div>
     </div></div>;
 }
 const geceSimdi = (d, ms) => { const x = new Date(ms); return uykuPencereMi(x.getHours() + x.getMinutes() / 60, ritimGuvenli(d)); };
@@ -12103,7 +12116,7 @@ function OdakMini({ d, as, simdi, ac, genis }) {
   const aktifDk = odakAktifMs(as, simdi) / DK_MS;
   const altin = !durakli && !geceSimdi(d, simdi) ? odakAltinSimdi(as, aktifDk) : null;
   const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
-  return <button type="button" className={"sk-m" + (genis ? "" : " sk-t")} onClick={ac} aria-label="Çalışma maçına dön"><b>{sureYazi(aktifDk * DK_MS)}</b><em style={{ fontStyle: "normal" }}>{oyK(p) || p.ad || "Odak"}</em><span>{durakli ? "Mola: dönmek için bas" : altin ? "Altın dakika, iki kat XP" : "Maç sürüyor, dönmek için bas"}</span></button>;
+  return <button type="button" className={"sk-m" + (genis ? "" : " sk-t")} onClick={ac} aria-label="Çalışmana dön"><b>{sureYazi(aktifDk * DK_MS)}</b><em style={{ fontStyle: "normal" }}>{oyK(p) || p.ad || "Odak"}</em><span>{durakli ? "Mola: dönmek için bas" : altin ? "Altın dakika, iki kat XP" : (d.ayarlar || {}).seansYer === "stat" ? "Maç sürüyor, dönmek için bas" : "Tren yolda, dönmek için bas"}</span></button>;
 }
 
 /* ── MAÇ SONU RAPORU ── ── */
@@ -15208,6 +15221,7 @@ function OdulKatmani({ d, od, git }) {
     if (s.cark > o.cark) yeni.push({ id: t + "c", ik: "cark", renk: "#DF9ACB", metin: "Çark hakkı kazandın", git: "sandik", a: "cark" });
     const kupalar = [...s.kupa].filter((id) => !o.kupa.has(id) && KUPA_ID[id]).map((id) => KUPA_ID[id])
       .sort((a, b) => KUPA_TIER[a.tier].puan - KUPA_TIER[b.tier].puan);
+    if (raporda) { if (s.sv > o.sv) ARENA_BAYRAK.bekle = () => { setAtla({ eski: o.sv, yeni: s.sv, kademeDegisti: s.kad !== o.kad, kademeAd: s.kad }); Ses.cal("seviye"); }; return; } /* hepsi biletin bagajında yazıyor */
     if (kupalar.length) { setKupaTost((l) => [...l, ...kupalar.map((k, i) => ({ id: t + "u" + i, k }))].slice(-6)); Ses.cal("kupa");
       try { const K = KUPA_TIER[kupalar[kupalar.length - 1].tier]; setTimeout(() => { FX.patla({ x: window.innerWidth - 200, y: 110, adet: 34, renkler: [K.renk, "#FFFFFF"] }); FX.halka({ x: window.innerWidth - 200, y: 110, r1: 120, renk: K.renk, kalin: 5 }); }, 350); } catch (e) {} }
     if (yeni.length && !raporda && document.querySelector("[data-hud-xp]")) try { setTimeout(() => FX.patla({ x: window.innerWidth / 2, y: 96, adet: 14, tur: "yildiz", renkler: [yeni[0].renk, "#FFFFFF"] }), 120); } catch (e) {}

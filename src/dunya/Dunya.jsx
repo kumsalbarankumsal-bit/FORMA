@@ -8,7 +8,7 @@ import "@fontsource-variable/shantell-sans/index.css";
 import { ibAl, ibHesap } from "../ib/motor.js";
 import { azMi } from "../ib/hareket.js";
 import { DERSLER, DERS_SIRA } from "../ib/veri.js";
-import { sezonHesap, gelenKutusu, gunOzet, haftaBasi, planAl, planYaz, planOner, pidBilgi, dersPid, pidDers, yAl, yYaz, BLOK, gunEkle, tarihKisa, evreBul } from "./beyin.js";
+import { sezonHesap, gelenKutusu, gunOzet, haftaBasi, planAl, planYaz, planOner, pidBilgi, dersPid, pidDers, yAl, yYaz, BLOK, gunEkle, tarihKisa, evreBul, haftaHedef } from "./beyin.js";
 import { evrenVeri, turKur, haftaSehir, y81Al, y81Yaz } from "./evrenVeri.js";
 import { evrenAl, evrenBirak, zoomTam } from "./arayuz/evrenTek.js";
 import { perdeBitir, perdeOran } from "./arayuz/perdeTek.js";
@@ -27,6 +27,8 @@ import { ustalikKur } from "./ustalik.js";
 import { odakAgaci, odakDalYaz, basinToplantisi, basinManset, basinYaz, album, ucGuc, gunSerisi, kampKalan, vetoAl, vetoYaz, sozDurum, sozYaz, odulIsigi, haftaBolum, filmHafta, filmYaz, gazete } from "./yolculuk.js";
 import { YOL_CSS } from "./arayuz/yolGecis.jsx";
 import { SEANS } from "./arayuz/seansEkran.jsx";
+import { haftaHatti, haftaDk, yolIsle } from "./rota.js";
+import { YolDefteri } from "./arayuz/yolDefteri.jsx";
 import { kariyerHesap, kariyerIsle, imzala as sozImza, teklifler, donusKulup, y82Al, y82Yaz, cevapla, kararVer, doktrinYaz, tempoYaz, kulupBirak } from "./kariyerVeri.js";
 import { olayBaglam, gununOlayi } from "./insanlar.js";
 import { cal, ortam, ayarla, uyandir, sahne, hal as sesHal, _ic } from "./ses.js";
@@ -39,7 +41,7 @@ import { ESKI_CSS } from "./arayuz/eskiKabuk.js";
 import { useYer, useGiz } from "./piksel.js";
 
 /* sekme adı ve görünen ad. İlk dokuzu rakam tuşlarındadır. */
-export const ODA = [["ana", "Masa"], ["kure", "Dünya"], ["oyuncular", "Soyunma odası"], ["plan", "Hafta planı"], ["kupa", "Kupa"], ["dokuma", "Zirve salonu"], ["simulator", "Final gecesi"], ["vitrinoda", "Kupa koridoru"], ["kulupoda", "Kulüp dolabı"], ["sezonyolu", "Sezon yolu"], ["bavul", "Haftanın şehri"], ["kayitmasa", "Çalışma kaydı"], ["atkiduvar", "Sezon"], ["manset", "Haberler"], ["kasnak", "Sezonun sayıları"], ["yunraf", "Konular"], ["natemasa", "Ekin"], ["konuk", "Basın odası"]];
+export const ODA = [["ana", "Masa"], ["kure", "Dünya"], ["oyuncular", "Soyunma odası"], ["plan", "Hafta planı"], ["kupa", "Kupa"], ["dokuma", "Zirve salonu"], ["simulator", "Final gecesi"], ["vitrinoda", "Kupa koridoru"], ["kulupoda", "Kulüp dolabı"], ["sezonyolu", "Sezon yolu"], ["bavul", "Haftanın şehri"], ["kayitmasa", "Çalışma kaydı"], ["atkiduvar", "Sezon"], ["manset", "Haberler"], ["kasnak", "Sezonun sayıları"], ["yunraf", "Konular"], ["natemasa", "Ekin"], ["konuk", "Basın odası"], ["yoldefteri", "Yol defteri"]];
 export const ODA_ID = new Set(ODA.map((x) => x[0]));
 /* hangi sekme hangi mekânda */
 const YERI = { kure: "kure", sezonyolu: "kure", bavul: "kure", oyuncular: "soyunma", simulator: "gece", dokuma: "zirve", vitrinoda: "koridor" }; /* eski odalar da aynı stadın içinde: her grubun arkasında kendi mekânı durur */ const ARKA = { portal: "masa", oduller: "koridor", rekabet: "gece", calisma: "zirve", ajanda: "masa", rutin: "soyunma", kadro: "soyunma", macgunu: "gece", kulup: "koridor", kariyer: "koridor", ib: "zirve" }; const yerAl = (s) => YERI[s] || "masa"; const DOKUN = { ana: "ana", kure: "kure", soyunma: "oyuncular", zirve: "dokuma", koridor: "vitrinoda", gece: "simulator" };
@@ -65,7 +67,11 @@ export function Dunya(p) {
   /* günün mesajı güne bir kez seçilir; gün içinde değişmez */ const olayR = useRef({}); const olay = useMemo(() => { if (!K) return null; const c = K.y.cevap.find((q) => q.tarih === bugun); if (c) return { id: c.id, kim: c.kim, tarih: bugun, metin: c.metin, cevap: [] }; if (olayR.current.t === bugun) return olayR.current.o; try { olayR.current = { t: bugun, o: gununOlayi(olayBaglam({ d, H, K, sz, bugun, simdi, pidDers, gruplar, ...(() => { const s = haftaSehir(y81Al(d).tur || turKur(bugun, H.ib.oturum.ilkSinav), haftaBasi(bugun), H.ib.oturum.ilkSinav); return { sehir: s, hava: sehirHava(s, bugun) }; })() }), bugun, K.y.cevap) }; } catch (e) { console.error("olay", e); olayR.current = { t: bugun, o: null }; } return olayR.current.o; }, [K, bugun]);
   useEffect(() => { if (!K) return; const y = kariyerIsle(dR.current, K, bugun); if (y) sessiz(y); }, [K, bugun]);
   const ad = (d.kulup && d.kulup.ad) || "FORMA"; const renk = useMemo(() => renkBul(api, ad), [ad]); const ilkSinav = H.ib.oturum.ilkSinav;
-  const evv = useMemo(() => evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas }), [H, sz, kutu, gun, renk, bas]); const evvR = useRef(evv); evvR.current = evv; const mac = sz.bu.mac; SEANS.v = { az, H, K, mac, ad, renk, sehir: evv.sehir, hava: sehirHava(evv.sehir, bugun) };
+  const evv = useMemo(() => evrenVeri({ H, sz, d, kutu, gun, gruplar, kh, renk, bas }), [H, sz, kutu, gun, renk, bas]); const evvR = useRef(evv); evvR.current = evv; const mac = sz.bu.mac; /* gece treninin hattı: geçen haftanın şehrinden bu haftanınkine; hedefin dakikası yolun boyudur */ const hatAl = useMemo(() => { const tur = y81Al(d).tur || turKur(bugun, ilkSinav), hh = haftaHedef(H); return (b) => { const w = b === bu ? sz.bu : sz.haftalar.find((q) => q.bas === b); const hd = (w && w.mac && !w.mac.tatil && w.mac.hedef) || hh; try { return haftaHatti({ sehirAl: (q) => haftaSehir(tur, q, ilkSinav), bas: b, hedef: hd }); } catch (e) { console.error("hat", e); return null; } }; }, [d.y81 && d.y81.tur, sz, bu, ilkSinav]); const yol = useMemo(() => { const hat = hatAl(bu); return hat ? { hat, dk0: haftaDk(d, bu, api.uykuda, bugun) } : null; }, [hatAl, bu, d.antrenman, bugun]);
+  /* karar için çalışmanı izleyenler (kariyer pazarı) */ const izle = useMemo(() => [], []);
+  SEANS.v = { az, H, K, mac, ad, renk, sehir: evv.sehir, hava: sehirHava(evv.sehir, bugun), d, bugun, uykuda: api.uykuda, yol, hatAl, izle, kalite, sessiz, simdikiD: () => dR.current };
+  /* kaydedilen her çalışma bir kez yola işlenir: damga, manzara, kilometre, öykü */
+  useEffect(() => { try { const r = yolIsle({ d: dR.current, bugun, hatAl, uykuda: api.uykuda }); if (!r) return; if (r.yeni && r.yeni.dk) SEANS.yeni = { ...r.yeni, t: Date.now() }; sessiz(r.d); } catch (e) { console.error("yol", e); } }, [d.antrenman, bugun, hatAl]);
   useEffect(() => { const f = (e) => { HABER.v = e.detail || {}; HABER.son = null; git("kure"); }; window.addEventListener("forma-haber", f); return () => window.removeEventListener("forma-haber", f); });
   const hvS = useMemo(() => sehirHava(evv.sehir, bugun), [evv.sehir && evv.sehir.id, bugun]);
   const yeni = ODA_ID.has(sekme) && !kilit; const mek = yeni ? yerAl(sekme) : null; const arka = yeni ? null : ARKA[navGrup(sekme, altSekme)] || "masa"; const mekR = useRef(mek); mekR.current = mek; const evR = useRef(null); evR.current = ev;
@@ -128,7 +134,8 @@ export function Dunya(p) {
     {!yeni && <><div className={hal + " dk-ust" + (giz ? " giz" : "")}><UstBar {...ust} yer={yer} sec={sec} secili={sekme === "ib" ? "dokuma" : "kulupoda"} />{grup && (!yer.dar || sekme === "ib") && <AltMenu grup={grup} sekme={sekme} altSekme={altSekme} git={git} />}</div><div className={"dk-esk" + (sekme === "ib" ? " ib" : "") + (yer.dar ? " dar" : "") + (yer.kis ? " kis" : "")} data-eski-ekran="1"><EskiBas yuva={yuva} grup={grup} sekme={sekme} altSekme={altSekme} yer={yer} />{children}</div>{yer.dar && <div className={hal + " dk-alt"}><AltYol secili={sekme === "ib" ? "dokuma" : "kulupoda"} sec={sec} /></div>}</>}
     <div className="dk-kat" ref={kat} id="oda">
       {yok && yeni && mek === "masa" && !sinema && <p className="dk-yok">Bu cihazda üç boyutlu görüntü açılamadı, masanın fotoğrafını görüyorsun. Bütün bilgiler kâğıtlarda ve düz yazıda duruyor.</p>}
-      {!sinema && mek === "masa" && <MasaEkran {...{ d, H, sz, K, aramalar, olay, gece, Y, masaIstek, od, ad, renk, kutu, git, is, yer, pk, gun, kh, gruplar, simdi, bugun, kariyer, okunmaz, sekme, x, ibAc, sesDegis }} ev={ev && sah === "masa" ? ev : null} dersRenk={evv.v.dersRenk} m={mac} sehir={evv.sehir} filmAc={() => filmAc()} paletAc={p.paletAc} zilAc={p.zilAc} geriAl={p.geriAl} geriSayi={p.geriSayi} sesAcik={d.ayarlar.ses !== false} />}
+      {!sinema && mek === "masa" && <MasaEkran {...{ d, H, sz, K, aramalar, olay, gece, Y, masaIstek, od, ad, renk, kutu, git, is, yer, pk, gun, kh, gruplar, simdi, bugun, kariyer, okunmaz, sekme, x, ibAc, sesDegis }} hatQ={yol} uykuda={api.uykuda} izle={izle} ev={ev && sah === "masa" ? ev : null} dersRenk={evv.v.dersRenk} m={mac} sehir={evv.sehir} filmAc={() => filmAc()} paletAc={p.paletAc} zilAc={p.zilAc} geriAl={p.geriAl} geriSayi={p.geriSayi} sesAcik={d.ayarlar.ses !== false} />}
+      {!sinema && sekme === "yoldefteri" && <YolDefteri {...{ d, bugun, yol, az }} uykuda={api.uykuda} kapat={() => git("ana")} />}
       {!sinema && mek === "kure" && <Kure x={{ ...x, S }} mod={sekme} />}
       {!sinema && mek === "soyunma" && <Soyunma x={{ ...x, S }} did={did} setDid={setDid} />}
       {!sinema && mek === "zirve" && <Zirve x={{ ...x, S }} />}

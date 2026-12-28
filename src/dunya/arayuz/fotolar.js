@@ -1,0 +1,9 @@
+/* PENCERE FOTOĞRAFLARI · fotoğraflar cihazda saklanır (foto.js); kayıtta yalnız ne, nerede, ne zaman yazar. Fotoğrafı olmayan cihaz aynı kareyi yeniden çeker. */
+import { useEffect, useState } from "react";
+import { trenKur } from "../sahne/tren.js";
+import { yolHava } from "../rota.js";
+import { fotoAl, fotoYaz } from "../foto.js";
+const bek = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function fotoUret(l, bugun, bildir) { if (!l.length || typeof document === "undefined") return; const k = document.createElement("div"); k.style.cssText = "position:fixed;left:-3000px;top:0;width:960px;height:600px;pointer-events:none"; const c = document.createElement("canvas"); c.style.cssText = "width:960px;height:600px;display:block"; k.appendChild(c); document.body.appendChild(k); let t = null; try { t = trenKur(c, { kalite: 1 }); if (!t) return; await Promise.race([t.hazir, bek(12000)]); for (const q of l) { const h = yolHava([q.kx, q.ky], bugun); const r = Math.abs(q.kx * 131 + q.ky * 977 + (q.an % 997)) | 0; const url = await Promise.race([t.poz({ id: q.id, yer: q.y || "ova", tohum: 1 + (r % 9973), tarih: new Date(q.an || Date.now()), enlem: q.ky, cami: false, sicak: Math.abs(q.ky) < 36, hava: { yg: 0, kr: 0, si: h.id === "sis" ? 0.2 : 0, bulut: Math.min(0.5, h.bulut) } }), bek(9000)]); if (url) { await fotoYaz(q.id, url); bildir && bildir(q.id, url); } } } catch (e) { console.warn("foto", e); } finally { try { t && t.birak(); } catch (e) {} k.remove(); } }
+export function useFotolar(l, bugun) { const [F, setF] = useState({}); const an = l.map((q) => q.id).join("|"); useEffect(() => { let bit = false; (async () => { const yok = []; for (const q of l) { const u = await fotoAl(q.id); if (bit) return; if (u) setF((f) => ({ ...f, [q.id]: u })); else yok.push(q); } if (yok.length) await fotoUret(yok, bugun, (id, u) => !bit && setF((f) => ({ ...f, [id]: u }))); })(); return () => { bit = true; }; }, [an]); return F; }
+
