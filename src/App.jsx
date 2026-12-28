@@ -6041,9 +6041,9 @@ function Kart({ baslik, altBaslik, ikon, renk = "amber", sag, children, style })
   const c2 = (KART_RENK[renk] || KART_RENK.amber)[1];
   return <div style={{ position: "relative", overflow: "hidden", borderRadius: 2, display: "flex", flexDirection: "column", ...CAM(), ...style }}>
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 18px 8px" }}>
-      {ikon && <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", color: c2, fontSize: 18 }}>{ikon}</span>}
+      {ikon && typeof ikon !== "string" && <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", color: c2, fontSize: 18 }}>{ikon}</span>}
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: FA, fontWeight: 760, fontSize: 21, color: "#FFFFFF", lineHeight: 1.1 }}>{baslik}</span>
+        <span className="oda-ad" style={{ display: "block", fontFamily: FA, fontWeight: 760, fontSize: 21, color: "#FFFFFF", lineHeight: 1.1 }}>{baslik}</span>
         {altBaslik && <span style={{ display: "block", fontSize: 16, color: P.lo, marginTop: 3 }}>{altBaslik}</span>}
       </span>
       {sag}
@@ -9496,7 +9496,7 @@ function ArCubuk({ oran = 0, renk, yukseklik = 8, akis = false, style }) {
 const NadirEtiket = ({ n, kucuk }) => { const G = NADIR_GORUNUM[n] || NADIR_GORUNUM.siradan;
   return <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: kucuk ? "1px 6px" : "2px 8px", borderRadius: 2,
     background: G.koyu, boxShadow: `inset 0 0 0 1px ${G.renk}66`, color: G.renk, fontFamily: FN, fontWeight: 800,
-    fontSize: kucuk ? 9 : 10, letterSpacing: "0", textTransform: "none", whiteSpace: "nowrap" }}>{G.ad}</span>; };
+    fontSize: 14.5, letterSpacing: "0", textTransform: "none", whiteSpace: "nowrap" }}>{G.ad}</span>; };
 
 /* ── BÖLÜM BAŞLIĞI · oyun menüsü dili ── */
 const ArBaslik = ({ ust, children, sag, style }) => <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginBottom: 10, ...style }}>
@@ -13021,7 +13021,7 @@ function DolapBolumu({ d, od, genis, tur, setTur, giy, rozet, git }) {
               boxShadow: giyili ? "inset 0 0 0 2px var(--vurgu)" : `inset 0 0 0 1px ${s ? G.renk + "55" : "rgba(255,255,255,0.06)"}`, opacity: s ? 1 : 0.5 }}>
             {tur !== "unvan" && id && <span style={{ height: 96, display: "flex", alignItems: "center", justifyContent: "center" }}><KozOnizleme id={id} boy={86} sv={od.sv.seviye} /></span>}
             {tur === "kart" && !id && <span style={{ height: 96, display: "flex", alignItems: "center" }}><KozOnizleme id={"kt-" + od.kademe.id} boy={86} /></span>}
-            <span style={{ fontFamily: tur === "unvan" ? FA : FN, fontWeight: 800, fontSize: tur === "unvan" ? 16 : 12, color: s ? AR.hi : AR.lo, lineHeight: 1.1, textTransform: tur === "unvan" ? "uppercase" : "none" }}>{k.ad}</span>
+            <span style={{ fontFamily: tur === "unvan" ? FA : FN, fontWeight: 800, fontSize: tur === "unvan" ? 16 : 14.5, color: s ? AR.hi : AR.lo, lineHeight: 1.1, textTransform: tur === "unvan" ? "uppercase" : "none" }}>{k.ad}</span>
             {!s && <span style={{ fontSize: 14.75, color: G.renk }}>{G.ad} · {kozKaynakAd(k)}{k.kaynak === "kupa" && KUPA_ID[k.kupa] ? `: ${KUPA_ID[k.kupa].ad}` : k.kaynak === "yol" ? `: ${YOL[k.yol - 1].ad}` : k.kaynak === "lig" ? `: ${LIG_BOLUM[k.lig].ad}` : ""}</span>}
             {giyili && <span style={{ position: "absolute", top: 6, right: 6, color: "var(--vurgu)" }}><Ikon ad="tik" boy={14} kalin={2.8} /></span>}
           </button>; })}
@@ -13387,7 +13387,7 @@ function KonuHaritasi({ d, kaydet, bugun, git, genis, orta, dar, altSekme }) {
       <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", position: "relative" }}>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
           <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 15, letterSpacing: "0", color: "var(--vurgu)", textTransform: "none" }}>Çalışma · IB DP2</div>
-          <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 38 : 30, lineHeight: 0.95, color: "#fff", textTransform: "none", marginTop: 4 }}>Konu Haritası</div>
+          <div className="oda-ad" style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 38 : 30, lineHeight: 0.95, color: "#fff", textTransform: "none", marginTop: 4 }}>Konu Haritası</div>
           <div style={{ fontSize: 15.5, color: AR.mid, marginTop: 6 }}>{binlik(G.konu)} konu · {binlik(G.alt)} madde · Kasım 2027 sınav dönemine ~{binlik(ibGun)} gün</div>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -13602,7 +13602,7 @@ function KhIsiGor({ agac, D, tum, setTum, metrik, setMetrik, setDetay, bugun, ge
             <div style={tum ? { display: "contents" } : { display: "flex", flexWrap: "wrap", gap: 6 }}>
               {U.konular.map((K, i) => <button key={K.id} type="button" className="ar-btn kh-isi" aria-label={`${K.kod} ${K.ad}`}
                 onClick={() => setDetay(K.id)} onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIpucu({ K, x: r.left + r.width / 2, y: r.top }); }} onPointerLeave={() => setIpucu(null)}
-                style={{ width: boy, height: boy, background: renkAl(K), animationDelay: `${Math.min(i, 30) * 12}ms`, fontSize: tum ? 0 : 10.5,
+                style={{ width: boy, height: boy, background: renkAl(K), animationDelay: `${Math.min(i, 30) * 12}ms`, fontSize: tum ? 0 : 14.5,
                   boxShadow: K.ozet.vade && metrik !== "vade" ? "inset 0 0 0 2px rgba(255,255,255,0.85)" : "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
                 {!tum && <span style={{ fontFamily: FS, fontWeight: 700, color: K.ozet.puanli || metrik !== "guven" ? "rgba(12,15,19,0.82)" : AR.mid, fontSize: 14.75 }}>{K.kod ? K.kod.replace(/^[A-Z]+\./, "") : ""}</span>}
                 {metrik !== "kademe" && K.kademe !== "yok" && <span aria-hidden style={{ position: "absolute", left: 3, right: 3, bottom: 3, height: 3, borderRadius: 2, background: khKademeRenk(K.kademe) }} />}</button>)}
@@ -14028,7 +14028,7 @@ function YolEkrani({ d, kaydet, bugun, git, genis }) {
       <div style={{ position: "relative", display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
         <div style={{ flex: "1 1 280px", minWidth: 0 }}>
           <div style={{ fontFamily: FN, fontWeight: 800, fontSize: 15, letterSpacing: "0", color: F[2], textTransform: "none" }}>Rekabet · {Y.faz}. faz · {YOL2_FAZ[Y.faz - 1][1]}</div>
-          <div style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 40 : 30, color: "#fff", textTransform: "none", lineHeight: 0.95, marginTop: 4 }}>Boğaziçi Yolu</div>
+          <div className="oda-ad" style={{ fontFamily: FA, fontWeight: 900, fontSize: genis ? 40 : 30, color: "#fff", textTransform: "none", lineHeight: 0.95, marginTop: 4 }}>Boğaziçi Yolu</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 10 }}>
             <span style={{ fontFamily: FA, fontWeight: 900, fontSize: 44, color: "#fff", lineHeight: 1 }}><SayacRulo deger={Math.floor(Y.saat)} /></span>
             <span style={{ fontFamily: FS, fontSize: 15.25, color: AR.mid }}>/ {binlik(YOL2_SON)} saat · {Y.ist}/{YOL2.length} durak</span>
@@ -21916,7 +21916,7 @@ function Kulup({ d, kaydet, bugun, genis = false, genisXL = false, sutun = 1, al
     <div style={{ ...T.etiket, fontSize: 14.75, marginTop: 7, lineHeight: 1.7, textTransform: "none", letterSpacing: 0.3 }}>
       «Sürümü zorla yenile» service worker kaydını ve tarayıcı önbelleğini siler, sayfayı yeni bir adresle açar. Kayıtların ayrı alanda tutulduğu için silinmez.
     </div>
-    <textarea value={js} onChange={(e) => setJs(e.target.value)} placeholder="Geri yüklemek için kayıt metnini yapıştır" style={{ ...T.giris, minHeight: 66, fontSize: 11, marginTop: 10, fontFamily: "monospace", resize: "vertical" }} />
+    <textarea value={js} onChange={(e) => setJs(e.target.value)} placeholder="Geri yüklemek için kayıt metnini yapıştır" style={{ ...T.giris, minHeight: 66, fontSize: 14.5, marginTop: 10, fontFamily: "monospace", resize: "vertical" }} />
     <div style={{ marginTop: 8 }}><Hap onClick={ice} disabled={!js.trim()}>İçe aktar</Hap></div></Panel>;
   const pAyar = <Panel><Bas>Ayarlar</Bas><div style={{ display: "grid", gap: 9 }}>
     <label><span style={T.etiket}>MAÇ SAATİ</span><input type="time" value={d.ayarlar.macSaati} onChange={(e) => kaydet({ ...d, ayarlar: { ...d.ayarlar, macSaati: e.target.value } })} style={T.giris} /></label>
