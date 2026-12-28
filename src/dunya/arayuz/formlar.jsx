@@ -4,7 +4,7 @@ import { DERSLER, DERS_SIRA, OLCUM_TUR, KAYIP } from "../../ib/veri.js";
 import { sinirAl, notHesap, ibAl } from "../../ib/motor.js";
 import { kimlik } from "../../ib/ortak.jsx";
 import { KagitPencere, tarihU } from "./ust.jsx";
-import { DR, pidBilgi, dersPid, planAl, planYaz, haftaBasi, gunNo, BLOK } from "../beyin.js";
+import { DM, pidBilgi, dersPid, planAl, planYaz, haftaBasi, gunNo, BLOK } from "../beyin.js";
 export const FORM_CSS = `
 .ms .kg .fr-n { display: grid; place-items: center; min-width: 116px; padding: 10px 18px 12px; background: #14171f; color: #fff; } .ms .kg .fr-n b { font-size: 60px; line-height: 1; } .ms .kg .fr-n span { font-size: 16.500px; }
 .ms .kg .fr-m { font-family: "Shantell Sans Variable", system-ui; font-size: 21px; line-height: 34px; background: repeating-linear-gradient(180deg, transparent 0 33px, #27356e33 33px 34px) !important; background-attachment: local !important; min-height: 340px; padding: 4px 16px !important; color: #121a3c !important; }
@@ -14,7 +14,7 @@ export function OlcumFormu({ ib, bugun, did: d0, kaydet, kapat }) {
   const [did, setDid] = useState(d0 && DERSLER[d0] ? d0 : "mat"); const bl = DERSLER[did].bilesen(ib.dersler[did].duzey); const [bid, setBid] = useState("genel"); const b = bl.find((x) => x.id === bid); const [puan, setPuan] = useState(""), [max, setMax] = useState(""); const [tarih, setTarih] = useState(bugun); const [tur, setTur] = useState("okul"); const [ad, setAd] = useState(""); const [tah, setTah] = useState(""); const [kay, setKay] = useState([]);
   const m = Number(max) || (b ? b.max : 100); const p = Number(puan); const ok = puan !== "" && isFinite(p) && p >= 0 && p <= m && tarih && tarih <= bugun; const n = ok ? Math.floor(notHesap((p / m) * 100, sinirAl(ib, did)) + 1e-9) : null; const hedef = ib.dersler[did].hedef;
   return <KagitPencere baslik="Sonuç gir" kapat={kapat} genis={760}>
-    <div className="yr-dl" style={{ paddingRight: 0 }} role="group" aria-label="Ders">{DERS_SIRA.map((x) => <button key={x} type="button" aria-current={did === x ? "true" : undefined} style={{ "--r": DR[x] }} onClick={() => { setDid(x); setBid("genel"); setMax(""); }}>{DERSLER[x].kisa || DERSLER[x].ad}</button>)}</div>
+    <div className="yr-dl" style={{ paddingRight: 0 }} role="group" aria-label="Ders">{DERS_SIRA.map((x) => <button key={x} type="button" aria-current={did === x ? "true" : undefined} style={{ "--r": DM[x] }} onClick={() => { setDid(x); setBid("genel"); setMax(""); }}>{DERSLER[x].kisa || DERSLER[x].ad}</button>)}</div>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 22, alignItems: "center" }}><p aria-live="polite"><b>{DERSLER[did].ad}</b>, {ib.dersler[did].duzey}. Hedefin {hedef}. {n == null ? "Puanı yazınca yaklaşık not çıkar." : n >= hedef ? "Hedef notunu gördün, bu haftaya bir gol." : `Hedefe ${hedef - n} not var. Sonuç girmek gol yedirmez.`}</p><div className="fr-n" role="img" aria-label={n == null ? "Not henüz belli değil" : `Yaklaşık not ${n}`}><b className="ms-g">{n == null ? "?" : n}</b><span>yaklaşık not</span></div></div>
     <div className="ikz">
       <label className="et">Aldığın puan<input data-ilk className="al" inputMode="decimal" value={puan} onChange={(e) => setPuan(e.target.value.replace(",", ".").replace(/[^\d.]/g, ""))} /></label>

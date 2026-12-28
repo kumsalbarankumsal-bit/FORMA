@@ -7,7 +7,9 @@ self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((l) =>
 self.addEventListener("fetch", (e) => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (r.mode === "navigate") { e.respondWith(fetch(r).then((y) => { caches.open(KAP).then((c) => c.put("./index.html", y.clone())); return y; }).catch(() => caches.match("./index.html"))); return; }
+  /* eşitleme ve Ekin cevapları asla saklanmaz: saklanan eski cevap yeni kaydı gizler. Film parçaları tarayıcının kendi belleğinde kalır (aralıklı istek). */
+  if (u.pathname.startsWith("/api/") || r.headers.has("range")) return;
+  if (r.mode === "navigate") { e.respondWith(fetch(r).then((y) => { if (y.ok) { const k = y.clone(); caches.open(KAP).then((c) => c.put("./index.html", k)); } return y; }).catch(() => caches.match("./index.html"))); return; }
   const yaziTipi = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
   if (u.origin !== self.location.origin && !yaziTipi) return;
   e.respondWith(caches.match(r).then((v) => v || fetch(r).then((y) => { if (y && (y.ok || y.type === "opaque")) { const k = y.clone(); caches.open(KAP).then((c) => c.put(r, k)); } return y; })));

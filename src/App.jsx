@@ -24,9 +24,9 @@ import { oran as cizimPiksel } from "./dunya/piksel.js";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v81 · İlmek";
-const YAPIM_ID = "TD-81-1227";
-const YAPIM_NO = 81;                       /* her sürümde artar — eski build tespiti için */
+const SURUM = "v82 · Deplasman";
+const YAPIM_ID = "TD-82-1228";
+const YAPIM_NO = 82;                        /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 
 /* ── eski dağıtımı temizle: service worker + tarayıcı önbelleği ──
@@ -1062,9 +1062,9 @@ function hizliCozumle(metin, d, bugun) {
   else if (!soru) tur = "hucumHareketleri";
   const zorluk = /\b(zor|agir|zorlandim)\b/.test(k) ? 3 : /\b(kolay|hafif)\b/.test(k) ? 1 : 2;
   const eksik = [];
-  if (!dakika) eksik.push("süre (örn. 40 dk)");
+  if (!dakika) eksik.push("süre, örneğin 40 dk");
   else if (dakika < 3 || dakika > 600) eksik.push("süre 3–600 dk arasında olmalı");
-  if (soru && dogruluk == null) eksik.push("doğru sayısı ya da %isabet");
+  if (soru && dogruluk == null) eksik.push("doğru sayısı, örneğin 16 doğru");
   if (soru && dogru != null && dogru > soru) eksik.push("doğru sayısı soruyu aşıyor");
   if (dogruluk != null && (dogruluk < 0 || dogruluk > 100)) eksik.push("isabet 0–100 olmalı");
   let konuNot = "";
@@ -14916,7 +14916,7 @@ function OdulOge72({ x, boy = 132, sv = 1 }) {
   if (x.tip === "sandik") return <span style={{ display: "inline-flex", width: boy, height: Math.round(boy * 1.4), alignItems: "center", justifyContent: "center" }}><SandikGorsel tur={x.id} boy={Math.round(boy * 0.8)} /></span>;
   if (x.tip === "kristal" || x.tip === "cark") { const W = boy, H = Math.round(boy * 1.4);
     return <span style={{ position: "relative", width: W, height: H, display: "inline-grid", placeItems: "center", borderRadius: Math.round(W * 0.08), background: x.tip === "kristal" ? "linear-gradient(160deg,#20252F,#111419)" : "linear-gradient(160deg,#1C2129,#0A0B0E)", boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.12), 0 10px 22px rgba(0,0,0,0.5)" }}>
-      <span style={{ textAlign: "center", color: x.tip === "kristal" ? "#97D8E7" : "#EAA4D2" }}><Ikon ad={x.tip === "kristal" ? "elmas" : "cark"} boy={Math.round(W * 0.34)} />
+      <span style={{ display: "grid", justifyItems: "center", textAlign: "center", color: x.tip === "kristal" ? "#97D8E7" : "#EAA4D2" }}><Ikon ad={x.tip === "kristal" ? "elmas" : "cark"} boy={Math.round(W * 0.34)} />
         <span style={{ display: "block", fontFamily: FA, fontWeight: 900, fontSize: Math.round(W * 0.12), color: "#fff", marginTop: 6 }}>+{x.adet} {x.tip === "kristal" ? "KRİSTAL" : "ÇEVİRME"}</span></span></span>; }
   const ic = <OdulOge x={x} boy={boy} sv={sv} />;
   if (kartMi && x.baski && x.baski !== "std") return <HoloKart baski={x.baski} boy={boy} imza={x.tip === "kart" && KOLEKSIYON_ID[x.id] ? KOLEKSIYON_ID[x.id].ad : undefined}>{ic}</HoloKart>;
@@ -15048,7 +15048,8 @@ function PaketAcilis({ d, kaydet, bugun, paket, kapat, sonraki, acici, gorsel, b
 function PsStil() {
   return <style>{`
     .ps-kok { position: fixed; inset: 0; zoom: var(--gz, 1); z-index: 226; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-family: ${FN}; background: radial-gradient(70% 62% at 50% 46%, #05070b8f, #05070bd9 78%), url(/afis/koridor.jpg) center / cover #05070b; animation: arSol .3s ease-out both; }
-    .ps-h { margin: 16px 0 6px; font: 740 clamp(30px, calc(var(--vw, 1vw) * 3.4), 50px)/1.08 ${FA}; letter-spacing: -.016em; text-align: center; } .ps-p { margin: 0; font-size: 19px; line-height: 1.45; color: #e6eaf1; max-width: 44ch; text-align: center; } .ps-tam { min-height: 56px; padding: 0 26px; font-size: 19.5px; margin-top: 24px; } .ps-ikincil { border: 0; cursor: pointer; min-height: 50px; padding: 0 20px; background: #0a0e15; color: #fff; font: 650 18.5px/1.2 ${FN}; box-shadow: inset 0 0 0 1.5px #ffffff73; } .ps-ikincil:hover { background: #fff; color: #0a0e15; } .ps-ikincil:focus-visible, .ps-paket:focus-visible { outline: 3px solid #ffb24d; outline-offset: 4px; }
+    .ps-h { margin: 16px 0 6px; font: 740 clamp(30px, calc(var(--vw, 1vw) * 3.4), 50px)/1.08 ${FA}; letter-spacing: -.016em; text-align: center; } .ps-p { margin: 0; font-size: 19px; line-height: 1.45; color: #e6eaf1; max-width: 44ch; text-align: center; } .ps-gr { list-style: none; margin: 26px 0 0; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 20px 30px; justify-content: center; max-width: 1120px; z-index: 2; } .ps-gr li { display: grid; justify-items: center; gap: 8px; min-width: 120px; opacity: 0; transform: translateY(22px); transition: opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1); } .ps-gr li[data-n="1"] { opacity: 1; transform: none; } .ps-gr b { font-size: 19px; font-weight: 650; text-align: center; }
+    .ps-tam { min-height: 56px; padding: 0 26px; font-size: 19.5px; margin-top: 24px; } .ps-ikincil { border: 0; cursor: pointer; min-height: 50px; padding: 0 20px; background: #0a0e15; color: #fff; font: 650 18.5px/1.2 ${FN}; box-shadow: inset 0 0 0 1.5px #ffffff73; } .ps-ikincil:hover { background: #fff; color: #0a0e15; } .ps-ikincil:focus-visible, .ps-paket:focus-visible { outline: 3px solid #ffb24d; outline-offset: 4px; }
     .ps-ust { position: absolute; top: 18px; left: 18px; right: 18px; display: flex; align-items: center; gap: 10px; z-index: 5; }
     .ps-paket { position: relative; border: none; background: transparent; cursor: pointer; padding: 0; z-index: 2; display: grid; place-items: center; }
     .ps-paket:disabled { cursor: default; }
@@ -15113,19 +15114,22 @@ function SeviyeAtlama({ bilgi, git, kapat }) {
 
 const duzYaziYap = (t) => { const x = String(t); return x === x.toLocaleUpperCase("tr") ? x.charAt(0) + x.slice(1).toLocaleLowerCase("tr") : x; };
 /* ══ ÖDÜL YAĞMURU · yoldan, görevlerden, etkinlikten toplananlar ══ */
+const kucukAd = (t) => String(t).split(" ").map((w) => (w.length > 1 && w === w.toLocaleUpperCase("tr") ? w : w.toLocaleLowerCase("tr"))).join(" ");
+const ODUL_GRUP = { kozmetik: "görünüm", unvan: "unvan", jeton: "jeton", kartpostal: "kartpostal", muhur: "flama", kavram: "kavram kartı", kristal: "kristal", cark: "çark hakkı", guc: "güçlendirici", kart: "kart" };
+function odulGrupla(icerik) { const m = new Map(); for (const x of icerik) { const k = x.tip === "paket" || x.tip === "sandik" ? `${x.tip}-${x.id}` : x.tip; const g = m.get(k) || { x, n: 0, adet: 0 }; g.n++; g.adet += Number(x.adet) || 0; m.set(k, g); }
+  const sira = ["paket", "sandik", "kart", "kavram", "muhur", "kartpostal", "guc", "cark", "kristal", "jeton"];
+  return [...m.values()].map((g) => { const t = g.x.tip; const say = t === "jeton" || t === "kristal" || t === "cark" ? g.adet || g.n : g.n; const ad = t === "paket" ? kucukAd((PAKET_TUR[g.x.id] || PAKET_TUR.bronz).ad) : t === "sandik" ? kucukAd((SANDIK_TUR[g.x.id] || {}).ad || "sandık") : ODUL_GRUP[t] || "ödül"; return { x: t === "jeton" || t === "kristal" || t === "cark" ? { ...g.x, adet: say } : g.x, yazi: `${binlik(say)} ${ad}`, n: g.n, s: (sira.indexOf(t) + 1) || 99 }; }).sort((p, q) => p.s - q.s || q.n - p.n); }
 function OdulYagmuru({ baslik, alt, icerik, kapat, renk = "#F6CF74" }) {
-  const [n, setN] = useState(0); const ref = useRef([]);
-  const l = icerik.slice(0, 24);
-  useEffect(() => { if (n >= l.length) return; const t = setTimeout(() => { const el = ref.current[n]; if (el) { const p = FX.nokta(el); FX.patla({ x: p.x, y: p.y, adet: 12, renkler: [renk, "#FFFFFF"] }); } Ses.cal(n % 3 === 0 ? "kartCevir" : "tik"); setN(n + 1); }, n === 0 ? 350 : 140); return () => clearTimeout(t); }, [n]);
-  useEffect(() => { FX.isin({ x: window.innerWidth / 2, y: window.innerHeight * 0.3, renk, guc: 0.4, sure: 2 }); const f = (e) => { if (e.key === "Escape" || e.key === "Enter") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
-  const boy = l.length > 12 ? 74 : l.length > 6 ? 92 : 112;
+  const [n, setN] = useState(0); const l = useMemo(() => odulGrupla(icerik), [icerik]);
+  useEffect(() => { if (n >= l.length) return; const t = setTimeout(() => { Ses.cal(n % 3 === 0 ? "kartCevir" : "tik"); setN(n + 1); }, n === 0 ? 350 : 190); return () => clearTimeout(t); }, [n]);
+  useEffect(() => { const f = (e) => { if (e.key === "Escape" || e.key === "Enter") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
+  const boy = l.length > 8 ? 96 : l.length > 4 ? 118 : 148;
   return <div role="dialog" aria-modal="true" aria-label={baslik} className="ps-kok" onClick={kapat}><PsStil />
     <h2 className="ps-h">{baslik}</h2>{alt && <p className="ps-p">{duzYaziYap(alt)}</p>}
-    <div onClick={(e) => e.stopPropagation()} style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", maxWidth: 1040, marginTop: 22, zIndex: 2, padding: "0 12px" }}>
-      {l.map((x, i) => <div key={i} ref={(el) => { ref.current[i] = el; }} style={{ opacity: i < n ? 1 : 0, transform: i < n ? "none" : "translate3d(0,30px,0)", transition: "all .4s cubic-bezier(.2,.8,.2,1)" }}><OdulOge72 x={x.tip === "jeton" ? { ...x, adet: x.adet } : x} boy={boy} /></div>)}
-    </div>
-    {icerik.length > l.length && <p className="ps-p">Ve {icerik.length - l.length} ödül daha.</p>}
-    <button type="button" className="el-dugme ps-tam" onClick={kapat}>Hepsini al</button>
+    <ul onClick={(e) => e.stopPropagation()} className="ps-gr">
+      {l.map((g, i) => <li key={i} data-n={i < n ? 1 : 0}><span aria-hidden="true"><OdulOge72 x={g.x} boy={boy} /></span><b>{g.yazi}</b></li>)}
+    </ul>
+    <button type="button" className="el-dugme ps-tam" onClick={kapat} autoFocus>Hepsini al</button>
   </div>;
 }
 
@@ -15464,7 +15468,7 @@ export default function App() {
   const macSkor = (() => { try { const m = dunya.sz && dunya.sz.bu && dunya.sz.bu.mac; if (!m || m.tatil) return null; const ad = (d.kulup && d.kulup.ad) || "FORMA"; const k = (s) => String(s).replace(/[^\p{L}]/gu, "").slice(0, 3).toLocaleUpperCase("tr"); return { metin: `${k(ad)} ${m.biz}–${m.onlar} ${m.rakip.kod || k(m.rakip.ad)}`, satir: `${ad} ${m.biz}–${m.onlar} ${m.rakip.ad}${m.durum === "gecti" ? "" : ` · ${Math.max(1, Math.round(m.dakika))}. dakika`}` }; } catch (e) { return null; } })();
   bildirimD.current = { d, bugun, mac: macSkor };
   ibApi.yolEtap = YOL2_ETAP; ibApi.yolDurak = YOL2; ibApi.yolFaz = YOL2_FAZ; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekSec(v, d); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
-  /* v81 · terzihanenin eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
+  /* dünyanın eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
   ibApi.nateSor = async (gecmis, soru) => { try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
@@ -21123,7 +21127,7 @@ function KomutPaleti({ d, bugun, git, kaydet, acik, kapat, ek }) {
   };
   return <div className="kp-p" onClick={kapat}><div className="kp" role="dialog" aria-modal="true" aria-label="Ara" onClick={(e) => e.stopPropagation()}>
       <div className="kp-g"><input ref={giris} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={tus} placeholder="Nereye gidelim, ne yapalım?" aria-label="Ekran, ders ya da işlem ara" /><button type="button" onClick={kapat}>Kapat</button></div>
-      <div className="kp-l">{sonuc.length === 0 && <p>Böyle bir yer yok. Bir ders, ekran ya da iş yaz; "mat 60 dk" gibi kısa kayıt da olur.</p>}
+      <div className="kp-l">{hizli && hizli.eksik.length > 0 ? <p>Bunu kaydetmem için şunu da yaz: {hizli.eksik.join(", ")}.</p> : sonuc.length === 0 && <p>Böyle bir yer yok. Bir ders, ekran ya da iş yaz; "mat 60 dk" gibi kısa kayıt da olur.</p>}
         {sonuc.map((k, i) => <button key={k.tip + k.ad} type="button" data-s={i === ix ? 1 : undefined} onClick={() => sec(k)} onMouseEnter={() => setIx(i)}><b>{k.ad}</b><span>{k.ipucu === "Ekran" ? "" : k.ipucu}</span></button>)}</div>
       <p className="kp-a">Oklarla gez, Enter ile aç. Bu pencere her yerden Ctrl K ile açılır.</p></div></div>;
 }

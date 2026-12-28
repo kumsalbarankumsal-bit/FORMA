@@ -11,7 +11,7 @@ Sayfa yine https://forma-beta-tawny.vercel.app/ adresiyle açılır, dosyaları 
 
 ```bash
 npm run build && rm -rf mac/site && cp -r dist mac/site
-cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=81.0 --icon=forma.icns --overwrite
+cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=82.0 --icon=forma.icns --overwrite
 codesign --force --deep -s - FORMA-darwin-arm64/FORMA.app
 hdiutil create -volname FORMA -srcfolder FORMA-darwin-arm64/FORMA.app -ov -format UDZO FORMA.dmg
 ```
