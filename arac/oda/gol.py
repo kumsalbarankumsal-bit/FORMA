@@ -95,7 +95,8 @@ def maske(m, ad):
     """malzemeye maske katmanı ekler"""
     n = m.node_tree.nodes.new("ShaderNodeOutputAOV"); n.aov_name = ad; n.inputs["Value"].default_value = 1.
 def takim_kur(liste, tur, ilk):
-    R = random.Random(21 + ilk); ten = [bpy.data.materials.get("ten%d" % i) or boya("ten%d" % i, c, .46, .05, 60, vernik=.35) for i, c in enumerate(((.42, .24, .16), (.30, .15, .09), (.10, .045, .025), (.50, .31, .22)))]; sac = [bpy.data.materials.get("sac%d" % i) or boya("sac%d" % i, c, .45, .3, 200) for i, c in enumerate(((.012, .009, .007), (.05, .028, .014), (.16, .10, .05)))]
+    R = random.Random(21 + ilk); ten = [bpy.data.materials.get("ten%d" % i) or boya("ten%d" % i, c, .46, .05, 60, vernik=.35) for i, c in enumerate(((.42, .24, .16), (.30, .15, .09), (.10, .045, .025), (.50, .31, .22)))]; sac = [bpy.data.materials.get("sac%d" % i) or boya("sac%d" % i, c, .45, .3, 200) for i, c in enumerate(((.012, .009, .007), (.030, .017, .009), (.050, .030, .016)))]
+    if tur == "kal": sac = sac[:1]  # projektör altında açık saç kel görünüyor
     fo = {"biz": (.56, .56, .56), "rak": (.56, .56, .56), "kal": (.50, .42, .04)}[tur]; F = kumas("forma" + tur, fo, 260, guc=.3); kn = kumas("corap" + tur, fo, 260, guc=.3); S_ = kumas("sort" + tur, {"biz": (.018, .020, .026), "rak": (.50, .50, .49), "kal": (.020, .020, .022)}[tur], 260, guc=.3)
     if tur != "kal": maske(F, tur); maske(kn, tur)
     kr = [bpy.data.materials.get("kra%d" % i) or boya("kra%d" % i, c, .3, .05, 60, vernik=.5) for i, c in enumerate(((.02, .02, .022), (.55, .55, .52), (.60, .16, .02)))]; return [kisi(ilk + i, F, S_, kn, R.choice(ten), R.choice(kr), R.choice(sac)) for i in range(len(liste))]
