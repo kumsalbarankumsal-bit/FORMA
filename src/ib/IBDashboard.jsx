@@ -102,7 +102,7 @@ export default function IBDashboard({ d, kaydet, bugun, api, modDegis, olcek = 1
             {ekran === "koc" && <Koc {...ortak} />}
             {ekran === "zihin" && <Zihin {...ortak} />}
             {ekran === "arac" && <Araclar {...ortak} />}
-            {ekran === "sim" && <div className="ib-ekran"><Simulator H={H} d={d} kaydet={kaydet} az={az} dar={dar} ses={api.ses} Dugme={SimDugme} hedefYaz={(v) => { const eski = ib.plan; yaz((s) => ({ ...s, plan: { ...s.plan, haftaSaat: v } })); tost(`Haftalık hedefin ${v} saat oldu`, () => yaz((s) => ({ ...s, plan: eski }))); }} /></div>}
+            {ekran === "sim" && <div className="ib-ekran ib-pafta"><Simulator H={H} d={d} kaydet={kaydet} az={az} dar={dar} ses={api.ses} Dugme={SimDugme} hedefYaz={(v) => { const eski = ib.plan; yaz((s) => ({ ...s, plan: { ...s.plan, haftaSaat: v } })); tost(`Haftalık hedefin ${v} saat oldu`, () => yaz((s) => ({ ...s, plan: eski }))); }} /></div>}
           </main>
       </div>
       {pen && pen.tur === "olcum" && <OlcumFormu ib={ib} bugun={bugun} on={pen.on} kapat={() => setPen(null)} kaydet={olcumKaydet} sil={(id) => silGeri("olcum", id, "Ölçüm")} />}

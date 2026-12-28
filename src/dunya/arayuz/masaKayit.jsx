@@ -1,6 +1,6 @@
-/* KAYIT KÂĞIDI · uygulamayı açmadan çalışılan süre (8, 49). Bir cümle ya da üç dokunuş; aynı maç, aynı ödül. Kayıt biçimi kayit.jsx'teki kayitYap ile aynıdır. */
+/* KAYIT KÂĞIDI · uygulamayı açmadan çalışılan süre (8, 49). Bir cümle ya da üç dokunuş; aynı maç, aynı ödül. Kayıt biçimi kayitVeri.js'teki kayitYap ile aynıdır. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { kayitYap, TUR, EK_DERS } from "./kayit.jsx";
+import { kayitYap, TUR, EK_DERS } from "../kayitVeri.js";
 import { pidBilgi, dersPid, pidDers, tarihKisa, gunEkle } from "../beyin.js";
 import { DERSLER, DERS_SIRA } from "../../ib/veri.js";
 const z2 = (n) => String(n).padStart(2, "0"); const sure = (n) => { n = Math.max(0, Math.round(n)); const h = Math.floor(n / 60), m = n % 60; return h ? `${h} sa${m ? ` ${m} dk` : ""}` : `${m} dk`; };

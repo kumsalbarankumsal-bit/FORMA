@@ -1,6 +1,6 @@
 """PENCERENİN DIŞI · yağmurlu gecede bekleyen saha. python dis.py <çıktı.exr> <en> <örnek> <ışık|hepsi>"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from ortak import *; import oda
-G0 = -6.0; YAPRAK = 0; CIM = 8.0; DIR = ((-38., 109), (38., 110), (-64, 4), (64, 4)); SIRA = 12; KULE = 14.8; KX = 38.; SKOR = (-3., 19., G0 + 12.6, G0 + 17.4, 97.)  # tribün sırası, projektör yüksekliği ve yeri
+G0 = -6.0; YAPRAK = 0; YEN = (1.4, .80); CIM = 8.0; DIR = ((-38., 109), (38., 110), (-64, 4), (64, 4)); SIRA = 12; KULE = 14.8; KX = 38.; SKOR = (-3., 19., G0 + 12.6, G0 + 17.4, 97.)  # tribün sırası, projektör yüksekliği ve yeri
 def kur():
     temizle(); S = bpy.context.scene; col = S.collection; R = random.Random(3); w = bpy.data.worlds.new("d"); S.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes["Background"]
     # gökyüzü: şafakta ufuktan yukarı turuncu, gül, mavi; altı aydınlanan bulut şeritleri
@@ -29,7 +29,7 @@ def kur():
             f += [(q, q + 1, q + 3, q + 2), (q + 2, q + 3, q + 5, q + 4)]
         mt = M("yaprak"); oi = mt.n("ObjectInfo"); mt.set(renk=mt.ramp(oi.outputs["Random"], (0., (.020, .100, .010)), (.55, (.036, .165, .016)), (1., (.075, .170, .022))), puruz=.42, yansi=.35); mm = mt.m; tuf = nesne("tutam", v, f, mm, False); n_ = YAPRAK; pt = []
         while len(pt) < n_:
-            y_ = CIM + 34. * rr.random() ** 2.5; x_ = rr.uniform(-1, 1) * (y_ - CIM + 1.4) * .80
+            y_ = CIM + 34. * rr.random() ** 2.5; x_ = rr.uniform(-1, 1) * ((y_ - CIM) * YEN[1] + YEN[0] * YEN[1])
             pt.append((x_, y_, G0 - .004))
         ns = bpy.data.meshes.new("nokta"); ns.from_pydata(pt, [], []); no = bpy.data.objects.new("nokta", ns); col.objects.link(no); g = bpy.data.node_groups.new("ek", "GeometryNodeTree"); g.interface.new_socket("G", in_out="INPUT", socket_type="NodeSocketGeometry"); g.interface.new_socket("G", in_out="OUTPUT", socket_type="NodeSocketGeometry"); gi, go = g.nodes.new("NodeGroupInput"), g.nodes.new("NodeGroupOutput"); ip = g.nodes.new("GeometryNodeInstanceOnPoints"); ob = g.nodes.new("GeometryNodeObjectInfo"); ob.inputs[0].default_value = tuf; ob.inputs["As Instance"].default_value = True; rv = g.nodes.new("FunctionNodeRandomValue"); rv.data_type = "FLOAT_VECTOR"; rv.inputs[0].default_value = (-.12, -.12, 0); rv.inputs[1].default_value = (.12, .12, 6.28); rs = g.nodes.new("FunctionNodeRandomValue"); rs.data_type = "FLOAT"; ak = lambda l: [q for q in l if q.enabled and q.type == "VALUE"]; ak(rs.inputs)[0].default_value = .65; ak(rs.inputs)[1].default_value = 1.25; L_ = g.links.new; L_(gi.outputs[0], ip.inputs["Points"]); L_(ob.outputs["Geometry"], ip.inputs["Instance"]); L_(rv.outputs[0], ip.inputs["Rotation"]); L_(ak(rs.outputs)[0], ip.inputs["Scale"]); L_(ip.outputs[0], go.inputs[0]); no.modifiers.new("ek", "NODES").node_group = g; tuf.hide_render = True
     # ── karşı tribün ── basamaklar, koltuklar, çatı makası

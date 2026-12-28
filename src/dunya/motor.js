@@ -2,7 +2,6 @@
    Boşta 30 kareye iner, sekme gizlenince ya da üstünü bütünüyle kapatan bir pencere açılınca durur. */
 import * as THREE from "three";
 import gsap from "gsap";
-import { ORTAK } from "./ilmek.js";
 import { oran, cozAl } from "./piksel.js";
 const TAM_V = `out vec2 u; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); u = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const GLF = (g) => `precision highp float; in vec2 u; out vec4 c;\n${g}`;
@@ -62,7 +61,7 @@ export class Motor {
   uyarla() { if (window.__formaOlcek) return; const o = this.olcek; if (cozAl()) { if (o !== 1) { this.olcek = 1; this.boy(); } return; } /* kullanıcı bir çözünürlük seçtiyse ona dokunulmaz */ if (this.ort > 25 && o > 0.55) this.olcek = Math.max(0.55, o - 0.12); else if (this.ort < 14 && o < 1) this.olcek = Math.min(1, o + 0.06); if (this.olcek !== o) this.boy(); }
   gec(mlz, hedef) { this.tam.material = mlz; this.r.setRenderTarget(hedef); this.r.render(this.tsah, this.tkam); }
   kareCiz(dt) {
-    const S = this.sahne; if (!S) return; this.zaman += dt; ORTAK.uZaman.value = this.zaman; this.rig.guncel(dt, this.zaman); if (S.guncel) S.guncel(dt, this.zaman); this.dinle.forEach((f) => f(dt, this.zaman)); const r = this.r; r.info.reset();
+    const S = this.sahne; if (!S) return; this.zaman += dt; this.rig.guncel(dt, this.zaman); if (S.guncel) S.guncel(dt, this.zaman); this.dinle.forEach((f) => f(dt, this.zaman)); const r = this.r; r.info.reset();
     r.shadowMap.autoUpdate = false; if ((this.say || 0) % (this.kalite > 1 ? 2 : 4) === 0 || this.sabit) r.shadowMap.needsUpdate = true; r.setClearColor(S.zemin || 0x05080f, 1); r.setRenderTarget(this.rt); r.clear(); r.render(S.sahne, this.kamera);
     const od = this.a.acik > 0.001 && this.kalite > 0, U = this.mSon.uniforms, yf = [this.kamera.near, this.kamera.far]; if (od) { const b = this.mBul.uniforms; b.t.value = this.rt.texture; b.dz.value = this.rt.depthTexture; b.px.value.set(1 / this.W, 1 / this.H); b.od.value.set(this.a.odak, this.a.acik, 0, 0); b.yf.value.set(...yf); b.ad.value = this.H * 0.0125; this.gec(this.mBul, this.bRt); }
     /* ışık taşması */
