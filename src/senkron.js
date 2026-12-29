@@ -63,7 +63,7 @@ export async function acilis() {
 }
 /* açıkken: arada bir ve sekmeye dönünce kontrol */
 export function izle() {
-  const bak = async () => { if (!kodAl() || document.hidden) return;
-    try { const { t } = await api(`?k=${encodeURIComponent(kodAl())}&meta=1`); if (t > Math.max(sonT(), sonT() ? 0 : yerelT()) + 1000) bildir(durum.ad, { yeniVar: true }); } catch (e) {} };
+  const bak = async () => { const M = window.formaMac, arka = !!(M && M.gizli && M.gizli()); if (!kodAl() || (document.hidden && !arka)) return;
+    try { const { t } = await api(`?k=${encodeURIComponent(kodAl())}&meta=1`); if (t > Math.max(sonT(), sonT() ? 0 : yerelT()) + 1000) { if (arka && !bekleyen) { window.dispatchEvent(new Event("forma-arka-yenile")); } bildir(durum.ad, { yeniVar: true }); } } catch (e) {} };
   setInterval(bak, 60000); document.addEventListener("visibilitychange", bak);
 }

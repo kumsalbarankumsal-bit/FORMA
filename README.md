@@ -1,4 +1,4 @@
-# FORMA (v84)
+# FORMA (v85)
 
 Futbol diplomasisi ve hocalık kariyeri kılığında kişisel bir ders çalışma uygulaması. Çalıştıkça itibarın artar; hafta maçları, kupalar, teklifler ve 54 şehirlik dünya gerçek çalışmadan beslenir. İkinci yarısı bir IB Diploma panosudur.
 

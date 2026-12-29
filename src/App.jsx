@@ -5,7 +5,7 @@ import { FORMA73_CSS, DiplomaKarti } from "./ib/forma73.jsx";
 import { ibYaziYukle } from "./ib/stil.js";
 import { ibAl } from "./ib/motor.js";
 import { ElleSeans, ELLE_CSS } from "./ib/elle.jsx";
-import { BildirimPaneli, bildirimMotoru } from "./ib/bildirim.jsx";
+import { BildirimPaneli, bildirimMotoru, haberTikla } from "./ib/bildirim.jsx";
 import { kodAl as senkronKodu } from "./senkron.js";
 import { Dunya, useDunya, ODA_ID } from "./dunya/Dunya.jsx";
 import { SeansEkran, SeansSonu, SEANS_CSS } from "./dunya/arayuz/seansEkran.jsx";
@@ -31,9 +31,9 @@ import { muzikDurum, muzikDur, muzikCal, muzikIleri, muzikDinle, disBagla, ISTAS
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v84 · Kütüphane";
-const YAPIM_ID = "TD-84-1229";
-const YAPIM_NO = 84;                        /* her sürümde artar — eski build tespiti için */
+const SURUM = "v85 · Çentik";
+const YAPIM_ID = "TD-85-1229";
+const YAPIM_NO = 85;                        /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 
 /* ── eski dağıtımı temizle: service worker + tarayıcı önbelleği ──
@@ -15369,6 +15369,8 @@ export default function App() {
     let kop = null; try { if (window.formaMac && window.formaMac.on) kop = window.formaMac.on(f); } catch (e) {}
     return () => { window.removeEventListener("forma-bildirim-git", a); window.removeEventListener("forma-coz-ac", c); window.removeEventListener("forma-olcek-onay", o); try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener("message", b); } catch (e) {} try { kop && kop(); } catch (e) {} };
   }, []);
+  /* Mac'te pencere gizliyken başka cihazdan yeni kayıt geldiyse sayfa kendini yeniler (açılıştaki birleştirme çalışır): haberler eski bilgiyle konuşmasın */
+  useEffect(() => { const f = () => { const x = bildirimD.current && bildirimD.current.d, e = x && etutAl(x); if (!x || !(window.formaMac && window.formaMac.gizli && window.formaMac.gizli()) || (x.oyun && x.oyun.aktifSeans) || (e && !e.bitti)) return; try { const t = Number(window.sessionStorage.getItem("forma:arkaYenile")) || 0; if (Date.now() - t < 600000) return; window.sessionStorage.setItem("forma:arkaYenile", String(Date.now())); } catch (er) { return; } window.location.reload(); }; window.addEventListener("forma-arka-yenile", f); return () => window.removeEventListener("forma-arka-yenile", f); }, []);
   useEffect(() => { ibYaziYukle(); }, []);
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || (e.target && e.target.isContentEditable)) return;
     if (e.key === "m" || e.key === "M") { e.preventDefault(); modDegis(); } else if (e.key === "ç" || e.key === "Ç" || e.key === "c" || e.key === "C") { e.preventDefault(); setElle({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [modDegis]);
@@ -15495,6 +15497,7 @@ export default function App() {
   const git = (id, alt) => { Ses.cal("gecis"); if (id === "ib") { const e = IB_EKRAN.some((x) => x.id === alt) ? alt : "kokpit"; setIbEkran(e); try { window.localStorage.setItem("forma:ib:ekran", e); } catch (er) {} if (modRef.current !== "ib") modYaz("ib"); window.scrollTo(0, 0); return; }
     if (modRef.current === "ib") modYaz("forma"); setSekme(id); setAltSekme(alt || null); window.scrollTo(0, 0); };
   eylemRef.current = (h) => { if (!h) return; const dd = (bildirimD.current && bildirimD.current.d) || d; const now = Date.now();
+    if (h.haber) { haberTikla(h.haber); return; }
     if (h.tip === "uyandi") { motorRef.current && motorRef.current.simdi(); return; }
     if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
     if (h.s) { modYaz("forma"); git(h.s, h.a); return; } if (h.mac) { modYaz("forma"); setDunyaEylem({ mac: 1, k: now }); return; }

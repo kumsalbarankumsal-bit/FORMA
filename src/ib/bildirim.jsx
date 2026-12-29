@@ -9,7 +9,7 @@ import { ibAl, takvimHesap } from "./motor.js";
 import { etutAl, y84Al, simdi as etutSimdi, saatAdi, sayacYaz } from "../dunya/etut.js";
 import { pidBilgi } from "../dunya/beyin.js";
 import { muzikDurum, ISTASYON } from "../dunya/ses/calisma.js";
-import { CentikPaneli } from "../dunya/arayuz/centik.jsx";
+import { CentikPaneli, MacAyar } from "../dunya/arayuz/centik.jsx";
 import { HGRUP, SIKLIK, adaylar, sec as haberSec, islendi, ogren } from "../dunya/haberci.js";
 
 const ANAHTAR = "forma:bildirim", GIDEN = "forma:bildirim:giden", IZ = "forma:bildirim:iz", ODAK = "forma:bildirim:odak", KUYRUK = "forma:bildirim:kuyruk", GECMIS = "forma:bildirim:gecmis", SAAT = "forma:bildirim:saat", AKIL = "forma:bildirim:akil";
@@ -60,10 +60,13 @@ const mac = () => (typeof window !== "undefined" && window.formaMac) || null;
 const onde = () => { try { return document.visibilityState === "visible" && document.hasFocus(); } catch (e) { return false; } };
 
 /* ── gönderim ── */
+const HABER = new Map(); let haberNo = 0; export const haberTikla = (id) => { const f = HABER.get(id); if (f) { HABER.delete(id); f(); } };
 async function gonderHam({ baslik, govde, etiket, hedef, kalici, haber }, A) {
   if (!izinVar()) return false;
   const ops = { body: govde || "", tag: etiket || "forma", renotify: true, silent: !A.ses, requireInteraction: !!kalici, icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "tr", data: { hedef: hedef || null } };
   const git = () => { if (haber) yaz(AKIL, ogren(oku(AKIL, null), haber, "tik")); try { const M = mac(); if (M && M.goster) M.goster(); else window.focus(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-bildirim-git", { detail: hedef || null })); } catch (e) {} };
+  /* Mac: aynı haber FORMA'nın çentiğinde de açılır; macOS izni istemez */
+  try { const M = mac(); if (M && M.haber) { const id = "h" + Date.now().toString(36) + (haberNo++); HABER.set(id, git); if (HABER.size > 40) HABER.delete(HABER.keys().next().value); M.haber({ id, baslik, govde: govde || "", kalici: !!kalici, etiket: etiket || "", ac: !!hedef }); } } catch (e) {}
   /* masaüstünde (Mac uygulaması, tarayıcı) doğrudan; Android'de servis çalışanı gerekir */
   const android = /Android/i.test(navigator.userAgent || "");
   if (!android || mac()) { try { const n = new Notification(baslik, ops); n.onclick = () => { git(); n.close(); }; return true; } catch (e) {} }
@@ -277,13 +280,14 @@ export function BildirimPaneli({ kapat, git, al }) {
   const zaman = (t) => { const x = new Date(t); const bug = new Date(); return (x.toDateString() === bug.toDateString() ? "" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " ") + x.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
   return <div className="el-perde" onPointerDown={(e) => { if (e.target === e.currentTarget) kapat(); }}>
     <div className="el-kutu" role="dialog" aria-modal="true" aria-labelledby="bl-b" >
-      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "Mac uygulaması: pencere kapalıyken de çalışır; tamamen çıkınca (Cmd+Q) durur." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
+      <div className="el-bas"><div><h2 id="bl-b">Bildirimler</h2><p>{M ? "FORMA kapalıyken de gelir: pencereyi kapatsan, Cmd+Q'ya bassan, Mac'i yeniden başlatsan da." : "Uygulama açıkken çalışır."} Uyku pencerende yalnız açık bir odak seansıyla ilgili haber gelir.</p></div><button type="button" className="el-x" onClick={kapat} aria-label="Kapat">Kapat</button></div>
       {izin === "yok" ? <div className="el-not">Bu tarayıcı bildirim desteklemiyor.</div>
         : izin === "denied" ? <div className="el-not">Bildirim izni kapalı. Sistem Ayarları › Bildirimler'den FORMA'ya (ya da tarayıcına) izin ver, sonra bu pencereyi yeniden aç.</div>
         : !aktif ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
         : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
       <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "centik"} aria-selected={sek === "centik"} onClick={() => setSek("centik")}>Çentik ve menü çubuğu</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
       {sek === "ayar" && <div style={{ display: "grid", gap: 0 }}>
+        {M && M.haber && <MacAyar />}
         <div><span className="el-etk" style={{ marginBottom: 2, fontSize: 22, marginTop: 14 }}>Dilediğince</span><small style={{ color: "#454b58" }}>FORMA günün gidişine bakar, işine yarayacak bir şey bulursa yazar, bulamazsa susar. Bastığın ve ardından çalıştığın türleri daha çok gönderir. Ders sürerken yazmaz.</small></div>
         <Anahtar k="akil" ad="FORMA kendi seçsin" alt="Ders önerisi, yaklaşan gol, hatırlama sorusu, rekor, unutulan ders" />
         {A.akil && <><div className="el-cipler" role="radiogroup" aria-label="Ne sıklıkta" style={{ margin: "4px 0 2px" }}>{Object.entries(SIKLIK).map(([id, q]) => <button key={id} type="button" role="radio" className="el-cip" aria-checked={A.akilSik === id} aria-pressed={A.akilSik === id} onClick={() => u({ akilSik: id })}>{q.ad}</button>)}</div><small style={{ color: "#454b58" }}>{(SIKLIK[A.akilSik] || SIKLIK.kararinda).not}.</small>

@@ -1,10 +1,11 @@
 // FORMA · Mac uygulaması. Ekranlar, sesler ve yazı tipleri uygulamanın içinde gelir (site/ klasörü): internetsiz açılır, beklemez.
 // Sayfa yine sitenin adresiyle açılır; böylece bu Mac'teki eski kayıt, hesap ve bulut eşitlemesi olduğu gibi sürer. Yalnız /api/ ve başka adresler ağa çıkar.
-// Pencere kapanınca arka planda çalışır: bildirimler, menü çubuğu sayacı ve Dock göstergeleri sürer. Cmd+Q tamamen kapatır.
+// Pencere kapanınca arka planda çalışır: bildirimler, menü çubuğu sayacı ve Dock göstergeleri sürer. Cmd+Q pencereyi ve Dock simgesini kapatır, haberler sürer (ayar "arka"); tam çıkış menü çubuğunda.
 const { app, BrowserWindow, shell, Menu, Tray, nativeImage, nativeTheme, ipcMain, powerMonitor, powerSaveBlocker, session, screen } = require("electron");
 const path = require("path"), fs = require("fs"), { execFile } = require("child_process");
 const ADRES = "https://forma-beta-tawny.vercel.app/", EV = new URL(ADRES).host, SITE = path.join(__dirname, "site"), BOLUM = "persist:forma", SURUM = require("./package.json").version;
-app.setName("FORMA"); nativeTheme.themeSource = "dark"; app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.setName("FORMA"); nativeTheme.themeSource = "dark"; app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); app.commandLine.appendSwitch("disable-features", "IntensiveWakeUpThrottling"); /* gizli pencerede saat dakikada bire düşmesin */
+const ARKA = process.argv.includes("--arka"), bas0 = Date.now(); if (ARKA && app.dock) app.dock.hide();
 const TUR = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon", ".wasm": "application/wasm", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".m4a": "audio/mp4" };
 
 /* site/ içindeki dosyayı verir; bulunmayan sayfa adresi index.html'e düşer, eksik dosya 404 olur. Görüntü ve ses için parça isteği (Range) karşılanır: sarma ve döngü onsuz çalışmaz */
@@ -34,16 +35,21 @@ let yaz = 0; const yerYaz = () => { clearTimeout(yaz); yaz = setTimeout(() => { 
 let pen = null, tepsi = null, cikiyor = false, durum = { odak: null, rozet: "", bilgi: [], mac: null }, sonMenu = "", hazir = false; const sira = [];
 
 const gonder = (h) => { if (pen && !pen.isDestroyed()) pen.webContents.send("forma:eylem", h); };
-const goster = () => { if (!pen || pen.isDestroyed()) return ac(); if (pen.isMinimized()) pen.restore(); pen.show(); pen.focus(); app.focus({ steal: true }); };
+const goster = () => { if (!pen || pen.isDestroyed()) return ac(); if (app.dock) app.dock.show(); if (pen.isMinimized()) pen.restore(); pen.show(); pen.webContents.setBackgroundThrottling(false); pen.webContents.send("forma:gizli", false); pen.focus(); app.focus({ steal: true }); };
+/* pencere gizlenince çizim durur (pil), saat ve bildirimler sürer */
+const gizle = () => { if (!pen || pen.isDestroyed()) return; pen.webContents.setBackgroundThrottling(true); pen.webContents.send("forma:gizli", true); if (pen.isFullScreen()) { pen.once("leave-full-screen", () => pen.hide()); pen.setFullScreen(false); } else pen.hide(); };
+const bugun = () => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }, SUS = () => path.join(app.getPath("userData"), "sustur");
+const tamCik = () => { try { fs.writeFileSync(SUS(), bugun()); } catch (e) {} cikiyor = true; app.quit(); };
+function arkaya() { if (!ayar.arka) { cikiyor = true; app.quit(); return; } gizle(); if (app.dock) app.dock.hide(); if (!ayar.anlatti) { ayar.anlatti = true; ayarKaydet(); centik && centik.haber({ id: "arka", baslik: "FORMA arkada sürüyor", govde: "Haberler gelmeye devam eder. Tamamen çıkmak istersen menü çubuğundaki FORMA simgesinden.", ac: false, kalici: true }); } }
 const git = (h) => () => { goster(); gonder(h); }; const sessizce = (h) => () => gonder(h);
 /* forma:// adresleri: Kestirmeler, Sapphire'in çentik düğmeleri, Raycast. Uygulama yeni açılıyorsa sayfa hazır olana kadar bekler */
 const adres = (u) => { if (!/^forma:/i.test(String(u))) return; const h = { adres: String(u).slice(0, 300) }; if (hazir) gonder(h); else sira.push(h); };
 app.on("open-url", (e, u) => { e.preventDefault(); adres(u); });
 
 function ac() {
-  const y = yerOku(); pen = new BrowserWindow({ ...y, tam: undefined, minWidth: 420, minHeight: 520, title: "FORMA", backgroundColor: "#0a1220", show: !app.getLoginItemSettings().wasOpenedAsHidden,
-    webPreferences: { preload: path.join(__dirname, "preload.js"), partition: BOLUM, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
-  if (y.tam) pen.setFullScreen(true); pen.loadURL(ADRES); pen.on("page-title-updated", (e) => e.preventDefault()); for (const o of ["resize", "move", "enter-full-screen", "leave-full-screen"]) pen.on(o, yerYaz);
+  const y = yerOku(); pen = new BrowserWindow({ ...y, tam: undefined, minWidth: 420, minHeight: 520, title: "FORMA", backgroundColor: "#0a1220", show: !ARKA && !app.getLoginItemSettings().wasOpenedAsHidden,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), partition: BOLUM, contextIsolation: true, sandbox: true, backgroundThrottling: ARKA } });
+  if (y.tam && !ARKA) pen.setFullScreen(true); pen.loadURL(ADRES); pen.on("page-title-updated", (e) => e.preventDefault()); for (const o of ["resize", "move", "enter-full-screen", "leave-full-screen"]) pen.on(o, yerYaz);
   const izin = ["notifications", "clipboard-sanitized-write", "fullscreen"];
   pen.webContents.session.setPermissionRequestHandler((_w, p, cb) => cb(izin.includes(p)));
   pen.webContents.session.setPermissionCheckHandler((_w, p) => izin.includes(p));
@@ -52,8 +58,8 @@ function ac() {
   pen.webContents.on("did-start-navigation", (_e, _u, yerinde, ana) => { if (ana && !yerinde) hazir = false; });
   pen.webContents.on("did-fail-load", (_e, kod) => { if (kod !== -3) setTimeout(() => pen && !pen.isDestroyed() && pen.loadURL(ADRES), 5000); });
   /* yakınlaştırmayı uygulamanın kendi çözünürlük ayarı yönetir: tarayıcı yakınlaştırması kapalı */
-  pen.webContents.on("did-finish-load", () => { pen.webContents.setZoomFactor(1); pen.webContents.setVisualZoomLevelLimits(1, 1); });
-  pen.on("close", (e) => { if (!cikiyor) { e.preventDefault(); pen.hide(); } });
+  pen.webContents.on("did-finish-load", () => { pen.webContents.send("forma:gizli", !pen.isVisible()); pen.webContents.setZoomFactor(1); pen.webContents.setVisualZoomLevelLimits(1, 1); });
+  pen.on("close", (e) => { if (!cikiyor) { e.preventDefault(); gizle(); } });
 }
 
 /* haftanın skoru: pencere kapalıyken de menü çubuğunda durur. Son hâli saklanır, Mac açılır açılmaz görünsün diye */
@@ -81,18 +87,18 @@ function menuSablon() {
   m.push({ label: "Çalıştığımı yaz…", click: git({ elle: 1 }) }, { type: "separator" },
     { label: "Masana otur", click: git({ s: "ana" }) }, { label: "Zirve salonu", click: git({ s: "dokuma" }) }, { label: "IB panosu", click: git({ ib: "kokpit" }) }, { label: "Sandıklar", click: git({ s: "sandik" }) },
     { type: "separator" }, { label: "Bildirim ayarları…", click: git({ zil: 1 }) }, { label: "Çözünürlük ve görüntü…", click: git({ coz: 1 }) },
-    { label: "Girişte aç", type: "checkbox", checked: app.getLoginItemSettings().openAtLogin, click: (x) => app.setLoginItemSettings({ openAtLogin: x.checked, openAsHidden: true }) },
-    { type: "separator" }, { label: "FORMA'dan çık", click: () => { cikiyor = true; app.quit(); } });
+    { label: "Çentikte göster", type: "checkbox", checked: ayar.centik, click: (x) => ayarYaz({ centik: x.checked }) }, { label: "Kapalıyken de haber ver", type: "checkbox", checked: ayar.arka, click: (x) => ayarYaz({ arka: x.checked }) },
+    { type: "separator" }, ...(ayar.arka ? [{ label: "Pencereyi kapat, haberler sürsün", click: arkaya }, { label: "Tamamen çık (yarına kadar susar)", click: tamCik }] : [{ label: "FORMA'dan çık", click: tamCik }]));
   return m;
 }
 function tepsiGuncelle(zorla) {
   if (!tepsi) return; const o = durum.odak;
   tepsi.setTitle(o && o.metin ? ` ${o.metin}` : durum.mac && durum.mac.metin ? ` ${durum.mac.metin}` : "", { fontType: "monospacedDigit" });
-  const imza = JSON.stringify([durum.bilgi, durum.mac && durum.mac.satir, o ? [o.durakli, o.ders, o.faz, o.bit, o.sonra] : null, durum.muzik && [durum.muzik.calan, durum.muzik.id], durum.oneri && durum.oneri.ad, ayar.sayac, app.getLoginItemSettings().openAtLogin]);
-  if (zorla || imza !== sonMenu) { sonMenu = imza; const menu = Menu.buildFromTemplate(menuSablon()); tepsi.setContextMenu(menu); if (app.dock) app.dock.setMenu(Menu.buildFromTemplate(menuSablon().filter((x) => x.label !== "FORMA'dan çık"))); }
+  const imza = JSON.stringify([durum.bilgi, durum.mac && durum.mac.satir, o ? [o.durakli, o.ders, o.faz, o.bit, o.sonra] : null, durum.muzik && [durum.muzik.calan, durum.muzik.id], durum.oneri && durum.oneri.ad, ayar.sayac, ayar.centik, ayar.arka]);
+  if (zorla || imza !== sonMenu) { sonMenu = imza; const menu = Menu.buildFromTemplate(menuSablon()); tepsi.setContextMenu(menu); if (app.dock) app.dock.setMenu(Menu.buildFromTemplate(menuSablon().filter((x) => !/çık/.test(x.label || "")))); }
 }
 ipcMain.on("forma:durum", (_e, p) => {
-  durum = p && typeof p === "object" ? p : durum; if (!hazir) { hazir = true; for (const h of sira.splice(0)) setTimeout(() => gonder(h), 600); } skorYaz(durum.mac); tepsiGuncelle(false); sayacIsle();
+  durum = p && typeof p === "object" ? p : durum; if (!hazir) { hazir = true; for (const h of sira.splice(0)) setTimeout(() => gonder(h), 600); } skorYaz(durum.mac); tepsiGuncelle(false); sayacIsle(); centik && centik.durum(durum);
   try { if (app.dock) app.dock.setBadge(durum.rozet ? String(durum.rozet).slice(0, 3) : ""); } catch (e) {}
   try { if (pen && !pen.isDestroyed()) pen.setProgressBar(durum.odak && durum.odak.oran >= 0 ? Math.max(0.01, durum.odak.oran) : -1); } catch (e) {}
 });
@@ -103,10 +109,19 @@ let uyanik = null; ipcMain.on("forma:uyanik", (_e, v) => { if (v && uyanik == nu
 ipcMain.handle("forma:kestirme", async () => ({ n: await require("./kestirme.js").kestirmeEkle(app.getPath("userData"), (f) => shell.openPath(f)) }));
 
 /* küçük sayaç: ders sürerken her pencerenin ve tam ekran uygulamaların üstünde durur, odağı çalmaz, yeri hatırlanır */
-const AYAR = () => path.join(app.getPath("userData"), "sayac.json"); let ayar = { sayac: false, yer: null }, kucuk = null; const ayarKaydet = () => { try { fs.writeFileSync(AYAR(), JSON.stringify(ayar)); } catch (e) {} };
-const ayarOku = () => { try { const q = JSON.parse(fs.readFileSync(AYAR(), "utf8")); ayar = { sayac: !!q.sayac, yer: q.yer && Number.isFinite(q.yer.x) && Number.isFinite(q.yer.y) ? q.yer : null }; } catch (e) {} };
-function ayarYaz(q) { ayar = { ...ayar, sayac: !!q.sayac }; ayarKaydet(); sayacIsle(); tepsiGuncelle(true); return { sayac: ayar.sayac }; }
-ipcMain.handle("forma:ayar", (_e, q) => (q && typeof q === "object" && "sayac" in q ? ayarYaz(q) : { sayac: ayar.sayac }));
+const AYAR = () => path.join(app.getPath("userData"), "sayac.json"); const ACMA = { sayac: false, centik: true, haber: true, arka: true, bos: false, alt: false, anlatti: false }; let centik = null, ayar = { ...ACMA, yer: null }, kucuk = null; const ayarKaydet = () => { try { fs.writeFileSync(AYAR(), JSON.stringify(ayar)); } catch (e) {} };
+const ayarOku = () => { try { const q = JSON.parse(fs.readFileSync(AYAR(), "utf8")); ayar = { ...Object.fromEntries(Object.entries(ACMA).map(([k, v]) => [k, typeof q[k] === "boolean" ? q[k] : v])), yer: q.yer && Number.isFinite(q.yer.x) && Number.isFinite(q.yer.y) ? q.yer : null }; } catch (e) {} };
+const ayarVer = () => { const { yer, anlatti, ...a } = ayar; return a; };
+const arkaIsle = () => { if (process.platform === "darwin" && app.isPackaged) { if (ayar.arka) try { app.setLoginItemSettings({ openAtLogin: false }); } catch (e) {} return require("./arka.js").arkaKur(ayar.arka, { exe: process.execPath, ev: app.getPath("home"), sus: SUS(), uid: process.getuid() }).catch(() => false); } };
+function ayarYaz(q) { const o = ayar.arka; for (const k of Object.keys(ACMA)) if (typeof q[k] === "boolean") ayar[k] = q[k]; ayarKaydet(); sayacIsle(); centik && centik.yenile(); if (o !== ayar.arka) arkaIsle(); tepsiGuncelle(true); return ayarVer(); }
+ipcMain.handle("forma:ayar", (_e, q) => (q && typeof q === "object" ? ayarYaz(q) : ayarVer()));
+ipcMain.on("forma:haber", (_e, h) => { if (h && typeof h === "object" && centik) centik.haber(h); });
+ipcMain.on("centik:is", (_e, ad, v) => centik && centik.gelen(ad, v));
+function centikIs(ad, h) {
+  const o = durum.odak; if (ad === "haberAc") { goster(); gonder({ haber: h.id }); } else if (ad === "haberDers") gonder({ etut: { eylem: "don" } }); else if (ad === "ac") { goster(); gonder(o && o.etut ? { etut: 1 } : o ? { odak: 1 } : { s: "ana" }); }
+  else if (ad === "dugme" && o) gonder(o.etut ? { etut: { eylem: "dugme" } } : o.durakli ? { surdur: 1 } : { duraklat: 1 }); else if (ad === "uzat") gonder({ etut: { eylem: "uzat5" } }); else if (ad === "muzik") gonder({ muzik: 1 }); else if (ad === "sure") gonder({ etut: { sure: 1 } });
+  else if (ad === "kur") { goster(); gonder({ etut: durum.oneri ? { bas: durum.oneri.bas, bit: durum.oneri.bit } : 1 }); }
+}
 function sayacIsle() {
   const o = durum.odak; if (!ayar.sayac || !o) { if (kucuk && !kucuk.isDestroyed()) kucuk.hide(); return; }
   if (!kucuk || kucuk.isDestroyed()) {
@@ -130,7 +145,7 @@ function uygulamaMenusu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "FORMA", submenu: [{ role: "about", label: "FORMA Hakkında" }, { type: "separator" },
       { label: "Bildirim ayarları…", accelerator: "CmdOrCtrl+,", click: git({ zil: 1 }) }, { label: "Çalıştığımı yaz…", accelerator: "CmdOrCtrl+N", click: git({ elle: 1 }) }, { label: "Etüt kur…", accelerator: "CmdOrCtrl+E", click: git({ etut: 1 }) },
-      { type: "separator" }, { role: "hide", label: "FORMA'yı Gizle" }, { role: "hideOthers", label: "Diğerlerini Gizle" }, { type: "separator" }, { label: "FORMA'dan Çık", accelerator: "CmdOrCtrl+Q", click: () => { cikiyor = true; app.quit(); } }] },
+      { type: "separator" }, { role: "hide", label: "FORMA'yı Gizle" }, { role: "hideOthers", label: "Diğerlerini Gizle" }, { type: "separator" }, { label: "FORMA'dan Çık", accelerator: "CmdOrCtrl+Q", click: arkaya }] },
     { label: "Düzen", submenu: [{ role: "undo", label: "Geri Al" }, { role: "redo", label: "Yinele" }, { type: "separator" }, { role: "cut", label: "Kes" }, { role: "copy", label: "Kopyala" }, { role: "paste", label: "Yapıştır" }, { role: "selectAll", label: "Tümünü Seç" }] },
     { label: "Görünüm", submenu: [
       { label: "Büyüt", accelerator: "CmdOrCtrl+=", click: () => gonder({ olcek: "+" }) }, { label: "Büyüt", accelerator: "CmdOrCtrl+Plus", visible: false, acceleratorWorksWhenHidden: true, click: () => gonder({ olcek: "+" }) },
@@ -146,13 +161,13 @@ function uygulamaMenusu() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", (_e, l) => { const u = (l || []).find((q) => /^forma:/i.test(q)); if (u) adres(u); else goster(); });
+  app.on("second-instance", (_e, l) => { const u = (l || []).find((q) => /^forma:/i.test(q)); if (u) adres(u); else if (!(l || []).includes("--arka")) goster(); });
   app.whenReady().then(async () => {
     await siteKur();
     app.setAboutPanelOptions({ applicationName: "FORMA", applicationVersion: SURUM, version: "Etüt", copyright: "Baranca" });
-    ayarOku(); if (app.isPackaged) app.setAsDefaultProtocolClient("forma"); uygulamaMenusu(); ac(); tepsiKur();
+    ayarOku(); if (app.isPackaged) app.setAsDefaultProtocolClient("forma"); centik = require("./centik.js")({ is: centikIs, ayar: () => ayar }); uygulamaMenusu(); ac(); tepsiKur(); if (!ARKA) try { fs.unlinkSync(SUS()); } catch (e) {} arkaIsle();
     powerMonitor.on("resume", () => gonder({ tip: "uyandi" })); powerMonitor.on("unlock-screen", () => gonder({ tip: "uyandi" }));
   });
-  app.on("activate", goster);
+  app.on("activate", () => { if (!ARKA || Date.now() - bas0 > 5000) goster(); });
   app.on("before-quit", () => { cikiyor = true; });
 }

@@ -1,11 +1,11 @@
 /* MEDYA · dersi işletim sisteminin "şimdi çalıyor" yerine yazar: MacBook çentiği (Sapphire gibi uygulamalar), Denetim Merkezi, klavye ve kulaklık tuşları.
    Tarayıcı bu yeri yalnız beş saniyeden uzun, sesi kapalı olmayan bir ses çalarken verir; o yüzden dersin altında sessiz bir kayıt döner.
    Başlık ve alt satır ders boyunca aynı kalır (çentik her değişimde açılıp kapanmasın), kalan dakika kapak resminde sayar.
-   Tuşlar: derste duraklat = mola · molada geri = derse dön · ileri = sıradaki parça. Mac uygulamasında kendiliğinden açık, tarayıcıda istenirse (telefonda başka müziği susturur) */
+   Tuşlar: derste duraklat = mola · molada geri = derse dön · ileri = sıradaki parça. Yalnız istenirse açılır: açıkken medya tuşları başka müziği değil dersi yönetir. Mac uygulamasının kendi çentiği bunu kullanmaz (mac/centik.js) */
 const LSK = "forma:medya", N = 512; let ses = null, sonMeta = "", sonYer = "", sonDurum = "", bagli = false, acik = false, T = {}, url = null, istek = 0;
 const mac = () => (typeof window !== "undefined" && window.formaMac) || null;
 export const medyaVar = () => typeof navigator !== "undefined" && "mediaSession" in navigator && typeof MediaMetadata !== "undefined";
-export const medyaAyar = () => { try { const v = window.localStorage.getItem(LSK); return v == null ? !!mac() : v === "1"; } catch (e) { return !!mac(); } };
+export const medyaAyar = () => { try { const v = window.localStorage.getItem(LSK); return v === "1"; } catch (e) { return false; } };
 export const medyaAyarYaz = (v) => { try { window.localStorage.setItem(LSK, v ? "1" : "0"); } catch (e) {} if (!v) medyaBirak(); };
 /* on iki saniyelik sessizlik: 8 kHz, tek kanal */
 function sessiz() { const n = 8000 * 12, b = new Uint8Array(44 + n), v = new DataView(b.buffer), y = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); }; y(0, "RIFF"); v.setUint32(4, 36 + n, true); y(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); y(36, "data"); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: "audio/wav" })); }
