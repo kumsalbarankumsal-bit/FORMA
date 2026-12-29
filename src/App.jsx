@@ -31,9 +31,9 @@ import { muzikDurum, muzikDur, muzikCal, muzikIleri, muzikDinle, disBagla, ISTAS
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v83 · Gece Treni";
-const YAPIM_ID = "TD-83-1229";
-const YAPIM_NO = 83;                        /* her sürümde artar — eski build tespiti için */
+const SURUM = "v84 · Kütüphane";
+const YAPIM_ID = "TD-84-1229";
+const YAPIM_NO = 84;                        /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 
 /* ── eski dağıtımı temizle: service worker + tarayıcı önbelleği ──

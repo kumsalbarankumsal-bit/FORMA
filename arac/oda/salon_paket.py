@@ -1,6 +1,7 @@
 """Salon çizimleri → uygulamanın okuduğu dosyalar.
    salon_paket.py plaka <çizim klasörü> <public/salon> <src/dunya/veri/salon.json>   iki tam kare, pencere maskesi, derinlik
-   salon_paket.py klip  <çizim klasörü> <klip> <ara klasör> <json>                   bir klibin kareleri (2x2 döşeme: lamba, gok / sabah, ikindi)"""
+   salon_paket.py klip  <çizim klasörü> <klip> <ara klasör> <json>                   bir klibin kareleri (2x2 döşeme: lamba, gok / sabah, ikindi)
+   salon_paket.py maske <public/salon>                                               her klibin hareket ettiği alan (alt alta: sakin, j1, j2, j3, mola)"""
 import sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from salon_bak import oku; from PIL import Image, ImageFilter
 KAT = ["lamba", "gok", "sabah", "ikindi"]
 def kod(c, m): return np.cbrt(np.clip(np.nan_to_num(c) / m, 0, 1))
@@ -20,8 +21,23 @@ if sys.argv[1] == "plaka":
     # yakın yüzey komşusuna doğru biraz genişler: kayma sırasında kenarda delik açılmaz
     dz = [np.asarray(Image.fromarray((np.clip(Z[m] / 1.4, 0, 1) ** .5 * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.4)).resize((1280, 720), Image.LANCZOS)) / 255. for m in ("ders", "mola")]; yaz(np.stack([*dz, dz[0] * 0], -1), f"{C}/derin.webp", 1280, 92, False, False)
     D["olcek"] = O; json.dump(D, open(V, "w"), separators=(",", ":")); print(O, round(sum(os.path.getsize(f"{C}/{q}") for q in os.listdir(C)) / 1e6, 1), "MB")
+if sys.argv[1] == "maske":
+    # oyuncu kareyi yalnız burada klipten okur; dışarısı keskin tam karedir. Alan klip boyunca aynıdır, kenarı yumuşaktır: ne iz kalır ne titreme olur
+    import cv2; C = sys.argv[2]; M = []
+    for ad in ("sakin", "j1", "j2", "j3", "mola"):
+        v = cv2.VideoCapture(f"{C}/{ad}.mp4"); ilk = None; ust = None; i = 0
+        while v.grab():
+            if i % 3 == 0:
+                f = v.retrieve()[1].astype(np.float32) / 255
+                if ilk is None: ilk = f; ust = np.zeros(f.shape[:2], np.float32)
+                ust = np.maximum(ust, cv2.GaussianBlur(np.abs(f - ilk).max(-1), (0, 0), 1.6))
+            i += 1
+        if ilk is None: M.append(np.zeros((184, 344), np.float32)); print(ad, "yok"); continue
+        h, w = ust.shape[0] // 2, ust.shape[1] // 2; m = np.max([ust[:h, :w], ust[:h, w:], ust[h:, :w], ust[h:, w:]], 0); e = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+        k = cv2.morphologyEx((m > .020).astype(np.uint8), cv2.MORPH_OPEN, e(5)); k = cv2.dilate(cv2.morphologyEx(k, cv2.MORPH_CLOSE, e(21)), e(27)).astype(np.float32); M.append(cv2.resize(cv2.GaussianBlur(k, (0, 0), 5), (344, 184), interpolation=cv2.INTER_AREA)); print(ad, "% ", round(float((k > .5).mean() * 100), 1))
+    Image.fromarray((np.concatenate(M, 0) * 255 + .5).astype("uint8")).convert("RGB").save(f"{C}/maske.webp", quality=92, method=6)
 if sys.argv[1] == "klip":
-    # klip: durağan yerler tam karenin kendisi olur, yalnız hareketin farkı eklenir. Saniyede 6 çizilen kare, dört ışık katmanı için ortak bulunan optik akışla 24'e çıkar
+    # klip: durağan yerler tam karenin kendisidir, hareket eden yer o karenin çizimidir (fark eklenirse eski duruşun izi kalır). Saniyede 6 çizilen kare, dört ışık katmanı için ortak bulunan optik akışla 24'e çıkar
     import subprocess, cv2; from concurrent.futures import ThreadPoolExecutor
     K, ad, C, V = sys.argv[2:6]; D = json.load(open(V)); mod = "mola" if ad == "mola" else "ders"; x0, y0, x1, y1 = D["kirp"][mod]; h, w = y1 - y0, x1 - x0; O = [D["olcek"][f"{mod}-{k}"] for k in KAT]; N = D["fps"] * D["sn"]; AR = 24 // D["fps"]; cv2.setNumThreads(1)
     def yum(a, b, t): t = np.clip((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -32,7 +48,7 @@ if sys.argv[1] == "klip":
     P = oku(f"{K}/{mod}.exr"); E0 = np.concatenate([kod(np.maximum(cv2.resize(np.nan_to_num(P[k]), (1920, 1080), interpolation=cv2.INTER_AREA), 0)[y0:y1, x0:x1], m) for k, m in zip(KAT, O)], -1).astype(np.float32)
     with ThreadPoolExecutor(4) as H:
         L = list(H.map(kare, range(N))); F0 = L[0]; assert F0.shape == E0.shape, (F0.shape, E0.shape)
-        def temiz(f): d = f - F0; m = yum(.010, .024, cv2.GaussianBlur(np.abs(d).max(-1), (0, 0), 2.2)); m = np.maximum(m, cv2.GaussianBlur(m, (0, 0), 5)); return np.clip(E0 + d * m[..., None], 0, 1), float((m > .5).mean())
+        def temiz(f): d = f - F0; m = yum(.010, .024, cv2.GaussianBlur(np.abs(d).max(-1), (0, 0), 2.2)); m = np.maximum(m, cv2.GaussianBlur(m, (0, 0), 5)); m = m[..., None]; return np.clip(E0 * (1 - m) + f * m, 0, 1), float((m > .5).mean())
         T = list(H.map(temiz, L)); oran = max(q[1] for q in T); T = [q[0] for q in T]; G = [(np.clip(t[..., :3] * .5 + t[..., 3:6] * .3 + t[..., 9:12] * .2, 0, 1).mean(-1) * 255).astype(np.uint8) for t in T]; XY = np.stack(np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)), -1)
         def akis(i): d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); a, b = G[i], G[(i + 1) % N]; return cv2.GaussianBlur(d.calc(a, b, None), (0, 0), 1.5), cv2.GaussianBlur(d.calc(b, a, None), (0, 0), 1.5)
         A = list(H.map(akis, range(N)))

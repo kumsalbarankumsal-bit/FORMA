@@ -154,7 +154,8 @@ export function bildirimMotoru({ al, y }) {
     const gunDk = od ? od.bugunDkTop || od.bugunDk || 0 : ((d.antrenman || {})[bugun] || []).reduce((t, x) => t + (Number(x.dakika) || 0), 0);
     const b = (kat, kos, f) => { if (!A[kat] || !kos) return; if (kapi(A, kat, ctx) === "yok") return; if (!birKez(kat, bugun)) return; const x = f(); if (x) bildir(A, kat, x, ctx); };
     const sabah = A.sabahSaat ? dk(A.sabahSaat) : kk + 30;
-    b("sabah", s >= sabah, () => {
+    /* günaydın öğleden sonra denmez; sıradan hatırlatma başka bir haberin üstüne binmez */ const ferah = () => { const g = oku(GECMIS, [])[0]; return !g || now - g.t >= 35 * 60000; };
+    b("sabah", s >= sabah && s < Math.max(720, sabah + 240), () => {
       const l = []; const B = (od && od.bildirim) || {};
       if (B.vade) l.push(`${B.vade} konunun tekrar günü geldi`);
       const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0); if (odul) l.push(`${odul} ödül toplanmayı bekliyor`);
@@ -170,9 +171,9 @@ export function bildirimMotoru({ al, y }) {
       return { baslik: l.some((x) => x.kalan === 0) ? "Bugün: " + l.find((x) => x.kalan === 0).ad : l.length === 1 ? "Yaklaşan tarih" : `${l.length} yaklaşan tarih`,
         govde: l.slice(0, 4).map((x) => `${x.ad}: ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün kaldı"}`).join("\n"), etiket: "forma-tarih", hedef: { ib: "takvim" }, kalici: l.some((x) => x.kalan <= 1) };
     });
-    b("calisma", s >= dk(A.calismaSaat) && gunDk === 0 && !ctx.as && !ctx.etut && !y84Al(d).bek.length, () => ({ baslik: "Bugün henüz çalışma yok", govde: "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", etiket: "forma-calisma", hedef: { elle: 1 } }));
+    b("calisma", s >= dk(A.calismaSaat) && gunDk === 0 && !ctx.as && !ctx.etut && !y84Al(d).bek.length && ferah(), () => ({ baslik: "Bugün henüz çalışma yok", govde: "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", etiket: "forma-calisma", hedef: { elle: 1 } }));
     b("seri", yt != null && s >= yt - 120 && s < yt && od && od.seri > 0 && !od.bugunYapildi && !ctx.as, () => ({ baslik: `${od.seri} günlük serin tehlikede`, govde: "Bugün tek bir kayıt seriyi korur. Yirmi beş dakika yeter.", etiket: "forma-seri", hedef: { odak: 1 }, kalici: true }));
-    b("checkin", s >= dk(A.checkinSaat), () => { let ib; try { ib = ibAl(d); } catch (e) { return null; } if (ib.zihin.gun[bugun]) return null; return { baslik: "Bugün nasıldın?", govde: "IB panosunda tek dokunuşla günün kaydını gir.", etiket: "forma-checkin", hedef: { ib: "zihin" } }; });
+    b("checkin", s >= dk(A.checkinSaat) && ferah(), () => { let ib; try { ib = ibAl(d); } catch (e) { return null; } if (ib.zihin.gun[bugun]) return null; return { baslik: "Bugün nasıldın?", govde: "IB panosunda tek dokunuşla günün kaydını gir.", etiket: "forma-checkin", hedef: { ib: "zihin" } }; });
     b("yatis", yt != null && s >= yt - 15 && s < yt && !ctx.as, () => ({ baslik: "Yatış saatine 15 dakika", govde: `Bugünü kapatma zamanı. Yarın ${r.kalkis || "sabah"} taze başlarsın.${gunDk ? ` Bugün ${sureYazi(gunDk)} çalıştın.` : ""}`, etiket: "forma-yatis" }));
     b("hafta", yt != null && new Date(now).getDay() === 0 && s >= yt - 60 && s < yt, () => {
       const g = (od && od.sa && od.sa.gun) || {}; let bu = 0, gecen = 0; for (let i = 0; i < 7; i++) { bu += (g[gunEkle(bugun, -i)] || {}).dkG || 0; gecen += (g[gunEkle(bugun, -i - 7)] || {}).dkG || 0; }
@@ -199,7 +200,7 @@ export function bildirimMotoru({ al, y }) {
   /* canlı gösterge: sekme başlığı + Mac menü çubuğu, Dock ilerlemesi, rozet */
   function canli(A, d, bugun, od, ctx, now, x9) {
     const as = ctx.as; let metin = null, oran = -1, kisa = "", ek = null; const pAd = (pid) => { try { return pidBilgi(d, x9g(), pid).ad; } catch (q) { return "Ders"; } };
-    const e = ctx.etut; if (e) { /* etüt: ders de mola da sayılır, sıradaki de yazar */
+    const e = ctx.etut && !ctx.etut.bitti ? ctx.etut : null; if (e) { /* etüt: ders de mola da sayılır, sıradaki de yazar */
       const s = etutSimdi(e, now), ders = s.faz === "ders", sd = s.sonrakiDers || (s.faz === "once" ? e.blok[0] : null); const AD = { once: "İlk zil", mola: "Mola", ogle: "Öğle arası", kapanis: "Gün kapanışı", cagri: "Mola bitti" }; const ad = ders ? pAd(s.b.pid) : AD[s.faz] || "Etüt";
       metin = s.faz === "cagri" ? "hazır" : s.kalan == null ? sayacYaz(s.gecen) : sayacYaz(s.kalan); oran = s.kalan == null ? -1 : Math.max(0, Math.min(1, s.oran || 0)); kisa = ders ? ad.split(" ")[0].slice(0, 8) : s.faz === "once" ? "İlk zil" : s.faz === "ogle" ? "Öğle" : "Mola"; ek = { faz: s.faz, ad, sonra: sd ? `${saatAdi(sd.bas)} ${pAd(sd.pid)}` : "", bit: s.b && s.b.bit ? saatAdi(s.b.bit) : "", renk: ders ? (() => { try { return pidBilgi(d, x9g(), s.b.pid).renk; } catch (q) { return "#ffb24d"; } })() : "#8dffac" };
     } else if (as) {

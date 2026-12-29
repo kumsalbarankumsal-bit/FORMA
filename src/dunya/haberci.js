@@ -30,10 +30,10 @@ export function sonBakis(d, gruplar, bugun) { const m = {}; const an = d.antrenm
 /* iki ile dokuz gün önce çalışılan ve o günden beri açılmayan konular */
 export function hatirlanacak(d, bugun) { const son = {}, an = d.antrenman || {}; for (let i = 0; i <= 10; i++) { const t = gunEk(bugun, -i); for (const s of an[t] || []) if (s && s.konuId && !son[s.konuId]) son[s.konuId] = { gun: i, pid: s.pid, dk: Number(s.dakika) || 0 }; } const ad = new Map((d.konular || []).filter(Boolean).map((k) => [k.id, k.ad])); return Object.entries(son).filter(([id, q]) => q.gun >= 2 && q.gun <= 9 && ad.get(id)).map(([id, q]) => ({ id, ad: ad.get(id), ...q, s: ({ 2: 10, 3: 7, 4: 8, 7: 9 }[q.gun] || 3) + Math.min(4, q.dk / 20) })).sort((a, b) => b.s - a.s); }
 
-/* C: { d, bugun, now, H, sz, kh, gruplar, uykuda, ritim } · uyandıktan sonraki ilk çeyrekte ve yatmadan önceki çeyrekte susar */
+/* C: { d, bugun, now, H, sz, kh, gruplar, uykuda, ritim } · uyandıktan sonraki ilk bir saatte (önce günaydın gelir) ve yatmadan önceki çeyrekte susar */
 export function adaylar(C) {
   const { d, bugun, now, H, sz, kh, gruplar, uykuda } = C; const L = [], x = new Date(now), h = x.getHours() + x.getMinutes() / 60, hg = (x.getDay() + 6) % 7; const z = (C.ritim && C.ritim(bugun)) || { u0: 23, u1: 7 }; const uyan = z.u1, yat = z.u0 > 12 ? z.u0 : z.u0 + 24, uyanali = h - uyan, yatmaya = yat - h; const dkB = bugunDk(d, bugun, uykuda), Y = y84Al(d); const dun = gunEk(bugun, -1), yarin = gunEk(bugun, 1);
-  if (uyanali < 0.75 || yatmaya < 0.75) return L;
+  if (uyanali < 1.5 || yatmaya < 0.75) return L;
   const ekle = (id, grup, puan, sogu, b, hedef, alt) => L.push({ id, grup, puan, sogu, b, hedef: hedef || null, alt: alt || null }); const dene = (f) => { try { f(); } catch (e) {} }; const mac = sz && sz.bu && sz.bu.mac && !sz.bu.mac.tatil ? sz.bu.mac : null; const dAd = (did) => pidBilgi(d, gruplar, dersPid(gruplar, did) || did).ad; const pid = (did) => dersPid(gruplar, did); const planli = !!Y.etut; const konu1 = (did) => { const k = konuSirasi(kh, did, 1)[0]; return k ? k.ad : ""; };
   const dilim = (bas, bit) => { const b0 = Math.max(bas, Math.ceil(h * 4) / 4); return bit - b0 >= 0.75 ? { bas: b0, bit } : null; };
 

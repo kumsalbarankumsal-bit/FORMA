@@ -14,7 +14,7 @@ Düdük, top, file, kâğıt ve ayak sesleri uygulamada üretilir (src/dunya/ses
 ÇALIŞMA MÜZİĞİ VE SALON SESİ (v84)
 Çalgılar gerçek kayıttır; uygulama notaları bunlarla o anda çalar. Kayıtlar kesildi, tek dosyada birleştirildi, seviyeleri eşitlendi (arac/muzik/ornek.py).
 calgi/piyano     Salamander Grand Piano, Alexander Holm, CC BY 3.0
-calgi/rodos      jRhodes3d, Jeff Learman, CC BY 3.0
+calgi/rodos      jRhodes3d, Jeff Learman, CC BY 4.0
 calgi/bas        dsmolken double bass, CC0
 calgi/vibrafon   Versilian Community Sample Library (VCSL), CC0
 calgi/yayli      VSCO 2 Community Edition, Versilian Studios, CC0

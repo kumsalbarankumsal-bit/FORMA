@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as E from "../etut.js";
 import { cal, etut as sesEtut } from "../ses.js";
-import { muzikCal, muzikDur, muzikDurum, muzikFaz, muzikKis, muzikIleri, disCalar } from "../ses/calisma.js";
+import { muzikCal, muzikDur, muzikDurum, muzikDinle, muzikFaz, muzikKis, muzikIleri, disCalar } from "../ses/calisma.js";
 import { medyaYaz } from "../medya.js";
 import { useMuzik } from "./muzikPanel.jsx";
 import { SEANS, golSay } from "./seansOrtak.jsx";
@@ -99,7 +99,7 @@ export function EtutKatmani({ d, yaz, bugun, yard, api, H, git, acikYaz }) {
   const kapi = useRef(null); kapi.current = (a) => { const d0 = yard.dAl(), e0 = E.etutAl(d0); if (e0 && e0.cihaz === cihaz) { if (a.eylem) { const f = eylemR.current[a.eylem]; f && f(); return; } setKur(null); setAcik(true); return; } if (a.eylem === "dugme") { const M = mac(); M && M.goster && M.goster(); const y = E.y84Al(d0).ayar, x = new Date(), h = x.getHours() + x.getMinutes() / 60; setKur(y.bas != null && y.bit - h > 0.75 ? { bas: Math.max(y.bas, Math.ceil(h * 12) / 12), bit: y.bit } : {}); return; } if (a.eylem) return; if (a.sure === 1) { const yl = (t) => String(t).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i"), k = a.ad ? dersler.find((q) => yl(q.ad).startsWith(yl(a.ad)) || yl(q.ad).includes(yl(a.ad))) : null; sureTut(a.pid || (k && k.pid)); return; } let q = { ...a }; if (a.saat) { const x = new Date(), h = x.getHours() + x.getMinutes() / 60; q = { ...a, ...a.saat, ...(a.saat.simdi ? { bas: h, bit: Math.min(24, a.saat.bit || h + a.saat.sure) } : {}) }; } setKur(q); };
   useEffect(() => etutKapisi((a) => kapi.current(a)), []); useEffect(() => { acikYaz && acikYaz(acik || !!kur); }, [acik, !!kur]);
   /* uygulama açıldığında program sürüyorsa salon kendiliğinden gelir */ useEffect(() => { if (burada) setAcik(true); }, []);
-  /* salonun sesi, ekranın açık kalması */ const gorunur = !!kur || (acik && burada); useEffect(() => { if (!gorunur) return; sesEtut({ gol: 0 }); return () => sesEtut(null); }, [gorunur]);
+  /* salonun sesi, ekranın açık kalması */ const gorunur = !!kur || (acik && burada); useEffect(() => { if (!gorunur) return; const f = () => sesEtut({ oda: Math.min(1.8, (muzikDurum().ortam.kutuphane || 0) * 2) }); sesEtut({ gol: 0 }); f(); const birak = muzikDinle(f); return () => { birak(); sesEtut(null); }; }, [gorunur]);
   useEffect(() => { if (!(acik && suruyor && ay.acikKal)) return; let k = null, bit = false; const al = async () => { try { if (!bit && document.visibilityState === "visible" && navigator.wakeLock) { k = await navigator.wakeLock.request("screen"); if (bit) k.release(); } } catch (x) {} }; al(); document.addEventListener("visibilitychange", al); const M = mac(); M && M.uyanik && M.uyanik(true); return () => { bit = true; document.removeEventListener("visibilitychange", al); try { k && k.release(); } catch (x) {} M && M.uyanik && M.uyanik(false); }; }, [acik, suruyor, ay.acikKal]);
   /* üst çubuktaki canlı süre */ const asQ = d.oyun && d.oyun.aktifSeans, asDk = asQ ? yard.odakAktifMs(asQ, now) / DK : 0, topDk = useMemo(() => bugunDk(d, bugun, api.uykuda), [d.antrenman, bugun]) + asDk; const s = e ? E.simdi(e, now) : null; const cAd = asQ ? bilgi(asQ) : null; useEffect(() => { canliYaz({ dk: Math.floor(topDk), on: asQ ? "ders" : suruyor && s && s.faz !== "once" ? "mola" : "", ad: cAd ? cAd.ad : "", renk: cAd ? cAd.renk : "#8dffac" }); });
 
