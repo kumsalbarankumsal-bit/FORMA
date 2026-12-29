@@ -259,3 +259,5 @@ export function BildirimPaneli({ kapat, git }) {
         {gecmis.length > 0 && <button type="button" className="el-cip" style={{ justifySelf: "start" }} onClick={() => { yaz(GECMIS, []); setGecmis([]); }}>Geçmişi temizle</button>}</div>}
     </div></div>;
 }
+/* etüt zilleri: uygulama arkadaysa haber verir */
+export function etutBildir(kat, o) { return [kat, o]; }

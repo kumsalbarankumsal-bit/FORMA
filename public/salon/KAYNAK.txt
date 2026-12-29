@@ -1,0 +1,12 @@
+HOCALAR KÜTÜPHANESİ · kaynaklar (v84)
+
+Salon, eşyalar, ışık ve bütün kareler bu depo için Blender'da kuruldu ve çizildi: arac/oda/salon.py (salon), arac/oda/insan.py (insanlar), arac/oda/salon_paket.py (web için paketleme). Dışarıdan hazır model, resim ya da doku kullanılmadı.
+İnsan bedenlerinin çıkış noktası MakeHuman'ın temel bedenidir (makehumancommunity.org). MakeHuman'dan çıkan modeller ve onlarla çizilen görüntüler CC0'dır; programın kendi dosyaları bu depoda yoktur.
+Masadaki hocalar uydurma kişilerdir (src/dunya/icerik/hocalar.js). Hiçbiri gerçek birine benzetilmedi.
+
+ders-*, mola-*  salonun iki hâli, dört ışık payı ayrı: lamba, gök, sabah güneşi, ikindi güneşi
+cam-*           pencere camının payı ve isimlik yazılarının gölgesi
+derin           derinlik (bulanıklık ve ışık huzmesi için)
+*.mp4           hocaların hareketi (aynı kareler, aynı ışık payları)
+yedek-*         üç boyutlu görüntü açılamayan cihazlarda görünen fotoğraf
+Değerler küp kök olarak saklanır: gerçek ışık = değer³ × src/dunya/veri/salon.json içindeki ölçek.
