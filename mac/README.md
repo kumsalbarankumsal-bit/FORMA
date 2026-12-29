@@ -7,11 +7,18 @@ Sayfa yine https://forma-beta-tawny.vercel.app/ adresiyle açılır, dosyaları 
 - `preload.js`: sayfaya `window.formaMac` köprüsünü açar: `durum(p)`, `goster()`, `on(cb)`, `surum`. Karşılığı `src/ib/bildirim.jsx` ve `src/App.jsx` (`eylemRef`).
 - `trayTemplate*.png`: menü çubuğu şablon simgesi.
 
+## Paketlemek (Mac gerekmez)
+
+```bash
+mac/paket/yap.sh . <çıktı klasörü>
+```
+Siteyi derler, Electron kabuğuna koyar, ad-hoc imzalar, DMG'yi yazar ve baştan açıp denetler (`denetim.txt`). Araçlar ilk seferde iner, özetleri `arac.sh` içinde. Sürümü tek yerden değiştirmek için: `python3 mac/paket/surum.py . --yaz <no> "<ad>" <ayGün>`.
+
 ## Paketlemek (Mac'te)
 
 ```bash
 npm run build && rm -rf mac/site && cp -r dist mac/site
-cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=82.0 --icon=forma.icns --overwrite
+cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=83.0 --icon=forma.icns --overwrite
 codesign --force --deep -s - FORMA-darwin-arm64/FORMA.app
 hdiutil create -volname FORMA -srcfolder FORMA-darwin-arm64/FORMA.app -ov -format UDZO FORMA.dmg
 ```

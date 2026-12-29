@@ -1,0 +1,3 @@
+import { useEffect, useRef, useState } from "react";
+/* kabı dolduran sabit oranlı kutu (varsayılan 1,6); ay: dikeyde hangi parça görünsün. [ref, { w, h, W, H, x, y }] */
+export function useKutu(ay = 0.5, bagli, oran = 1.6) { const r = useRef(null), [k, setK] = useState(null); useEffect(() => { const e = r.current; if (!e) return; const f = () => { const w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; const W = Math.max(w, h * oran), H = W / oran; setK({ w, h, W, H, x: (w - W) / 2, y: (h - H) * ay }); }; f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, [bagli]); return [r, k]; }

@@ -26,9 +26,9 @@ import { oran as cizimPiksel } from "./dunya/piksel.js";
    forma:save:v2 YALNIZCA OKUNUR — asla yazılmaz, asla silinmez.
    ══════════════════════════════════════════════════════════════ */
 
-const SURUM = "v82 · Deplasman";
-const YAPIM_ID = "TD-82-1228";
-const YAPIM_NO = 82;                        /* her sürümde artar — eski build tespiti için */
+const SURUM = "v83 · Gece Treni";
+const YAPIM_ID = "TD-83-1229";
+const YAPIM_NO = 83;                        /* her sürümde artar — eski build tespiti için */
 const KEY_YAPIM = "forma:td:enYuksekYapim";
 
 /* ── eski dağıtımı temizle: service worker + tarayıcı önbelleği ──
@@ -15501,6 +15501,7 @@ export default function App() {
   ibApi.yolEtap = YOL2_ETAP; ibApi.yolDurak = YOL2; ibApi.yolFaz = YOL2_FAZ; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekSec(v, d); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   /* dünyanın eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
+  ibApi.binaYard = { kelime: () => kelimeOzet(d, bugun).bekleyen.length, teslim: () => teslimOzet(d, bugun), haftaBas: haftaBas(bugun), lig: () => ligCanli(od.lig, od.gunluk) };
   ibApi.nateSor = async (gecmis, soru) => { try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };

@@ -214,6 +214,7 @@ export function bildirimMotoru({ al, y }) {
   };
 }
 
+/* mola bitti: uygulama arkadaysa bir kez haber verilir */ export const molaBildir = (govde) => { const A = bildirimAyar(); if (!A.acik || onde()) return; gonderHam({ baslik: "Tren peronda bekliyor", govde, etiket: "forma-mola" }, A); };
 export const bildirimDene = () => gonder({ baslik: "Deneme bildirimi", govde: "Bunu görüyorsan her şey çalışıyor.", etiket: "forma-deneme" }, "deneme", bildirimAyar());
 
 /* ── panel ── */

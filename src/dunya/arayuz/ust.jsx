@@ -6,7 +6,7 @@ export const Ic = ({ d, b = 23 }) => <svg width={b} height={b} viewBox="0 0 24 2
 export const sure = (n) => { n = Math.max(0, Math.round(n)); const h = Math.floor(n / 60), m = n % 60; return h ? `${h} sa${m ? ` ${m} dk` : ""}` : `${m} dk`; };
 const AYU = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]; export const tarihU = (t) => { const [, a, g] = t.split("-").map(Number); return `${g} ${AYU[a - 1]}`; }; export const say = (n) => n.toLocaleString("tr-TR");
 export const NAV = [["ana", "Masa"], ["kure", "Dünya"], ["oyuncular", "Soyunma odası"], ["plan", "Plan"], ["kupa", "Kupa"], ["dokuma", "Zirve"], ["kulupoda", "Kulüp"]];
-export const NAV_TEL = [["ana", "Masa"], ["kure", "Dünya"], ["plan", "Plan"], ["oyuncular", "Kadro"], ["dokuma", "Zirve"]];
+export const NAV_TEL = [["ana", "Masa"], ["kure", "Dünya"], ["plan", "Plan"], ["kulupoda", "Kulüp"], ["dokuma", "Zirve"]];
 /* dar ekranda takım adı ortasından kesilmesin: üç harf */ const kisa = (a) => String(a).replace(/[^\p{L} ]/gu, "").trim().slice(0, 3).toLocaleUpperCase("tr");
 export function UstBar({ m, ad, renk, filmAc, secili, sec, geriAl, geriSayi, pk, zilAc, okunmaz, paletAc, sesDegis, sesAcik, yer }) {
   return <div className="ms-ust">{m && !m.tatil ? <button type="button" className="ms-skor" onClick={() => filmAc()} aria-label={`${ad} ${m.biz}, ${m.rakip.ad} ${m.onlar}. Maçı izle`}><span style={{ "--k": renk[0] }}>{yer.dar ? kisa(ad) : ad}</span><b className="ms-g">{m.biz}–{m.onlar}</b><span style={{ "--k": m.rakip.renk }}>{yer.dar ? m.rakip.kod || kisa(m.rakip.ad) : m.rakip.ad}</span><i>{m.durum === "gecti" ? "bitti" : `${Math.max(1, Math.round(m.dakika))}'`}</i></button> : <span />}
