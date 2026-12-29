@@ -10,7 +10,7 @@ import hfs, pak, udif
 
 AD, KIMLIK, IKON = 'FORMA', 'com.baranca.forma', 'forma.icns'
 DILLER = {'tr', 'en'}                                                 # çatının dilleri: Türkçe ve yedek
-KABUK = ('main.js', 'preload.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png')
+KABUK = ('main.js', 'preload.js', 'kestirme.js', 'sayac.html', 'sayac-kopru.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png')
 
 
 def zipten(z, hedef):
@@ -78,6 +78,7 @@ def paketle(a, surum):
         p.update(CFBundleDisplayName=AD, CFBundleName=AD, CFBundleExecutable=AD, CFBundleIdentifier=KIMLIK, CFBundleIconFile=IKON,
                  CFBundleShortVersionString=surum, CFBundleVersion=surum, CFBundleDevelopmentRegion='tr', CFBundleLocalizations=['tr'],
                  LSApplicationCategoryType='public.app-category.education', NSHumanReadableCopyright='Baranca',
+                 CFBundleURLTypes=[{'CFBundleURLName': KIMLIK, 'CFBundleURLSchemes': ['forma'], 'CFBundleTypeRole': 'Viewer'}],   # forma://mola gibi adresler
                  LSAppNapIsDisabled=True,                             # pencere arkadayken seans sayacı, düdük ve hatırlatma gecikmesin
                  NSAppleEventsUsageDescription='Haftanın afişini masaüstü resmin yapmak için kullanılır. Yalnız sen düğmeye basınca çalışır.')
     plist(os.path.join(C, 'Info.plist'), ana)

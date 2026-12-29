@@ -3,7 +3,7 @@
    Hesap etut.js'te, zil ve kayıt etutKatman.jsx'te; burası gösterir ve seçtirir. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import S from "../veri/salon.json";
-import { salonKur } from "../sahne/salon.js";
+import { salonKur, YUZ } from "../sahne/salon.js";
 import * as E from "../etut.js";
 import { HOCA, DINLEN, OGLE_ON, hocaIs, molaSoz } from "../icerik/hocalar.js";
 import { cal } from "../ses.js";
@@ -13,7 +13,7 @@ import { MuzikPanel, MuzikDugme } from "./muzikPanel.jsx";
 import { sure } from "./ust.jsx";
 const { DK } = E, z2 = (n) => String(n).padStart(2, "0"), kis = (v, a, b) => Math.max(a, Math.min(b, v)); const KOK = import.meta.env.BASE_URL;
 export const TUR_AD = { hucumHareketleri: "Yeni konu", bitiricilik: "Soru çözümü", duranTop: "Tekrar", pasCalismasi: "Özet", macProvasi: "Deneme" };
-export const sayac = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000 - 0.02)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${z2(m)}:${z2(s % 60)}` : `${z2(m)}:${z2(s % 60)}`; };
+export const sayac = E.sayacYaz;
 const BUYUK = (s) => String(s || "").toLocaleUpperCase("tr"); const AYL = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GUNL = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"]; const tarihYaz = (t) => { const [y, a, g] = t.split("-").map(Number); return `${g} ${AYL[a - 1]} ${GUNL[new Date(y, a - 1, g).getDay()]}`; };
 
 /* ══ SALONDAKİ YAZILAR ══ tabela, program kartı, defter, isimlikler */
@@ -31,6 +31,9 @@ function kartCiz(c, w, h, q) {
 }
 function sayfaCiz(c, w, h, q) { c.textBaseline = "alphabetic"; c.textAlign = "left"; c.fillStyle = q.soluk ? "#7d8697" : "#1b2a55"; c.font = F(620, q.boy || 76, SH); let y = 130; if (q.ust) { c.save(); c.font = F(560, 50, SH); c.fillStyle = "#5c6680"; c.fillText(sigdir(c, q.ust, w - 90), 46, 92); c.restore(); y = 178; } sar(c, q.metin, w - 90, q.n || 4).forEach((t, i) => c.fillText(t, 46, y + i * (q.boy || 76) * 1.12)); }
 
+/* eğik yüzeyi düz resme oturtur: dört köşeden CSS dönüşümü. Taban ölçü 1920x1080 birimdir, kap ölçeği taşır */
+function yuzeyYer(ad) { const [w, h] = [YUZ[ad][2], YUZ[ad][3]], q = S.yuzey[{ skor: "skor", kart: "kart", sol: "defterSol", sag: "defterSag" }[ad]].map(([u, v]) => [u * 1920, v * 1080]); const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q; const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, bl = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / bl, k = (dx1 * dy3 - dx3 * dy1) / bl; const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3; return { width: w, height: h, transform: `matrix3d(${[a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map((n) => +n.toFixed(9)).join(",")})` }; }
+
 export function Salon({ mod, bula = 0, kara = 0, yak = 1, kalite, az, isik, hava, saat, dolu, yazi, kontrol }) {
   const kok = useRef(null), tv = useRef(null), O = useRef(null); const [yok, setYok] = useState(false), [hazir, setHazir] = useState(false); const yR = useRef(yazi); yR.current = yazi; const cizilen = useRef({});
   const yazdir = (hepsi) => { const o = O.current; if (!o) return; const y = yR.current, k = cizilen.current; for (const [ad, f] of [["skor", skorCiz], ["kart", kartCiz], ["sol", sayfaCiz], ["sag", sayfaCiz]]) { const j = y[ad] ? JSON.stringify(y[ad]) : ""; if (!hepsi && k[ad] === j) continue; k[ad] = j; o.yazi(ad, (c, w, h) => { if (y[ad]) f(c, w, h, y[ad]); }); } if (hepsi) for (const a in S.ad) o.yazi("ad:" + a, (c, w, h) => { c.fillStyle = "#1a130c"; c.textAlign = "center"; c.textBaseline = "middle"; let p = 46; c.font = F(720, p, BE); while (c.measureText(HOCA[a].ad).width > w - 26 && p > 26) { p -= 1; c.font = F(720, p, BE); } c.fillText(HOCA[a].ad, w / 2, h / 2 + 3); }); };
@@ -40,7 +43,10 @@ export function Salon({ mod, bula = 0, kara = 0, yak = 1, kalite, az, isik, hava
   useEffect(() => { yazdir(false); }); useEffect(() => { O.current && O.current.hal({ mod, aninda: !hazir }); }, [mod, hazir]); useEffect(() => { O.current && O.current.hal({ bula, kara, yak }); }, [bula, kara, yak]); useEffect(() => { O.current && O.current.hal({ dolu }); }, [dolu]);
   useEffect(() => { const h = hava ? { yagmur: hava.yg || 0, kar: hava.kr || 0, sis: hava.si || 0, bulut: { acik: 0.22, bulut: 0.62, sis: 0.8, cise: 0.85, yagmur: 0.95, saganak: 1, kar: 0.9, toz: 0.4 }[hava.id] ?? 0.35 } : { bulut: 0.35 }; O.current && O.current.hal({ hava: h }); }, [hava && hava.id]);
   useEffect(() => { O.current && O.current.hal({ saat: isik === "gece" ? 21.5 : isik === "gunduz" ? (saat < 12 ? 9.4 : 14.8) : saat }); }, [Math.floor(saat * 20), isik]);
-  return <div className="et-s" ref={kok} aria-hidden="true">{yok ? <><img src={`${KOK}salon/yedek-ders.webp`} alt="" /><img src={`${KOK}salon/yedek-mola.webp`} alt="" style={{ opacity: mod === "mola" ? 1 : 0 }} /></> : <canvas ref={tv} style={{ opacity: hazir ? 1 : 0, transition: "opacity 1s" }} />}</div>;
+  /* üç boyutlu görüntü yoksa salonun fotoğrafı durur; tabela, program kartı ve defter yine canlıdır */ const yk = useRef({}); useEffect(() => { const el = kok.current; if (!yok || !el) return; const f = () => { const w = el.clientWidth, h = el.clientHeight, u = w / h < 0.8 ? 62 : 0; el.style.setProperty("--yt", `${u}px`); el.style.setProperty("--ys", Math.max(w / 1920, (h - u) / 1080)); }; f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, [yok]);
+  useEffect(() => { if (!yok) return; let bit = false; const f = () => { if (bit) return; for (const [ad, ciz] of [["skor", skorCiz], ["kart", kartCiz], ["sol", sayfaCiz], ["sag", sayfaCiz]]) { const c = yk.current[ad]; if (!c) continue; const j = yR.current[ad] ? JSON.stringify(yR.current[ad]) : ""; if (c.j === j) continue; c.j = j; const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); if (j) ciz(g, c.width, c.height, yR.current[ad]); } }; f(); document.fonts.ready.then(() => { for (const k in yk.current) if (yk.current[k]) yk.current[k].j = null; f(); }); return () => { bit = true; }; });
+  if (yok) return <div className="et-s et-ys" ref={kok} aria-hidden="true"><div><img src={`${KOK}salon/yedek-ders.webp`} alt="" /><img src={`${KOK}salon/yedek-mola.webp`} alt="" style={{ opacity: mod === "mola" ? 1 : 0 }} />{["skor", "kart", "sol", "sag"].map((ad) => <canvas key={ad} ref={(c) => { yk.current[ad] = c; }} data-y={ad} width={YUZ[ad][2]} height={YUZ[ad][3]} style={{ transform: "none", ...yuzeyYer(ad) }} />)}</div></div>;
+  return <div className="et-s" ref={kok} aria-hidden="true">{yok ? null : <canvas ref={tv} style={{ opacity: hazir ? 1 : 0, transition: "opacity 1s" }} />}</div>;
 }
 
 /* ══ BÖLÜM ÇUBUĞU ══ */

@@ -1,15 +1,26 @@
-/* v74 · FORMA bildirim motoru.
-   Üç kaynak: (1) odak seansının canlı izi (saniyede bir), (2) ödül durumundaki değişimler (yarım dakikada bir; başka cihazdan
-   senkronla gelen değişimler dahil), (3) saate bağlı hatırlatmalar. Hepsi aynı kapıdan geçer: izin, kategori ayarı, uyku penceresi,
+/* v74, v84 · FORMA bildirim motoru.
+   Dört kaynak: (1) odak seansının canlı izi (saniyede bir), (2) ödül durumundaki değişimler (yarım dakikada bir; başka cihazdan
+   senkronla gelen değişimler dahil), (3) saate bağlı hatırlatmalar,
+   (4) haberci: uygulamanın kendi seçtiği haber (dunya/haberci.js). Etüt zillerini de etüt katmanı buradan duyurur (etutBildir). Hepsi aynı kapıdan geçer: izin, kategori ayarı, uyku penceresi,
    "uygulama öndeyse ödül bildirimi yok", odak sırasında biriktirme, saatlik sınır, günlük tekrar engeli.
    Ayrıca canlı gösterge: sekme başlığı; Mac uygulamasında menü çubuğu sayacı, Dock ilerleme çubuğu ve rozet. */
 import React, { useEffect, useState } from "react";
 import { ibAl, takvimHesap } from "./motor.js";
+import { etutAl, y84Al, simdi as etutSimdi, saatAdi, sayacYaz } from "../dunya/etut.js";
+import { pidBilgi } from "../dunya/beyin.js";
+import { muzikDurum, ISTASYON } from "../dunya/ses/calisma.js";
+import { CentikPaneli } from "../dunya/arayuz/centik.jsx";
+import { HGRUP, SIKLIK, adaylar, sec as haberSec, islendi, ogren } from "../dunya/haberci.js";
 
-const ANAHTAR = "forma:bildirim", GIDEN = "forma:bildirim:giden", IZ = "forma:bildirim:iz", ODAK = "forma:bildirim:odak", KUYRUK = "forma:bildirim:kuyruk", GECMIS = "forma:bildirim:gecmis", SAAT = "forma:bildirim:saat";
+const ANAHTAR = "forma:bildirim", GIDEN = "forma:bildirim:giden", IZ = "forma:bildirim:iz", ODAK = "forma:bildirim:odak", KUYRUK = "forma:bildirim:kuyruk", GECMIS = "forma:bildirim:gecmis", SAAT = "forma:bildirim:saat", AKIL = "forma:bildirim:akil";
 
 /* kategori listesi: panel bundan çizilir */
 export const BKAT = [
+  { grup: "Etüt", ac: "Program sürerken zilleri başka pencerede de duyurur. Her zil bir öncekinin yerine geçer." },
+  { id: "etutDers", ad: "Ders başlayınca", alt: "Kaçıncı ders, hangi konu, mola kaçta", v: true, odak: 1 },
+  { id: "etutMola", ad: "Mola başlayınca", alt: "Kaç dakika yazıldı, sırada ne var", v: true, odak: 1 },
+  { id: "etutCagri", ad: "Derse çağrı", alt: "Mola bitmeden bir dakika önce, ilk zilden beş dakika önce", v: true, odak: 1 },
+  { id: "etutBitti", ad: "Etüt bitince", alt: "Günün toplamı ve onay bekleyen dersler", v: true, odak: 1 },
   { grup: "Odak seansı", ac: "Seans sürerken, ekranın başka yerdeyken de haber verir." },
   { id: "odakHedef", ad: "Hedef süre dolunca", alt: "Seçtiğin süre tamamlanınca; istersen devam edersin", v: true, odak: 1 },
   { id: "odakOdul", ad: "Kaydedince ödül kazanacaksan", alt: "Seans, bir paket ya da sandık eşiğini geçince", v: true, odak: 1 },
@@ -31,11 +42,12 @@ export const BKAT = [
   { id: "yatis", ad: "Yatış saati", alt: "Yatıştan 15 dakika önce", v: true },
   { id: "hafta", ad: "Haftanın özeti", alt: "Pazar, yatıştan bir saat önce", v: true },
 ];
-const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", menuSayac: true, menuSkor: true, rozet: true, ilerleme: true, baslik: true,
+const VARS = { acik: false, ses: true, onde: false, biriktir: true, molaDk: 5, sabahSaat: "", tarihSaat: "05:00", calismaSaat: "06:00", checkinSaat: "19:00", akil: true, akilSik: "kararinda", ...Object.fromEntries(HGRUP.map(([id]) => ["h_" + id, true])), menuSayac: true, menuSkor: true, rozet: true, ilerleme: true, baslik: true,
   ...Object.fromEntries(BKAT.filter((k) => k.id).map((k) => [k.id, k.v])) };
 const oku = (k, v) => { try { const x = JSON.parse(window.localStorage.getItem(k)); return x == null ? v : x; } catch (e) { return v; } };
 const yaz = (k, v) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-export const bildirimAyar = () => ({ ...VARS, ...oku(ANAHTAR, {}) });
+/* Mac uygulamasında ayara hiç dokunulmadıysa açık gelir; bir kez kapatılırsa kapalı kalır */
+export const bildirimAyar = () => ({ ...VARS, ...(mac() ? { acik: true } : {}), ...oku(ANAHTAR, {}) });
 const ayarYaz = (A) => { yaz(ANAHTAR, A); try { window.dispatchEvent(new Event("forma-bildirim-ayar")); } catch (e) {} };
 const destek = () => typeof window !== "undefined" && "Notification" in window;
 const izinVar = () => destek() && Notification.permission === "granted";
@@ -48,10 +60,10 @@ const mac = () => (typeof window !== "undefined" && window.formaMac) || null;
 const onde = () => { try { return document.visibilityState === "visible" && document.hasFocus(); } catch (e) { return false; } };
 
 /* ── gönderim ── */
-async function gonderHam({ baslik, govde, etiket, hedef, kalici }, A) {
+async function gonderHam({ baslik, govde, etiket, hedef, kalici, haber }, A) {
   if (!izinVar()) return false;
   const ops = { body: govde || "", tag: etiket || "forma", renotify: true, silent: !A.ses, requireInteraction: !!kalici, icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "tr", data: { hedef: hedef || null } };
-  const git = () => { try { const M = mac(); if (M && M.goster) M.goster(); else window.focus(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-bildirim-git", { detail: hedef || null })); } catch (e) {} };
+  const git = () => { if (haber) yaz(AKIL, ogren(oku(AKIL, null), haber, "tik")); try { const M = mac(); if (M && M.goster) M.goster(); else window.focus(); } catch (e) {} try { window.dispatchEvent(new CustomEvent("forma-bildirim-git", { detail: hedef || null })); } catch (e) {} };
   /* masaüstünde (Mac uygulaması, tarayıcı) doğrudan; Android'de servis çalışanı gerekir */
   const android = /Android/i.test(navigator.userAgent || "");
   if (!android || mac()) { try { const n = new Notification(baslik, ops); n.onclick = () => { git(); n.close(); }; return true; } catch (e) {} }
@@ -85,7 +97,7 @@ export function bildirimMotoru({ al, y }) {
   }
 
   function odakIzle(A, d, bugun, od, ctx, now) {
-    const as = ctx.as; const st0 = oku(ODAK, {});
+    const as = ctx.as && ctx.as.etut ? null : ctx.as; const st0 = oku(ODAK, {});
     if (!as) {
       if (sonOdakId || st0.id) { /* seans bitti: biriken bildirimleri tek özet hâlinde ver */
         const q = oku(KUYRUK, []); yaz(KUYRUK, []); yaz(ODAK, {}); sonOdakId = null;
@@ -119,6 +131,7 @@ export function bildirimMotoru({ al, y }) {
     const B = od.bildirim || {}; const sb = (od.sandik && od.sandik.bekleyen) || []; const ac = od.sandik && od.sandik.acilis;
     const simdi = { paket: B.paket || 0, hazir: ac && ac.hazir ? ac.x.id : null, sandik: sb.map((x) => x.id), cark: B.cark || 0, gorev: B.gorev || 0, etk: B.etk || 0, surpriz: B.surpriz || 0, sezon: B.sezon || 0, yol: B.yol2 || 0 };
     const once = oku(IZ, null); yaz(IZ, simdi); if (!once) return;
+    if (ctx.etut) return;                     /* etüt sürerken kazanç mola ekranında ve fişte yazar */
     if (onde() && !A.onde) return;            /* uygulamaya bakıyorsan ekranda zaten görüyorsun */
     const l = []; const T = (t) => ((y.SANDIK_TUR || {})[t] || { ad: "Sandık", dk: 30 });
     if (simdi.hazir && simdi.hazir !== once.hazir) { const x = sb.find((q) => q.id === simdi.hazir); l.push(["sandik", { baslik: `${T(x && x.tur).ad} açılmaya hazır`, govde: "Aç ve içinden çıkanları gör.", hedef: { s: "sandik" } }]); }
@@ -157,7 +170,7 @@ export function bildirimMotoru({ al, y }) {
       return { baslik: l.some((x) => x.kalan === 0) ? "Bugün: " + l.find((x) => x.kalan === 0).ad : l.length === 1 ? "Yaklaşan tarih" : `${l.length} yaklaşan tarih`,
         govde: l.slice(0, 4).map((x) => `${x.ad}: ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün kaldı"}`).join("\n"), etiket: "forma-tarih", hedef: { ib: "takvim" }, kalici: l.some((x) => x.kalan <= 1) };
     });
-    b("calisma", s >= dk(A.calismaSaat) && gunDk === 0 && !ctx.as, () => ({ baslik: "Bugün henüz çalışma yok", govde: "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", etiket: "forma-calisma", hedef: { elle: 1 } }));
+    b("calisma", s >= dk(A.calismaSaat) && gunDk === 0 && !ctx.as && !ctx.etut && !y84Al(d).bek.length, () => ({ baslik: "Bugün henüz çalışma yok", govde: "Kısa bir seansla başla ya da yaptığın çalışmayı yaz.", etiket: "forma-calisma", hedef: { elle: 1 } }));
     b("seri", yt != null && s >= yt - 120 && s < yt && od && od.seri > 0 && !od.bugunYapildi && !ctx.as, () => ({ baslik: `${od.seri} günlük serin tehlikede`, govde: "Bugün tek bir kayıt seriyi korur. Yirmi beş dakika yeter.", etiket: "forma-seri", hedef: { odak: 1 }, kalici: true }));
     b("checkin", s >= dk(A.checkinSaat), () => { let ib; try { ib = ibAl(d); } catch (e) { return null; } if (ib.zihin.gun[bugun]) return null; return { baslik: "Bugün nasıldın?", govde: "IB panosunda tek dokunuşla günün kaydını gir.", etiket: "forma-checkin", hedef: { ib: "zihin" } }; });
     b("yatis", yt != null && s >= yt - 15 && s < yt && !ctx.as, () => ({ baslik: "Yatış saatine 15 dakika", govde: `Bugünü kapatma zamanı. Yarın ${r.kalkis || "sabah"} taze başlarsın.${gunDk ? ` Bugün ${sureYazi(gunDk)} çalıştın.` : ""}`, etiket: "forma-yatis" }));
@@ -171,24 +184,39 @@ export function bildirimMotoru({ al, y }) {
     });
   }
 
+  /* ── haberci: uygulama kendisi seçer ── günde birkaç kez, işine yarayacaksa; yoksa susar */
+  let akilBak = 0;
+  function akilIzle(A, x, ctx, now) {
+    const st0 = oku(AKIL, null) || { son: 0, gun: "", n: 0, tur: {} }; const son30 = ctx.as && st0.sonId && !st0.sonIs && ctx.as.bas - st0.son > 0 && ctx.as.bas - st0.son < 30 * 60000; if (son30) { yaz(AKIL, ogren(st0, st0.sonId, "is")); return; }
+    if (!A.acik || !A.akil || !izinVar() || ctx.uykuda || ctx.as || onde() || now - akilBak < 240000) return; akilBak = now; const K = SIKLIK[A.akilSik] || SIKLIK.kararinda; const g = oku(GECMIS, [])[0];
+    if (now - (st0.son || 0) < K.ara * 60000 || (st0.gun === x.bugun && st0.n >= K.gun) || (g && now - g.t < 35 * 60000)) return;
+    let l = adaylar({ ...x, now }); if (ctx.etut) l = l.filter((q) => q.id === "onay"); const h = haberSec(l, st0, { now, bugun: x.bugun, esik: K.esik, grup: (id) => A["h_" + id] !== false }); if (!h) return;
+    if (gonder({ baslik: h.baslik, govde: h.govde, etiket: "forma-haber", hedef: h.hedef, haber: h.id }, "akil", A)) yaz(AKIL, islendi(st0, h, { now, bugun: x.bugun }));
+  }
+
+  const x9g = () => { const x = al(); return x && x.gruplar; };
+  /* menü çubuğundan tek dokunuşla: son kurduğun saatler, gün geçmediyse */ const etutOneri = (d, now) => { const a = y84Al(d).ayar, t = new Date(now), h = t.getHours() + t.getMinutes() / 60; if (a.bas == null || !(a.bit - h > 0.75)) return null; const bas = Math.max(a.bas, Math.ceil(h * 12) / 12), y = (v) => `${String(Math.floor(v + 1e-6)).padStart(2, "0")}.${String(Math.round((v % 1) * 60) % 60).padStart(2, "0")}`; return { bas, bit: a.bit, ad: `${y(bas)}–${y(a.bit)}` }; };
   /* canlı gösterge: sekme başlığı + Mac menü çubuğu, Dock ilerlemesi, rozet */
   function canli(A, d, bugun, od, ctx, now, x9) {
-    const as = ctx.as; let metin = null, oran = -1, kisa = "";
-    if (as) {
+    const as = ctx.as; let metin = null, oran = -1, kisa = "", ek = null; const pAd = (pid) => { try { return pidBilgi(d, x9g(), pid).ad; } catch (q) { return "Ders"; } };
+    const e = ctx.etut; if (e) { /* etüt: ders de mola da sayılır, sıradaki de yazar */
+      const s = etutSimdi(e, now), ders = s.faz === "ders", sd = s.sonrakiDers || (s.faz === "once" ? e.blok[0] : null); const AD = { once: "İlk zil", mola: "Mola", ogle: "Öğle arası", kapanis: "Gün kapanışı", cagri: "Mola bitti" }; const ad = ders ? pAd(s.b.pid) : AD[s.faz] || "Etüt";
+      metin = s.faz === "cagri" ? "hazır" : s.kalan == null ? sayacYaz(s.gecen) : sayacYaz(s.kalan); oran = s.kalan == null ? -1 : Math.max(0, Math.min(1, s.oran || 0)); kisa = ders ? ad.split(" ")[0].slice(0, 8) : s.faz === "once" ? "İlk zil" : s.faz === "ogle" ? "Öğle" : "Mola"; ek = { faz: s.faz, ad, sonra: sd ? `${saatAdi(sd.bas)} ${pAd(sd.pid)}` : "", bit: s.b && s.b.bit ? saatAdi(s.b.bit) : "", renk: ders ? (() => { try { return pidBilgi(d, x9g(), s.b.pid).renk; } catch (q) { return "#ffb24d"; } })() : "#8dffac" };
+    } else if (as) {
       const aktif = y.odakAktifMs(as, now), hedefMs = (Number(as.hedef) || 50) * 60000; const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
-      kisa = (p.kisaAd || p.ad || "Odak").split(" ")[0].slice(0, 8);
+      kisa = pAd(p.id).split(" ")[0].slice(0, 8);
       if (ctx.durakli) { const pb = as.duraklar[as.duraklar.length - 1][0]; metin = `❚❚ ${sayac(now - pb)}`; }
       else metin = aktif < hedefMs ? sayac(hedefMs - aktif) : `+${sayac(aktif - hedefMs)}`;
       oran = Math.min(1, aktif / hedefMs);
     }
     if (typeof document !== "undefined") {
       if (eskiBaslik == null) eskiBaslik = document.title;
-      const t = as && A.baslik ? `${ctx.durakli ? "" : "◉ "}${metin} · ${ctx.ders} — FORMA` : eskiBaslik; if (document.title !== t) document.title = t;
+      const t = ek && A.baslik ? `${ek.faz === "ders" ? "◉ " : ""}${metin} · ${ek.ad}${ek.faz !== "ders" && ek.sonra ? `, sonra ${ek.sonra}` : ""} — FORMA` : as && A.baslik ? `${ctx.durakli ? "" : "◉ "}${metin} · ${ctx.ders} — FORMA` : eskiBaslik; if (document.title !== t) document.title = t;
     }
     const M = mac(); if (!M || !M.durum) return;
     const B = (od && od.bildirim) || {}; const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0);
     let sonraki = null; try { const x = takvimHesap(ibAl(d), bugun).acik.find((q) => q.tur !== "diger"); if (x) sonraki = `${x.ad} · ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün"}`; } catch (e) {}
-    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders } : null, rozet: A.rozet && odul ? String(odul) : "",
+    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: ek ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: false, ders: ek.ad, etut: 1, faz: ek.faz, sonra: ek.sonra, bit: ek.bit, sayi: metin, renk: ek.renk } : as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders, sayi: metin, renk: "#ffb24d" } : null, muzik: (() => { const m = muzikDurum(); return { calan: !!m.calan, id: m.id, ad: m.ist ? m.ist.ad : "", parca: m.calan && m.parca ? m.parca.ad : "" }; })(), ist: ISTASYON.map((q) => [q.id, q.ad]), oneri: !ek && !as ? etutOneri(d, now) : null, rozet: A.rozet && odul ? String(odul) : "",
       bilgi: [`Bugün ${sureYazi(od ? od.bugunDkTop || od.bugunDk || 0 : 0)}${od && od.seri ? ` · seri ${od.seri} gün` : ""}`, odul ? `${odul} ödül bekliyor` : null, sonraki ? `Sıradaki: ${sonraki}` : null].filter(Boolean) };
     const j = JSON.stringify(paket); if (j !== sonMac) { sonMac = j; try { M.durum(paket); } catch (e) {} }
   }
@@ -200,27 +228,42 @@ export function bildirimMotoru({ al, y }) {
     const as = d.oyun && d.oyun.aktifSeans; const durakli = as ? y.odakDurakli(as) : false;
     let uykuda = false; try { uykuda = y.gecSaatMi(t.getHours(), r); } catch (e) {}
     const p = as ? (d.oyuncular || []).find((q) => q.id === as.pid) : null;
-    const ctx = { as, durakli, uykuda, r, s: t.getHours() * 60 + t.getMinutes(), ders: p ? p.ad : "Odak" };
+    const e0 = etutAl(d), etut = e0 && !e0.bitti && now < (e0.bit || now + 1) + 600000 ? e0 : null; const ctx = { as, durakli, uykuda, r, etut, s: t.getHours() * 60 + t.getMinutes(), ders: p ? (() => { try { return pidBilgi(d, x.gruplar, p.id).ad; } catch (e) { return p.ad; } })() : "Odak" };
     let od = null; if (as || tam || mac()) { try { od = y.oyunDurum(d, bugun); } catch (e) {} }
     try { odakIzle(A, d, bugun, od, ctx, now); } catch (e) {}
-    if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} }
+    if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} try { akilIzle(A, x, ctx, now); } catch (e) { console.error("haberci", e); } }
     try { canli(A, d, bugun, od, ctx, now, x.mac || null); } catch (e) {}
   }
   let iv = null, n = 0;
   return {
-    basla() { if (iv) return; setTimeout(() => { sonTam = Date.now(); tik(true); }, 6000); iv = setInterval(() => { let as = null; try { const x = al(); as = x && x.d && x.d.oyun && x.d.oyun.aktifSeans; } catch (e) {} n++; const tam = Date.now() - sonTam > 30000; if (tam) sonTam = Date.now(); if (as || tam || n % 5 === 0) tik(tam); }, 1000); },
+    basla() { if (iv) return; setTimeout(() => { sonTam = Date.now(); tik(true); }, 6000); iv = setInterval(() => { let as = null; try { const x = al(); as = x && x.d && ((x.d.oyun && x.d.oyun.aktifSeans) || (etutAl(x.d) && !etutAl(x.d).bitti)); } catch (e) {} n++; const tam = Date.now() - sonTam > 30000; if (tam) sonTam = Date.now(); if (as || tam || n % 5 === 0) tik(tam); }, 1000); },
     dur() { clearInterval(iv); iv = null; },
     simdi() { sonTam = Date.now(); tik(true); },
   };
 }
 
+/* etüt zilleri: uygulama arkadaysa haber verir; hepsi aynı etiketi taşır, yenisi eskisinin yerine geçer */
+const ZIL = {
+  etutIlk: ["etutCagri", (o) => ["Beş dakika sonra ilk zil", `${o.ders}, ${o.saat}. Suyunu al, masana geç.`]],
+  etutDers: ["etutDers", (o) => [o.n > 1 ? `${o.no}. ders: ${o.ders}` : `Ders başladı: ${o.ders}`, [o.konu ? `Konu: ${o.konu}` : null, o.saat ? `Mola ${o.saat}` : "Süren kaydediliyor"].filter(Boolean).join(". ") + "."]],
+  etutMola: ["etutMola", (o) => [`Mola: ${o.dk} dakika`, [o.yazilan ? `${o.ders}: ${o.yazilan} dakika yazıldı` : o.soru ? `${o.ders} onayını bekliyor: masada mıydın?` : null, o.sonra ? `${o.saat} ${o.sonra}` : null].filter(Boolean).join(". ").replace(/\?\. /, "? ")]],
+  etutOgle: ["etutMola", (o) => [`Öğle arası: ${o.dk} dakika`, [o.yazilan ? `${o.ders}: ${o.yazilan} dakika yazıldı` : null, o.sonra ? `${o.saat} ${o.sonra}` : null].filter(Boolean).join(". ")]],
+  etutCagri: ["etutCagri", (o) => (o.kendi ? ["Mola bitti", "Defterin açık. Oturunca dersi başlat."] : [`Bir dakika sonra ${o.sonra}`, `${o.konu ? `${o.konu}. ` : ""}Masana dön, zil ${o.saat} çalacak.`])],
+  etutKapanis: ["etutMola", (o) => ["Dersler bitti", `${o.dk ? `Bugün ${sureYazi(o.dk)} yazıldı. ` : ""}Yarının ilk işini yaz, defteri kapat.`]],
+  etutBitti: ["etutBitti", (o) => [o.dk ? `Etüt bitti: ${sureYazi(o.dk)}` : "Etüt bitti", `${o.n > 1 && o.ok ? (o.ok >= o.n ? `${o.n} dersin hepsi yazıldı. ` : `${o.n} dersin ${o.ok} tanesi yazıldı. `) : ""}${o.bek ? `${o.bek} ders onayını bekliyor.` : "Fişin masada."}`]],
+};
+export function etutBildir(ne, o) { const A = bildirimAyar(), z = ZIL[ne]; if (!z || !A.acik || !A[z[0]] || !izinVar() || (onde() && !A.onde)) return false; const [baslik, govde] = z[1](o); return gonder({ baslik, govde, etiket: "forma-etut", hedef: { etut: 1 } }, z[0], A, { odak: true }); }
+/* kurulum ekranı: zil başka penceredeyken de duyulsun mu */
+export const bildirimAcik = () => { const A = bildirimAyar(); return !destek() ? null : A.acik && izinVar(); };
+export async function bildirimAc() { if (!destek()) return false; let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} } if (p !== "granted") return false; ayarYaz({ ...bildirimAyar(), acik: true }); return true; }
 /* mola bitti: uygulama arkadaysa bir kez haber verilir */ export const molaBildir = (govde) => { const A = bildirimAyar(); if (!A.acik || onde()) return; gonderHam({ baslik: "Tren peronda bekliyor", govde, etiket: "forma-mola" }, A); };
 export const bildirimDene = () => gonder({ baslik: "Deneme bildirimi", govde: "Bunu görüyorsan her şey çalışıyor.", etiket: "forma-deneme" }, "deneme", bildirimAyar());
 
 /* ── panel ── */
-export function BildirimPaneli({ kapat, git }) {
+export function BildirimPaneli({ kapat, git, al }) {
   const [A, setA] = useState(bildirimAyar); const [izin, setIzin] = useState(destek() ? Notification.permission : "yok"); const [sek, setSek] = useState("ayar");
-  const [gecmis, setGecmis] = useState(() => oku(GECMIS, []));
+  const [gecmis, setGecmis] = useState(() => oku(GECMIS, [])); const [ne, setNe] = useState(null);
+  /* şu an elinde olan bütün haberler, puan sırasıyla: neyi neden söylediği açık olsun */ const neDer = () => { if (ne) { setNe(null); return; } const x = al && al(); if (!x) { setNe([]); return; } const now = Date.now(); const l = adaylar({ ...x, now }).filter((q) => A["h_" + q.grup] !== false).sort((a, b) => b.puan - a.puan); setNe(l.map((q) => ({ id: q.id + (q.alt || ""), h: haberSec([{ ...q, sogu: 0, alt: null }], null, { now, bugun: x.bugun }) })).filter((q) => q.h)); };
   useEffect(() => { const f = () => setGecmis(oku(GECMIS, [])); window.addEventListener("forma-bildirim-gecmis", f); return () => window.removeEventListener("forma-bildirim-gecmis", f); }, []);
   const u = (p) => { const y = { ...A, ...p }; setA(y); ayarYaz(y); };
   useEffect(() => { const f = (e) => { if (e.key === "Escape") kapat(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [kapat]);
@@ -238,8 +281,14 @@ export function BildirimPaneli({ kapat, git }) {
         : izin === "denied" ? <div className="el-not">Bildirim izni kapalı. Sistem Ayarları › Bildirimler'den FORMA'ya (ya da tarayıcına) izin ver, sonra bu pencereyi yeniden aç.</div>
         : !aktif ? <button type="button" className="el-kaydet" onClick={ac}>Bildirimleri aç</button>
         : <div className="el-alt" style={{ borderTop: "none", paddingTop: 0 }}><span className="el-not el-iyi">Bildirimler açık</span><span style={{ display: "flex", gap: 8 }}><button type="button" className="el-cip" onClick={bildirimDene}>Deneme gönder</button><button type="button" className="el-cip" onClick={() => u({ acik: false })}>Hepsini kapat</button></span></div>}
-      <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
+      <div className="el-cipler" role="tablist"><button type="button" role="tab" className="el-cip" aria-pressed={sek === "ayar"} aria-selected={sek === "ayar"} onClick={() => setSek("ayar")}>Ayarlar</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "centik"} aria-selected={sek === "centik"} onClick={() => setSek("centik")}>Çentik ve menü çubuğu</button><button type="button" role="tab" className="el-cip" aria-pressed={sek === "gecmis"} aria-selected={sek === "gecmis"} onClick={() => setSek("gecmis")}>Geçmiş{gecmis.length ? ` (${gecmis.length})` : ""}</button></div>
       {sek === "ayar" && <div style={{ display: "grid", gap: 0 }}>
+        <div><span className="el-etk" style={{ marginBottom: 2, fontSize: 22, marginTop: 14 }}>Dilediğince</span><small style={{ color: "#454b58" }}>FORMA günün gidişine bakar, işine yarayacak bir şey bulursa yazar, bulamazsa susar. Bastığın ve ardından çalıştığın türleri daha çok gönderir. Ders sürerken yazmaz.</small></div>
+        <Anahtar k="akil" ad="FORMA kendi seçsin" alt="Ders önerisi, yaklaşan gol, hatırlama sorusu, rekor, unutulan ders" />
+        {A.akil && <><div className="el-cipler" role="radiogroup" aria-label="Ne sıklıkta" style={{ margin: "4px 0 2px" }}>{Object.entries(SIKLIK).map(([id, q]) => <button key={id} type="button" role="radio" className="el-cip" aria-checked={A.akilSik === id} aria-pressed={A.akilSik === id} onClick={() => u({ akilSik: id })}>{q.ad}</button>)}</div><small style={{ color: "#454b58" }}>{(SIKLIK[A.akilSik] || SIKLIK.kararinda).not}.</small>
+          {HGRUP.map(([id, ad, alt]) => <Anahtar key={id} k={"h_" + id} ad={ad} alt={alt} />)}
+          <div style={{ marginTop: 10 }}><button type="button" className="el-cip" aria-expanded={!!ne} onClick={neDer}>{ne ? "Listeyi kapat" : "Şu an ne derdi?"}</button></div>
+          {ne && <div className="el-liste" data-haber="1">{ne.length ? ne.map(({ id, h }) => <button key={id} type="button" className="el-satir" data-id={h.id} style={{ border: "none", textAlign: "left", cursor: h.hedef ? "pointer" : "default", color: "inherit", font: "inherit" }} onClick={() => { if (h.hedef && git) { kapat(); git(h.hedef); } }}><span><b style={{ fontWeight: 700 }}>{h.baslik}</b><br /><small>{h.govde}</small></span></button>) : <div className="el-not" style={{ color: "#454b58" }}>Şu an söyleyecek yararlı bir şeyi yok, susardı.</div>}</div>}</>}
         {BKAT.map((k, i) => k.grup ? <div key={"g" + i} style={{ marginTop: i ? 8 : 0 }}><span className="el-etk" style={{ marginBottom: 2, fontSize: 22, marginTop: 14 }}>{k.grup}</span><small style={{ color: "#454b58" }}>{k.ac}</small></div>
           : <Anahtar key={k.id} k={k.id} ad={k.ad} alt={k.alt} ek={k.saat ? saatGirdi(k.saat) : k.mola ? <select className="el-girdi" style={{ width: 110, minHeight: 46 }} value={A.molaDk} aria-label="Mola süresi" onChange={(e) => u({ molaDk: Number(e.target.value) })}>{[3, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m} dk</option>)}</select> : null} />)}
         {!A.sabahSaat && <small style={{ color: "#454b58" }}>Sabah brifingi saati boşsa kalkış saatinden 30 dakika sonra gelir.</small>}
@@ -253,11 +302,10 @@ export function BildirimPaneli({ kapat, git }) {
           <Anahtar k="ilerleme" ad="Dock simgesinde ilerleme çubuğu" alt="Seans hedefe yaklaştıkça dolar" />
           <Anahtar k="rozet" ad="Dock rozeti" alt="Toplanmayı bekleyen ödül sayısı" /></>}
       </div>}
+      {sek === "centik" && <CentikPaneli />}
       {sek === "gecmis" && <div className="el-liste">{gecmis.length ? gecmis.map((g) => <button key={g.id} type="button" className="el-satir" style={{ border: "none", textAlign: "left", cursor: g.hedef ? "pointer" : "default", color: "inherit", font: "inherit" }} onClick={() => { if (g.hedef && git) { git(g.hedef); kapat(); } }}>
           <span><b style={{ fontWeight: 700 }}>{g.baslik}</b><br /><small style={{ whiteSpace: "pre-line" }}>{g.govde}</small></span><small style={{ whiteSpace: "nowrap" }}>{zaman(g.t)}</small></button>)
         : <div className="el-not" style={{ color: "#454b58" }}>Henüz bildirim gönderilmedi.</div>}
         {gecmis.length > 0 && <button type="button" className="el-cip" style={{ justifySelf: "start" }} onClick={() => { yaz(GECMIS, []); setGecmis([]); }}>Geçmişi temizle</button>}</div>}
     </div></div>;
 }
-/* etüt zilleri: uygulama arkadaysa haber verir */
-export function etutBildir(kat, o) { return [kat, o]; }

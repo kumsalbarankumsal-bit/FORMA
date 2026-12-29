@@ -19,6 +19,7 @@ export const saatAdi = (ms) => { const x = new Date(ms); return `${z2(x.getHours
 /* 9.5 → o günün 09.30'u */
 export const saatMs = (gun, saat) => { const [y, a, g] = gun.split("-").map(Number); return new Date(y, a - 1, g, 0, Math.round(saat * 60)).getTime(); };
 export const saatOku = (s) => { const m = /^(\d{1,2})[.:](\d{2})$/.exec(String(s || "").trim()); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) + Number(m[2]) / 60 : null; };
+/* 24:13 ya da 1:02:09 */ export const sayacYaz = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000 - 0.02)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), z = (n) => String(n).padStart(2, "0"); return h ? `${h}:${z(m)}:${z(s % 60)}` : `${z(m)}:${z(s % 60)}`; };
 export const saatYazi = (h) => `${z2(Math.floor(h + 1e-6))}:${z2(Math.round((h % 1) * 60) % 60)}`;
 
 /* ══ KAYIT ══ */

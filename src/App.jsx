@@ -20,9 +20,10 @@ import { SesYazi, SesAyari } from "./dunya/arayuz/ses.jsx";
 import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl, olcekSec } from "./ib/cozunurluk.jsx";
 import { oran as cizimPiksel } from "./dunya/piksel.js";
 import { etutAl, etutKoru, saatAraligi, saatYazi } from "./dunya/etut.js";
+import { adresOku } from "./dunya/adres.js";
 import { etutAc } from "./dunya/etutHat.js";
 import { EtutKatmani } from "./dunya/arayuz/etutKatman.jsx";
-import { muzikDurum, muzikDur, muzikCal, muzikDinle, disBagla, ISTASYON as MUZIK_IST } from "./dunya/ses/calisma.js";
+import { muzikDurum, muzikDur, muzikCal, muzikIleri, muzikDinle, disBagla, ISTASYON as MUZIK_IST } from "./dunya/ses/calisma.js";
 
 /* ══════════════════════════════════════════════════════════════
    FORMA — TEKNİK DİREKTÖR EDİSYONU · v7 "Kulüp"
@@ -15485,7 +15486,7 @@ export default function App() {
       (kaydet.sessiz || kaydet)({ ...d, oyun: { ...d.oyun, ritimGecmis: yeni } }); } catch (e) {} }, [d && d.ayarlar && d.ayarlar.ritim, bugun]);
   /* Arena · oyun katmanı — aynı kayıt nesnesi için önbellekten döner */
   const od = useMemo(() => (d ? oyunDurum(d, bugun) : null), [d, bugun]);
-  const etutYard = useMemo(() => ({ dAl: () => dRef.current, odakBaslat, odakBitir, odakVazgec, odakAktifMs, konuUygula: elleYardim.konuUygula, oyunDurum, raporKazanc, arena: ARENA_BAYRAK }), []);
+  const etutYard = useMemo(() => ({ dAl: () => dRef.current, odakBaslat, odakBitir, odakVazgec, odakAktifMs, odakDurakli, konuUygula: elleYardim.konuUygula, oyunDurum, raporKazanc, arena: ARENA_BAYRAK }), []);
   useMemo(() => { if (!d) return; ibApi.uykuda = (s, t) => { const h = seansSaati(s, t); if (h == null) return false; const z = ritimZaman(d)(t); return saatAraliktaMi(h, z.u0, z.u1); }; ibApi.ritim = (t) => ritimZaman(d)(t); ibApi.uykuHedef = (t) => ritimZaman(d)(t).uykuHedef; ibApi.uyku = d.uyku; try { ibApi.sa = seansAnaliz(d); ibApi.gruplar = dersGruplari(d); ibApi.kh = khAgac(d, bugun); if (!ibApi.havuz) { ibApi.havuz = kulupHavuzu().map((k) => ({ ...k, ulkeAd: (ULKELER[k.ulke] || {}).ad || "" })); ibApi.kulupGec = kulupGec; ibApi.kulupBilgi = kulupBilgi; } } catch (e) { ibApi.sa = ibApi.sa || { gun: {} }; ibApi.gruplar = ibApi.gruplar || {}; ibApi.kh = ibApi.kh || { dersler: [] }; } }, [d, bugun]);
   const dunya = useDunya(d, bugun, ibApi, simdi);
   if (yuk || !d) return <Acilis />;
@@ -15498,14 +15499,15 @@ export default function App() {
     if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
     if (h.s) { modYaz("forma"); git(h.s, h.a); return; } if (h.mac) { modYaz("forma"); setDunyaEylem({ mac: 1, k: now }); return; }
     if (h.ib) { git("ib", h.ib); return; }
-    if (h.etut) { modYaz("forma"); etutAc(h.etut === 1 ? {} : h.etut); return; } if (h.muzik) { if (h.muzik === 1) muzikDegis(); else muzikCal(h.muzik); return; }
+    if (h.etut) { if (!h.etut.eylem) modYaz("forma"); etutAc(h.etut === 1 ? {} : h.etut); return; } if (h.muzik) { if (h.muzik === 1) muzikDegis(); else if (h.muzik === 2) muzikIleri(); else muzikCal(h.muzik); return; }
+    if (h.adres) { const a = adresOku(h.adres); if (!a) return; if (a.goster && window.formaMac) window.formaMac.goster(); eylemRef.current(a); return; }
     if (h.odak) { odakAc({}); return; }
     if (h.duraklat || h.surdur) { const as = dd.oyun && dd.oyun.aktifSeans; if ((as && as.etut) || (!as && etutAl(dd))) { etutAc({ eylem: as ? "mola" : "don" }); return; } if (!as) return; const y = odakDurakli(as) ? odakSurdur(dd, now) : odakDuraklat(dd, now); if (y !== dd) { (kaydet.sessiz || kaydet)(y); Ses.cal("tik"); } return; }
     if (h.elle) { setElle({}); return; } if (h.zil) { setZil(true); return; } if (h.coz) { setCoz(true); return; } if (h.mod) { modDegis(h.mod === "ib" || h.mod === "forma" ? h.mod : undefined); return; }
   };
   /* menü çubuğundaki skor: haftanın maçı tek satırda */
   const macSkor = (() => { try { const m = dunya.sz && dunya.sz.bu && dunya.sz.bu.mac; if (!m || m.tatil) return null; const ad = (d.kulup && d.kulup.ad) || "FORMA"; const k = (s) => String(s).replace(/[^\p{L}]/gu, "").slice(0, 3).toLocaleUpperCase("tr"); return { metin: `${k(ad)} ${m.biz}–${m.onlar} ${m.rakip.kod || k(m.rakip.ad)}`, satir: `${ad} ${m.biz}–${m.onlar} ${m.rakip.ad}${m.durum === "gecti" ? "" : ` · ${Math.max(1, Math.round(m.dakika))}. dakika`}` }; } catch (e) { return null; } })();
-  bildirimD.current = { d, bugun, mac: macSkor };
+  bildirimD.current = { d, bugun, mac: macSkor, H: dunya.H, sz: dunya.sz, kh: ibApi.kh, gruplar: ibApi.gruplar, uykuda: ibApi.uykuda, ritim: ibApi.ritim };
   ibApi.yolEtap = YOL2_ETAP; ibApi.yolDurak = YOL2; ibApi.yolFaz = YOL2_FAZ; ibApi.ad = d.ayarlar && d.ayarlar.adSoyad && d.ayarlar.adSoyad !== "Teknik Direktör" ? d.ayarlar.adSoyad : ""; ibApi.grafik = grafikAl(d); ibApi.sakin = d.ayarlar && d.ayarlar.hareket === false; ibApi.odakAc = odakAc; ibApi.elleAc = (a) => setElle(a || {}); ibApi.zilAc = () => setZil(true); ibApi.olcek = olcekE; ibApi.olcekYaz = (v) => olcekSec(v, d); ibApi.cozAc = () => setCoz(true); ibApi.ses = (n) => Ses.cal(n); ibApi.formaGit = (s, a) => { modYaz("forma"); git(s, a); };
   /* dünyanın eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
@@ -15568,7 +15570,7 @@ export default function App() {
   return (
     <div style={{ ...T.kok, zoom: olcekE, "--olcek": olcekE }} className={`pes-kok ar-kok gq-${grafikAl(d)}`} data-arena-kok="1">
       <style>{FORMA73_CSS + ELLE_CSS + COZ_CSS + PALET_CSS + SK_CSS}</style>
-      {zil && <BildirimPaneli kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
+      {zil && <BildirimPaneli al={() => bildirimD.current} kapat={() => setZil(false)} git={(h) => eylemRef.current && eylemRef.current(h)} />}
       {coz && <Cozunurluk d={d} kaydet={kaydet} kapat={() => setCoz(false)} mac={typeof window !== "undefined" && !!window.formaMac} />}
       {olcekOnay && <OlcekOnay onay={olcekOnay} olcek={olcekE} kapat={() => setOlcekOnay(null)} />}
       {elle && <ElleSeans d={d} bugun={bugun} on={elle} kaydet={kaydet} kapat={() => setElle(null)} yardim={elleYardim} />}<Stil /><ArenaStil vurgu={vurguAl(d)} /><ArenaStil2 /><FxKok d={d} />

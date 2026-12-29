@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>FORMA sayaç</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+/* her pencerenin üstünde duran küçük tabela: halka, kalan süre, dersin adı, sırada ne var */
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-user-select: none; user-select: none; cursor: default; }
+.k { position: absolute; inset: 6px; display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 0 10px 0 11px; background: #06080df2; color: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #ffffff24, 0 6px 14px #0007; -webkit-app-region: drag; } .k[data-m="1"] { background: #0a1f14f5; }
+svg { width: 46px; height: 46px; transform: rotate(-90deg); } circle { fill: none; stroke-width: 5.5; } .iz { stroke: #ffffff26; } .y { stroke: var(--r, #ffb24d); stroke-linecap: butt; transition: stroke-dashoffset .9s linear; }
+.s b { display: block; font-size: 25px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .s span { display: block; margin-top: 4px; font-size: 14.5px; line-height: 1.15; color: #d5dae6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.d { display: flex; gap: 6px; -webkit-app-region: no-drag; } button { width: 38px; height: 38px; border: 0; border-radius: 12px; background: #ffffff1c; color: #fff; display: grid; place-items: center; cursor: default; } button:hover { background: #ffffff38; } button svg { width: 18px; height: 18px; transform: none; fill: currentColor; } .kapa { display: none; } body:hover .kapa { display: grid; }
+@media (prefers-reduced-motion: reduce) { .y { transition: none; } }
+</style></head>
+<body><div class="k" id="k"><svg viewBox="0 0 46 46" aria-hidden="true"><circle class="iz" cx="23" cy="23" r="18.5"/><circle class="y" id="y" cx="23" cy="23" r="18.5"/></svg><div class="s"><b id="t" role="timer">00:00</b><span id="a"></span></div>
+<div class="d"><button id="b" title="Mola ver"></button><button id="g" title="FORMA'yı aç"><svg viewBox="0 0 18 18"><path d="M3 3h5v2H5v8h8v-3h2v5H3zM10 3h5v5h-2V6.4L8.700 10.700 7.300 9.300 11.600 5H10z"/></svg></button><button class="kapa" id="x" title="Sayacı kapat"><svg viewBox="0 0 18 18"><path d="M4.200 5.600 5.600 4.200 9 7.600l3.400-3.400 1.400 1.400L10.400 9l3.400 3.400-1.400 1.400L9 10.400l-3.400 3.400-1.400-1.400L7.600 9z"/></svg></button></div></div>
+<script>
+const C = 2 * Math.PI * 18.5, $ = (i) => document.getElementById(i), DUR = '<svg viewBox="0 0 18 18"><path d="M4 3h3.500v12H4zM10.500 3H14v12h-3.500z"/></svg>', DON = '<svg viewBox="0 0 18 18"><path d="M5 2.800 15 9 5 15.200z"/></svg>'; $("y").style.strokeDasharray = C;
+let son = ""; window.sayac.al((o) => { const m = o.etut ? o.faz !== "ders" : !!o.durakli; $("t").textContent = String(o.sayi || "").replace("❚❚ ", ""); $("a").textContent = m && o.sonra ? "Sonra " + o.sonra : o.ders + (o.etut && o.bit && !m ? ", mola " + o.bit : ""); $("a").title = $("a").textContent; $("k").dataset.m = m ? 1 : 0; $("k").style.setProperty("--r", m ? "#8dffac" : o.renk || "#ffb24d"); $("y").style.strokeDashoffset = C * (1 - Math.max(0, Math.min(1, o.oran < 0 ? 0 : o.oran))); const h = m ? "don" : "mola"; if (h !== son) { son = h; $("b").innerHTML = m ? DON : DUR; $("b").title = m ? (o.etut ? "Derse dön" : "Sürdür") : o.etut ? "Mola ver" : "Duraklat"; } });
+$("b").onclick = () => window.sayac.is("dugme"); $("g").onclick = () => window.sayac.is("ac"); $("x").onclick = () => window.sayac.is("kapat");
+</script></body></html>

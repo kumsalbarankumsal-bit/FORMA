@@ -20,3 +20,30 @@ if sys.argv[1] == "plaka":
     # yakın yüzey komşusuna doğru biraz genişler: kayma sırasında kenarda delik açılmaz
     dz = [np.asarray(Image.fromarray((np.clip(Z[m] / 1.4, 0, 1) ** .5 * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.4)).resize((1280, 720), Image.LANCZOS)) / 255. for m in ("ders", "mola")]; yaz(np.stack([*dz, dz[0] * 0], -1), f"{C}/derin.webp", 1280, 92, False, False)
     D["olcek"] = O; json.dump(D, open(V, "w"), separators=(",", ":")); print(O, round(sum(os.path.getsize(f"{C}/{q}") for q in os.listdir(C)) / 1e6, 1), "MB")
+if sys.argv[1] == "klip":
+    # klip: durağan yerler tam karenin kendisi olur, yalnız hareketin farkı eklenir. Saniyede 6 çizilen kare, dört ışık katmanı için ortak bulunan optik akışla 24'e çıkar
+    import subprocess, cv2; from concurrent.futures import ThreadPoolExecutor
+    K, ad, C, V = sys.argv[2:6]; D = json.load(open(V)); mod = "mola" if ad == "mola" else "ders"; x0, y0, x1, y1 = D["kirp"][mod]; h, w = y1 - y0, x1 - x0; O = [D["olcek"][f"{mod}-{k}"] for k in KAT]; N = D["fps"] * D["sn"]; AR = 24 // D["fps"]; cv2.setNumThreads(1)
+    def yum(a, b, t): t = np.clip((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    def kare(i):
+        R = oku(f"{K}/{ad}/{ad}-{i:03d}.exr"); a = [R[k] for k in KAT]
+        if a[0].shape[1] == 1920: a = [q[y0:y1, x0:x1] for q in a]
+        return np.concatenate([kod(q, m) for q, m in zip(a, O)], -1).astype(np.float32)
+    P = oku(f"{K}/{mod}.exr"); E0 = np.concatenate([kod(np.maximum(cv2.resize(np.nan_to_num(P[k]), (1920, 1080), interpolation=cv2.INTER_AREA), 0)[y0:y1, x0:x1], m) for k, m in zip(KAT, O)], -1).astype(np.float32)
+    with ThreadPoolExecutor(4) as H:
+        L = list(H.map(kare, range(N))); F0 = L[0]; assert F0.shape == E0.shape, (F0.shape, E0.shape)
+        def temiz(f): d = f - F0; m = yum(.010, .024, cv2.GaussianBlur(np.abs(d).max(-1), (0, 0), 2.2)); m = np.maximum(m, cv2.GaussianBlur(m, (0, 0), 5)); return np.clip(E0 + d * m[..., None], 0, 1), float((m > .5).mean())
+        T = list(H.map(temiz, L)); oran = max(q[1] for q in T); T = [q[0] for q in T]; G = [(np.clip(t[..., :3] * .5 + t[..., 3:6] * .3 + t[..., 9:12] * .2, 0, 1).mean(-1) * 255).astype(np.uint8) for t in T]; XY = np.stack(np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)), -1)
+        def akis(i): d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); a, b = G[i], G[(i + 1) % N]; return cv2.GaussianBlur(d.calc(a, b, None), (0, 0), 1.5), cv2.GaussianBlur(d.calc(b, a, None), (0, 0), 1.5)
+        A = list(H.map(akis, range(N)))
+        def ara(j):
+            i, k = divmod(j, AR); t = k / AR; a, b = T[i], T[(i + 1) % N]
+            if not k: e = a
+            else: fa, fb = A[i]; bk = lambda im, m: np.concatenate([cv2.remap(im[..., q:q + 3], m, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for q in (0, 3, 6, 9)], -1); e = bk(a, XY - t * fa) * (1 - t) + bk(b, XY - (1 - t) * fb) * t
+            im = np.concatenate([np.concatenate([e[..., 0:3], e[..., 3:6]], 1), np.concatenate([e[..., 6:9], e[..., 9:12]], 1)], 0); return (im * 255 + .5).astype(np.uint8).tobytes()
+        os.makedirs(C, exist_ok=True); f = f"{C}/{ad}.mp4"
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{2 * w}x{2 * h}", "-r", "24", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", sys.argv[6] if len(sys.argv) > 6 else "20", "-g", "240", "-x264-params", "aq-mode=3:deblock=0,0", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", f], stdin=subprocess.PIPE)
+        for q in range(0, N * AR, 16):
+            for b in H.map(ara, range(q, min(N * AR, q + 16))): p.stdin.write(b)
+        p.stdin.close(); assert p.wait() == 0
+    print(ad, f"{2 * w}x{2 * h}", round(os.path.getsize(f) / 1e6, 2), "MB, hareketli alan en çok %", round(oran * 100, 1))
