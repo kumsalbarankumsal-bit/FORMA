@@ -22,6 +22,9 @@ export function birlestir(ana, ek) {
   const y = JSON.parse(ana), e = JSON.parse(ek); let n = 0; const im = (x) => (x && x.id != null ? "i" + x.id : JSON.stringify(x)); const kat = (a, b) => { const l = Array.isArray(a) ? [...a] : [], g = new Set(l.map(im)); for (const x of Array.isArray(b) ? b : []) if (x && !g.has(im(x))) { l.push(x); n++; } return l; };
   const A = { ...(y.antrenman || {}) }; for (const [t, l] of Object.entries(e.antrenman || {})) if (Array.isArray(l) && l.length) { const o = n, q = kat(A[t], l); if (n > o) A[t] = q; } y.antrenman = A;
   if (e.ib && Array.isArray(e.ib.olcum) && e.ib.olcum.length) { const o = n, q = kat(y.ib && y.ib.olcum, e.ib.olcum); if (n > o) y.ib = { ...(y.ib || {}), olcum: q }; }
+  /* oynanan süreler de birleşir; yeşil kartın sandığı kaydıyla birlikte gelir */
+  const G = e.y86 && e.y86.gun; if (G && typeof G === "object") { const o = n, B = { ...((y.y86 && y.y86.gun) || {}) }, yeni = new Set(); for (const [t, l] of Object.entries(G)) if (Array.isArray(l) && l.length) { const var_ = new Set((Array.isArray(B[t]) ? B[t] : []).map(im)), q = kat(B[t], l); if (q.length > var_.size) { B[t] = q; for (const k of l) if (k && !var_.has(im(k))) yeni.add("y86:" + k.id); } } n = o;
+    if (yeni.size) { y.y86 = { ...(y.y86 || {}), gun: B }; const S = (y.oyun && y.oyun.sandikEk) || [], ek2 = ((e.oyun && e.oyun.sandikEk) || []).filter((q) => q && yeni.has(q.id) && !S.some((x) => x && x.id === q.id)); if (ek2.length) y.oyun = { ...(y.oyun || {}), sandikEk: [...S, ...ek2] }; } }
   return { v: JSON.stringify(y), n };
 }
 /* kip "bulut": öbür cihazın kaydı temel alınır · "burasi": bu cihazınki. İki durumda da çalışmalar birleşir ve bu cihazdaki eski hâl yedekte durur */
