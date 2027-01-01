@@ -33,10 +33,10 @@ module.exports = function centikKur({ is, ayar }) {
   function kapat() { haber = null; ciz(); clearTimeout(tk); tk = setTimeout(() => { if (!haber) { siradaki(); ciz(); } }, 700); }
   for (const o of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(o, () => { if (canli() && w.isVisible()) ciz(); });
   return {
-    durum(d) { /* ders başladı: çalışmaya çağıran kartların işi bitti */ if (d && d.odak && !(durum && durum.odak)) { const k = (h) => /^forma-(etut|odak|mola)/.test(h.etiket); sira = sira.filter(k); if (haber && !k(haber)) haber = null; } durum = d; ciz(); }, yenile: ciz,
+    durum(d) { /* ders başladı: çalışmaya çağıran kartların işi bitti */ if (d && d.odak && !(durum && durum.odak)) { const k = (h) => /^forma-(etut|odak|mola|oyun)/.test(h.etiket); sira = sira.filter(k); if (haber && !k(haber)) haber = null; } durum = d; ciz(); }, yenile: ciz,
     haber(q) { if (!ayar().haber) return; const h = { id: String(q.id || ""), baslik: String(q.baslik || "").slice(0, 120), govde: String(q.govde || "").slice(0, 260), kalici: !!q.kalici, etiket: String(q.etiket || ""), ac: q.ac !== false };
       if (haber && haber.etiket && haber.etiket === h.etiket) { haber = h; bitis = Date.now() + (h.kalici ? 25000 : 9000); } else { sira = sira.filter((x) => !x.etiket || x.etiket !== h.etiket).slice(-4); sira.push(h); if (!haber) siradaki(); } ciz(); },
-    gelen(ad, v) { if (ad === "boy") { if (v && v.w > 0 && v.h > 0) boy = { w: Math.min(W, v.w), h: Math.min(B, v.h) }; return; } const h = haber; if (ad === "haberAc" || ad === "haberKapat" || ad === "haberDers") { kapat(); if (h && ad !== "haberKapat") is(ad, h); return; } if (ad === "ac" || ad === "kur") { acik = false; ciz(); } is(ad); },
+    gelen(ad, v) { if (ad === "boy") { if (v && v.w > 0 && v.h > 0) boy = { w: Math.min(W, v.w), h: Math.min(B, v.h) }; return; } const h = haber; if (ad === "haberAc" || /^haber(Kapat|Ders|Oyun|Uzat)$/.test(ad)) { kapat(); if (h && ad !== "haberKapat") is(ad, h); return; } if (ad === "ac" || ad === "kur" || ad === "oyunKur") { acik = false; ciz(); } is(ad); },
     bak: () => ({ acik, haber, sira: sira.length, gorunur: !!(canli() && w.isVisible()), g: g && { h: g.h, ara: g.ara, centik: g.centik }, boy }),
   };
 };

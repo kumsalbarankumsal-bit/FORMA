@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { ibAl, takvimHesap } from "./motor.js";
 import { etutAl, y84Al, simdi as etutSimdi, saatAdi, sayacYaz } from "../dunya/etut.js";
 import { pidBilgi } from "../dunya/beyin.js";
+import { macAl as oyunAl, satir as oyunSatir } from "../dunya/konsol.js";
 import { muzikDurum, ISTASYON } from "../dunya/ses/calisma.js";
 import { CentikPaneli, MacAyar } from "../dunya/arayuz/centik.jsx";
 import { HGRUP, SIKLIK, adaylar, sec as haberSec, islendi, ogren } from "../dunya/haberci.js";
@@ -196,7 +197,7 @@ export function bildirimMotoru({ al, y }) {
   let akilBak = 0;
   function akilIzle(A, x, ctx, now) {
     const st0 = oku(AKIL, null) || { son: 0, gun: "", n: 0, tur: {} }; const son30 = ctx.as && st0.sonId && !st0.sonIs && ctx.as.bas - st0.son > 0 && ctx.as.bas - st0.son < 30 * 60000; if (son30) { yaz(AKIL, ogren(st0, st0.sonId, "is")); return; }
-    if (!A.acik || !A.akil || !izinVar() || ctx.uykuda || ctx.as || onde() || now - akilBak < 240000) return; akilBak = now; const K = SIKLIK[A.akilSik] || SIKLIK.kararinda; const g = oku(GECMIS, [])[0];
+    if (!A.acik || !A.akil || !izinVar() || ctx.uykuda || ctx.as || ctx.oyun || onde() || now - akilBak < 240000) return; akilBak = now; const K = SIKLIK[A.akilSik] || SIKLIK.kararinda; const g = oku(GECMIS, [])[0];
     if (now - (st0.son || 0) < K.ara * 60000 || (st0.gun === x.bugun && st0.n >= K.gun) || (g && now - g.t < 35 * 60000)) return;
     let l = adaylar({ ...x, now }); if (ctx.etut) l = l.filter((q) => q.id === "onay"); const h = haberSec(l, st0, { now, bugun: x.bugun, esik: K.esik, grup: (id) => A["h_" + id] !== false }); if (!h) return;
     if (gonder({ baslik: h.baslik, govde: h.govde, etiket: "forma-haber", hedef: h.hedef, haber: h.id }, "akil", A)) yaz(AKIL, islendi(st0, h, { now, bugun: x.bugun }));
@@ -210,6 +211,8 @@ export function bildirimMotoru({ al, y }) {
     const e = ctx.etut && !ctx.etut.bitti ? ctx.etut : null; if (e) { /* etüt: ders de mola da sayılır, sıradaki de yazar */
       const s = etutSimdi(e, now), ders = s.faz === "ders", sd = s.sonrakiDers || (s.faz === "once" ? e.blok[0] : null); const AD = { once: "İlk zil", mola: "Mola", ogle: "Öğle arası", kapanis: "Gün kapanışı", cagri: "Mola bitti" }; const ad = ders ? pAd(s.b.pid) : AD[s.faz] || "Etüt";
       metin = s.faz === "cagri" ? "hazır" : s.kalan == null ? sayacYaz(s.gecen) : sayacYaz(s.kalan); oran = s.kalan == null ? -1 : Math.max(0, Math.min(1, s.oran || 0)); kisa = ders ? ad.split(" ")[0].slice(0, 8) : s.faz === "once" ? "İlk zil" : s.faz === "ogle" ? "Öğle" : "Mola"; ek = { faz: s.faz, ad, sonra: sd ? `${saatAdi(sd.bas)} ${pAd(sd.pid)}` : "", bit: s.b && s.b.bit ? saatAdi(s.b.bit) : "", renk: ders ? (() => { try { return pidBilgi(d, x9g(), s.b.pid).renk; } catch (q) { return "#ffb24d"; } })() : "#8dffac" };
+    } else if (!as && ctx.oyun) { /* oyun pomodorosu: aynı sayaç, kendi düğmeleri */
+      const q = ctx.oyun; metin = q.sayi; oran = q.oran; kisa = q.faz === "ara" ? "Devre arası" : q.ad.split(" ")[0].slice(0, 8); ek = { oyun: 1, faz: q.faz, ad: q.ad, sonra: "", bit: "", alt: q.alt, ana: q.ana, uz: q.uz, mola: q.mola, renk: q.faz === "duduk" || q.faz === "gec" ? "#ffb24d" : "#5fe0d5" };
     } else if (as) {
       const aktif = y.odakAktifMs(as, now), hedefMs = (Number(as.hedef) || 50) * 60000; const p = (d.oyuncular || []).find((x) => x.id === as.pid) || {};
       kisa = pAd(p.id).split(" ")[0].slice(0, 8);
@@ -219,12 +222,12 @@ export function bildirimMotoru({ al, y }) {
     }
     if (typeof document !== "undefined") {
       if (eskiBaslik == null) eskiBaslik = document.title;
-      const t = ek && A.baslik ? `${ek.faz === "ders" ? "◉ " : ""}${metin} · ${ek.ad}${ek.faz !== "ders" && ek.sonra ? `, sonra ${ek.sonra}` : ""} — FORMA` : as && A.baslik ? `${ctx.durakli ? "" : "◉ "}${metin} · ${ctx.ders} — FORMA` : eskiBaslik; if (document.title !== t) document.title = t;
+      const t = ek && A.baslik ? `${ek.faz === "ders" ? "◉ " : ek.oyun ? "▣ " : ""}${metin} · ${ek.ad}${ek.faz !== "ders" && ek.sonra ? `, sonra ${ek.sonra}` : ""} — FORMA` : as && A.baslik ? `${ctx.durakli ? "" : "◉ "}${metin} · ${ctx.ders} — FORMA` : eskiBaslik; if (document.title !== t) document.title = t;
     }
     const M = mac(); if (!M || !M.durum) return;
     const B = (od && od.bildirim) || {}; const odul = (B.paket || 0) + (B.sezon || 0) + (B.sandik || 0) + (B.cark || 0) + (B.gorev || 0) + (B.etk || 0);
     let sonraki = null; try { const x = takvimHesap(ibAl(d), bugun).acik.find((q) => q.tur !== "diger"); if (x) sonraki = `${x.ad} · ${x.kalan === 0 ? "bugün" : x.kalan === 1 ? "yarın" : x.kalan + " gün"}`; } catch (e) {}
-    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: ek ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: false, ders: ek.ad, etut: 1, faz: ek.faz, sonra: ek.sonra, bit: ek.bit, sayi: metin, renk: ek.renk } : as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders, sayi: metin, renk: "#ffb24d" } : null, muzik: (() => { const m = muzikDurum(); return { calan: !!m.calan, id: m.id, ad: m.ist ? m.ist.ad : "", parca: m.calan && m.parca ? m.parca.ad : "" }; })(), ist: ISTASYON.map((q) => [q.id, q.ad]), oneri: !ek && !as ? etutOneri(d, now) : null, rozet: A.rozet && odul ? String(odul) : "",
+    const paket = { mac: A.menuSkor !== false && x9 ? x9 : null, odak: ek ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: false, ders: ek.ad, ...(ek.oyun ? { oyun: 1, alt: ek.alt, ana: ek.ana, uz: ek.uz, mola: ek.mola } : { etut: 1 }), faz: ek.faz, sonra: ek.sonra, bit: ek.bit, sayi: metin, renk: ek.renk } : as ? { metin: A.menuSayac ? `${kisa} ${metin}` : "", oran: A.ilerleme ? oran : -1, durakli: !!ctx.durakli, ders: ctx.ders, sayi: metin, renk: "#ffb24d" } : null, muzik: (() => { const m = muzikDurum(); return { calan: !!m.calan, id: m.id, ad: m.ist ? m.ist.ad : "", parca: m.calan && m.parca ? m.parca.ad : "" }; })(), ist: ISTASYON.map((q) => [q.id, q.ad]), oneri: !ek && !as ? etutOneri(d, now) : null, rozet: A.rozet && odul ? String(odul) : "",
       bilgi: [`Bugün ${sureYazi(od ? od.bugunDkTop || od.bugunDk || 0 : 0)}${od && od.seri ? ` · seri ${od.seri} gün` : ""}`, odul ? `${odul} ödül bekliyor` : null, sonraki ? `Sıradaki: ${sonraki}` : null].filter(Boolean) };
     const j = JSON.stringify(paket); if (j !== sonMac) { sonMac = j; try { M.durum(paket); } catch (e) {} }
   }
@@ -236,7 +239,7 @@ export function bildirimMotoru({ al, y }) {
     const as = d.oyun && d.oyun.aktifSeans; const durakli = as ? y.odakDurakli(as) : false;
     let uykuda = false; try { uykuda = y.gecSaatMi(t.getHours(), r); } catch (e) {}
     const p = as ? (d.oyuncular || []).find((q) => q.id === as.pid) : null;
-    const e0 = etutAl(d), etut = e0 && !e0.bitti && now < (e0.bit || now + 1) + 600000 ? e0 : null; const ctx = { as, durakli, uykuda, r, etut, s: t.getHours() * 60 + t.getMinutes(), ders: p ? (() => { try { return pidBilgi(d, x.gruplar, p.id).ad; } catch (e) { return p.ad; } })() : "Odak" };
+    const e0 = etutAl(d), etut = e0 && !e0.bitti && now < (e0.bit || now + 1) + 600000 ? e0 : null; const ctx = { as, durakli, uykuda, r, etut, oyun: etut ? null : oyunSatir(d, now), s: t.getHours() * 60 + t.getMinutes(), ders: p ? (() => { try { return pidBilgi(d, x.gruplar, p.id).ad; } catch (e) { return p.ad; } })() : "Odak" };
     let od = null; if (as || tam || mac()) { try { od = y.oyunDurum(d, bugun); } catch (e) {} }
     try { odakIzle(A, d, bugun, od, ctx, now); } catch (e) {}
     if (tam) { try { farkIzle(A, d, bugun, od, ctx); } catch (e) {} try { saatIzle(A, d, bugun, od, ctx, now); } catch (e) {} try { akilIzle(A, x, ctx, now); } catch (e) { console.error("haberci", e); } }
@@ -244,7 +247,7 @@ export function bildirimMotoru({ al, y }) {
   }
   let iv = null, n = 0;
   return {
-    basla() { if (iv) return; setTimeout(() => { sonTam = Date.now(); tik(true); }, 6000); iv = setInterval(() => { let as = null; try { const x = al(); as = x && x.d && ((x.d.oyun && x.d.oyun.aktifSeans) || (etutAl(x.d) && !etutAl(x.d).bitti)); } catch (e) {} n++; const tam = Date.now() - sonTam > 30000; if (tam) sonTam = Date.now(); if (as || tam || n % 5 === 0) tik(tam); }, 1000); },
+    basla() { if (iv) return; setTimeout(() => { sonTam = Date.now(); tik(true); }, 6000); iv = setInterval(() => { let as = null; try { const x = al(); as = x && x.d && ((x.d.oyun && x.d.oyun.aktifSeans) || (etutAl(x.d) && !etutAl(x.d).bitti) || oyunAl(x.d)); } catch (e) {} n++; const tam = Date.now() - sonTam > 30000; if (tam) sonTam = Date.now(); if (as || tam || n % 5 === 0) tik(tam); }, 1000); },
     dur() { clearInterval(iv); iv = null; },
     simdi() { sonTam = Date.now(); tik(true); },
   };

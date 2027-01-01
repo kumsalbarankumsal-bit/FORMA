@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron"); let gizli = false; i
 contextBridge.exposeInMainWorld("formaMac", {
   surum: "85",
   durum: (p) => ipcRenderer.send("forma:durum", p),
+  oyun: (cb) => { const f = (_e, o) => cb(o || null); ipcRenderer.on("forma:oyun", f); ipcRenderer.send("forma:oyunIzle", true); return () => { ipcRenderer.removeListener("forma:oyun", f); ipcRenderer.send("forma:oyunIzle", false); }; }, // öndeki oyunun adı; değilse null
   goster: () => ipcRenderer.send("forma:goster"),
   duvar: (veri, ad) => ipcRenderer.invoke("forma:duvar", veri, ad),
   bosta: () => ipcRenderer.invoke("forma:bosta"),               // klavyeye ve fareye en son kaç saniye önce dokunuldu

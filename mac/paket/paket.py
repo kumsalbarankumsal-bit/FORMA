@@ -10,7 +10,7 @@ import hfs, pak, udif
 
 AD, KIMLIK, IKON = 'FORMA', 'com.baranca.forma', 'forma.icns'
 DILLER = {'tr', 'en'}                                                 # çatının dilleri: Türkçe ve yedek
-KABUK = ('main.js', 'preload.js', 'kestirme.js', 'sayac.html', 'sayac-kopru.js', 'centik.js', 'centik.html', 'centik-kopru.js', 'arka.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png')
+KABUK = ('main.js', 'preload.js', 'kestirme.js', 'sayac.html', 'sayac-kopru.js', 'centik.js', 'centik.html', 'centik-kopru.js', 'arka.js', 'oyun.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png')
 
 
 def zipten(z, hedef):

@@ -74,7 +74,7 @@ export function sahaKur({ tohumu = "x" } = {}) {
     /* ekranın çizgileri */ c.fillStyle = "#00000012"; for (let y = 0; y < EH; y += 3) c.fillRect(0, y, EW, 1);
   }
   S.kare = (an) => { const dt = S.son ? kis((an - S.son) / 1000, 0, 0.1) : 0.03; S.son = an; if (!(S.yazi && S.yazi.dur)) { let k = dt; while (k > 0) { ilerle(Math.min(k, 0.034)); k -= 0.034; } } ciz(); };
-  S.hal = (q) => { if (q.skor) S.skor = q.skor; if (q.dk != null) S.dk = q.dk; if (q.dkYazi !== undefined) S.dkYazi = q.dkYazi; if (q.yazi !== undefined) S.yazi = q.yazi; };
+  S.hal = (q) => { if (q.skor) { S.skor = q.skor; S.gol = null; } if (q.dk != null) S.dk = q.dk; if (q.dkYazi !== undefined) S.dkYazi = q.dkYazi; if (q.yazi !== undefined) S.yazi = q.yazi; };
   /* gol iki adımda: önce hücum kurulur, hocaların klibi başlayınca vurulur */ S.hazirla = (kim) => { if (S.hazir == null && !S.gol) S.hazir = kim; };
   S.vur = (sn = 1.0) => { const k = S.hazir; if (k == null || S.gol) return false; const g = hedefX(k); let v = S.sahip >= 0 && O[S.sahip].t === k && O[S.sahip].i ? O[S.sahip] : O.filter((o) => o.t === k && o.i > 4).sort((a, b) => Math.abs(a.x - g) - Math.abs(b.x - g))[0]; if (Math.abs(v.x - g) > 26) { v.x = g - yon(k) * (18 + r() * 5); v.y = 26 + r() * 16; } const T = S.top; T.x = v.x + yon(k) * 0.5; T.y = v.y; S.vuran = O.indexOf(v); S.hazir = null; S.sut = { ne: "gol", t: k }; const d = Math.abs(g - T.x) + 0.6; gonder(g + yon(k) * 0.6, 34 + (r() < 0.5 ? -1 : 1) * (1.6 + r() * 1.4), d / sn, 4.9 * sn + 0.7); S.pas = -2; return true; };
   S.ileri = (sn) => { for (let i = 0; i < sn * 30; i++) ilerle(0.0333); }; return S;

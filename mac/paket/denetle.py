@@ -213,7 +213,7 @@ if a.site:
     bak(not fark, 'site dosyası farklı: ' + ', '.join(fark[:5]))
     print('site     ', len(ic_site), 'dosya,', round(sum(os.path.getsize(y) for y in ic_site.values()) / 1e6, 1), 'MB', '' if fark or set(kay) != set(ic_site) else '(kaynakla aynı)')
 if a.kabuk:
-    for f in ('main.js', 'preload.js', 'kestirme.js', 'sayac.html', 'sayac-kopru.js', 'centik.js', 'centik.html', 'centik-kopru.js', 'arka.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png'):
+    for f in ('main.js', 'preload.js', 'kestirme.js', 'sayac.html', 'sayac-kopru.js', 'centik.js', 'centik.html', 'centik-kopru.js', 'arka.js', 'oyun.js', 'package.json', 'trayTemplate.png', 'trayTemplate@2x.png'):
         bak(oku(os.path.join(S, f)) == oku(os.path.join(a.kabuk, f)), 'kabuk dosyası farklı: ' + f)
 html = oku(ic_site['index.html']).decode()
 import re

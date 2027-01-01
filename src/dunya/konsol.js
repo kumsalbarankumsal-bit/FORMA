@@ -3,7 +3,7 @@
    Hak: her günün bir taban süresi vardır, üstüne o günkü gerçek ders dakikası süre açar. Hak hiçbir şeyi kilitlemez, yalnız ölçer.
    Ödül oyuna değil bırakmaya verilir: hak içinde kalıp düdükte (ya da tek uzatmada) bırakana yeşil kart. Kartın sandığı da yine ders dakikasıyla açılır.
    Durum d.y86: ayar · mac (süren maç) · oto (Mac'in kendiliğinden gördüğü oyun) · gun (biten oyunlar) · oyunlar (adlar). Bilinmeyen alan silinmez. */
-import { DK, GUN_MS, gunAdi, saatMs } from "./etut.js";
+import { DK, GUN_MS, gunAdi, saatMs, saatAdi, sayacYaz } from "./etut.js";
 export const HAK0 = { hici: 60, hsonu: 120, ders: 50, oyun: 10, tavan: 180 };
 export const EN_AZ = 10, EN_COK = 240, TOLERANS = 3, UZATMA = 10, CEVAP = 45, DONUS = 15, DONUS_DK = 25, SERI = 5, OTO_EN_AZ = 3;
 export const SURELER = [25, 50, 90];
@@ -76,6 +76,7 @@ function kayit(m, an, yatis) {
   const son = sonDuduk(m), b0 = m.blok.reduce((n, b) => n + (b.bos || 0), 0), dk = Math.round((oynanan(m, an) - b0) / DK), gc = Math.max(0, Math.round((an - son) / DK)), uz = m.uz ? kis(Math.round((an - (son - m.uz * DK)) / DK), 0, m.uz) : 0;
   const k = { id: m.id, ad: m.ad, bas: m.bas, bit: Math.round(an), dk, pl: m.dk, hak: m.hak }; if (uz) k.uz = uz; if (gc > 0) k.gc = gc; if (an < son - 2 * DK) k.er = 1; k.k = kartBul({ dk, gc, hak: m.hak, gece: yatis != null && an > yatis }); return k;
 }
+/* şu an bırakılsa çıkacak kart: ekran ve bildirim aynı sözü versin */ export const kartOlur = (m, an, yatis) => kayit(m, an, yatis).k;
 /* an: gerçekte bırakılan an (sonradan söylenebilir). Üç dakikadan kısa deneme kayda geçmez */
 export function bitir(d, now, { an = now, yatis = null } = {}) { const m = macAl(d); if (!m) return { d, k: null }; const t0 = m.dur ? Math.min(an, m.dur) : an, k = kayit(m, Math.max(m.bas, t0), yatis); if (k.dk < 3) return { d: y86Yaz(d, { mac: null }), k: null }; return { d: kayitYaz(y86Yaz(d, { mac: null }), gunAdi(m.bas), (l) => [...l.filter((q) => q.id !== k.id), k]), k }; }
 /* cevapsız kalan düdük: "zamanında bıraktım" ya da "şu kadar geçti" */
@@ -87,14 +88,20 @@ export const sil = (d, t, id) => kayitYaz(d, t, (l) => l.filter((q) => q && q.id
 export const duzelt = (d, t, id, ek) => kayitYaz(d, t, (l) => l.map((q) => (q && q.id === id ? { ...q, ...ek, ...(ek.dk != null && ek.dk !== q.dk ? { bit: q.bas + ek.dk * DK, kay: q.kay || "elle", k: q.k === "y" ? "" : q.k } : {}) } : q)));
 
 /* ══ KENDİLİĞİNDEN ÖLÇÜM ══ Mac öndeki oyunu bildirir: { ad, kim } ya da null. Maç kuruluysa yalnız bitişi doğrular, değilse süre arkada birikir */
+/* menü çubuğu, çentik, sekme başlığı: oyunun tek satırlık hâli */
+export function satir(d, now) {
+  const y = y86Al(d), m = y.mac; if (!m) return y.oto ? { ad: y.oto.ad, faz: "oto", sayi: `${Math.max(1, Math.floor((now - y.oto.bas) / DK))} dk`, alt: "Süre kurmadın", ana: "Süre kur", uz: "", oran: -1, mola: false } : null;
+  const s = simdi(m, now), dd = s.faz === "gec" || s.faz === "duduk", top = (m.dk + (m.uz || 0)) * DK; return { ad: s.faz === "ara" ? "Devre arası" : m.ad || "Oyun", faz: s.faz, sayi: s.faz === "gec" ? "+" + sayacYaz(s.gecen) : s.faz === "duduk" ? "0:00" : sayacYaz(s.kalan), alt: dd ? "Son düdük çaldı" : s.faz === "ara" ? `${s.sonraki ? `${s.sonraki.no}. yarı` : "Devam"} ${saatAdi(s.b.bit)}` : s.faz === "dur" ? "Duraklatıldı" : s.sonraki ? `Devre arası ${saatAdi(s.b.bit)}` : `Son düdük ${saatAdi(s.son)}`,
+    ana: dd ? "Bıraktım" : s.faz === "ara" ? (s.sonraki ? `${s.sonraki.no}. yarıya geç` : "Sürdür") : s.faz === "dur" ? "Sürdür" : "Duraklat", uz: s.faz === "duduk" && s.uzVar ? `${UZATMA} dk uzat` : "", oran: dd ? 1 : kis(1 - s.kalanOyun / top, 0, 1), mola: s.faz === "ara" || s.faz === "dur" };
+}
 export const OTO_BOSLUK = 3 * DK;
 export function otoAdim(d, oyun, now) {
   const y = y86Al(d); if (!y.ayar.oto || y.mac) return y.oto ? otoKapat(d, now) : { d, olay: [] };
-  const o = y.oto; if (o && ((oyun && oyun.ad !== o.ad) || now - o.son > OTO_BOSLUK)) { const r = otoKapat(d, now); return oyun ? { d: y86Yaz(r.d, { oto: { ad: oyun.ad, bas: now, son: now, uy: 0 } }), olay: r.olay } : r; }
-  if (!oyun) return { d, olay: [] }; if (!o) return { d: y86Yaz(d, { oto: { ad: oyun.ad, bas: now, son: now, uy: 0 } }), olay: [] };
+  const o = y.oto; if (o && ((oyun && oyun.ad !== o.ad) || now - o.son > OTO_BOSLUK)) { const r = otoKapat(d, now); return oyun ? { d: y86Yaz(r.d, { oto: { ad: oyun.ad, kim: oyun.kim || "", bas: now, son: now, uy: 0 } }), olay: r.olay } : r; }
+  if (!oyun) return { d, olay: [] }; if (!o) return { d: y86Yaz(d, { oto: { ad: oyun.ad, kim: oyun.kim || "", bas: now, son: now, uy: 0 } }), olay: [] };
   const dk = (now - o.bas) / DK, uy = Math.floor(dk / 30) + (dk >= 5 ? 1 : 0); return { d: y86Yaz(d, { oto: { ...o, son: now, uy } }), olay: uy > (o.uy || 0) ? [{ ne: "plansiz", ad: o.ad, dk: Math.round(dk) }] : [] };
 }
-export function otoKapat(d, now) { const o = y86Al(d).oto; if (!o) return { d, olay: [] }; const dk = Math.round(((o.son || now) - o.bas) / DK), y = y86Yaz(d, { oto: null }); if (dk < OTO_EN_AZ) return { d: y, olay: [] }; const k = { id: "o" + Math.floor(o.bas).toString(36), ad: adDuz(o.ad), bas: o.bas, bit: o.son, dk, kay: "oto", k: "" }; return { d: kayitYaz(adYaz(y, o.ad, now), gunAdi(o.bas), (l) => [...l, k]), olay: [{ ne: "otoBitti", k }] }; }
+export function otoKapat(d, now) { const o = y86Al(d).oto; if (!o) return { d, olay: [] }; const dk = Math.round(((o.son || now) - o.bas) / DK), y = y86Yaz(d, { oto: null }); if (dk < OTO_EN_AZ) return { d: y, olay: [] }; const k = { id: "o" + Math.floor(o.bas).toString(36), ad: adDuz(o.ad), bas: o.bas, bit: o.son, dk, kay: "oto", k: "", ...(o.kim ? { kim: o.kim } : {}) }; return { d: kayitYaz(adYaz(y, o.ad, now), gunAdi(o.bas), (l) => [...l, k]), olay: [{ ne: "otoBitti", k }] }; }
 
 /* ══ ÖDÜL ══ günün ilk yeşil kartı bir sandık; düdükten sonra on beş dakika içinde derse oturana gümüş; her beş kartta bir altın sandık */
 export const kartSay = (d) => { let n = 0; const g = y86Al(d).gun; for (const t in g) for (const k of dizi(g[t])) if (k && k.k === "y") n++; return n; };

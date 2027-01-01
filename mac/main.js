@@ -78,10 +78,13 @@ function menuSablon() {
   if (o && o.etut) {
     const ders = o.faz === "ders"; m.push({ type: "separator" }, { label: ders ? `Ders: ${o.ders}${o.bit ? `, mola ${o.bit}` : ""}` : `${o.ders}${o.bit ? `, bitiş ${o.bit}` : ""}`, enabled: false }); if (o.sonra) m.push({ label: `Sonra: ${o.sonra}`, enabled: false });
     if (o.faz !== "once") m.push({ label: ders ? "Mola ver" : "Derse dön", click: sessizce({ etut: { eylem: "dugme" } }) }, { label: "5 dakika uzat", click: sessizce({ etut: { eylem: "uzat5" } }) }); m.push({ label: "Salonu aç", click: git({ etut: 1 }) });
+  } else if (o && o.oyun) {
+    m.push({ type: "separator" }, { label: `${o.faz === "ara" ? "" : "Oyun: "}${o.ders}, ${String(o.alt).replace(/^[A-ZÇĞİÖŞÜ]/, (x) => x.toLocaleLowerCase("tr"))}`, enabled: false }); if (o.faz === "oto") m.push({ label: "Süre kur…", click: git({ oyun: { ad: o.ders } }) });
+    else { m.push({ label: o.ana, click: sessizce({ oyun: { eylem: "dugme" } }) }); if (o.uz) m.push({ label: "10 dakika uzat", click: sessizce({ oyun: { eylem: "uzat" } }) }); if (o.ana !== "Bıraktım") m.push({ label: "Oyunu bitir", click: sessizce({ oyun: { eylem: "biraktim" } }) }); m.push({ label: "Oyun odasını aç", click: git({ oyun: 1 }) }); }
   } else if (o) {
     m.push({ type: "separator" }, { label: `${o.durakli ? "Duraklatıldı" : "Odakta"} · ${o.ders}`, enabled: false });
     m.push({ label: o.durakli ? "Sürdür" : "Duraklat", click: () => gonder({ duraklat: 1 }) }, { label: "Odak ekranını aç", click: git({ odak: 1 }) });
-  } else { m.push({ type: "separator" }); if (durum.oneri) m.push({ label: `Etüt kur: ${durum.oneri.ad}`, click: git({ etut: { bas: durum.oneri.bas, bit: durum.oneri.bit } }) }); m.push({ label: durum.oneri ? "Başka saatler…" : "Etüt kur…", click: git({ etut: 1 }) }, { label: "Süre tut", click: sessizce({ etut: { sure: 1 } }) }, { label: "Gece trenine bin…", click: git({ odak: 1 }) }); }
+  } else { m.push({ type: "separator" }); if (durum.oneri) m.push({ label: `Etüt kur: ${durum.oneri.ad}`, click: git({ etut: { bas: durum.oneri.bas, bit: durum.oneri.bit } }) }); m.push({ label: durum.oneri ? "Başka saatler…" : "Etüt kur…", click: git({ etut: 1 }) }, { label: "Süre tut", click: sessizce({ etut: { sure: 1 } }) }, { label: "Oyun süresi…", click: git({ oyun: 1 }) }, { label: "Gece trenine bin…", click: git({ odak: 1 }) }); }
   const mz = durum.muzik; if (mz && durum.ist) m.push({ type: "separator" }, { label: mz.calan ? `Müzik: ${mz.ad}` : "Müzik", submenu: [{ label: mz.calan ? "Durdur" : "Çal", click: sessizce({ muzik: 1 }) }, { label: "Sıradaki parça", enabled: !!mz.calan, click: sessizce({ muzik: 2 }) }, { type: "separator" }, ...durum.ist.map(([id, ad]) => ({ label: ad, type: "radio", checked: mz.id === id, click: sessizce({ muzik: id }) }))] });
   m.push({ label: "Küçük sayaç penceresi", type: "checkbox", checked: ayar.sayac, click: (x) => ayarYaz({ sayac: x.checked }) });
   m.push({ label: "Çalıştığımı yaz…", click: git({ elle: 1 }) }, { type: "separator" },
@@ -94,7 +97,7 @@ function menuSablon() {
 function tepsiGuncelle(zorla) {
   if (!tepsi) return; const o = durum.odak;
   tepsi.setTitle(o && o.metin ? ` ${o.metin}` : durum.mac && durum.mac.metin ? ` ${durum.mac.metin}` : "", { fontType: "monospacedDigit" });
-  const imza = JSON.stringify([durum.bilgi, durum.mac && durum.mac.satir, o ? [o.durakli, o.ders, o.faz, o.bit, o.sonra] : null, durum.muzik && [durum.muzik.calan, durum.muzik.id], durum.oneri && durum.oneri.ad, ayar.sayac, ayar.centik, ayar.arka]);
+  const imza = JSON.stringify([durum.bilgi, durum.mac && durum.mac.satir, o ? [o.durakli, o.ders, o.faz, o.bit, o.sonra, o.alt, o.uz] : null, durum.muzik && [durum.muzik.calan, durum.muzik.id], durum.oneri && durum.oneri.ad, ayar.sayac, ayar.centik, ayar.arka]);
   if (zorla || imza !== sonMenu) { sonMenu = imza; const menu = Menu.buildFromTemplate(menuSablon()); tepsi.setContextMenu(menu); if (app.dock) app.dock.setMenu(Menu.buildFromTemplate(menuSablon().filter((x) => !/çık/.test(x.label || "")))); }
 }
 ipcMain.on("forma:durum", (_e, p) => {
@@ -103,6 +106,8 @@ ipcMain.on("forma:durum", (_e, p) => {
   try { if (pen && !pen.isDestroyed()) pen.setProgressBar(durum.odak && durum.odak.oran >= 0 ? Math.max(0.01, durum.odak.oran) : -1); } catch (e) {}
 });
 ipcMain.on("forma:goster", goster);
+/* önde bir oyun açıksa adı sayfaya gider, süreyi sayfa tutar; kilitliyken ve uykudayken susar */
+const oyunIz = process.platform === "darwin" ? require("./oyun.js").izle({ gonder: (o) => { if (pen && !pen.isDestroyed()) pen.webContents.send("forma:oyun", o); } }) : null; ipcMain.on("forma:oyunIzle", (_e, v) => oyunIz && oyunIz.ac(!!v));
 ipcMain.handle("forma:bosta", () => powerMonitor.getSystemIdleTime());
 /* ders sürerken ekran kararmasın; ders ya da pencere kapanınca bırakılır */
 let uyanik = null; ipcMain.on("forma:uyanik", (_e, v) => { if (v && uyanik == null) uyanik = powerSaveBlocker.start("prevent-display-sleep"); else if (!v && uyanik != null) { powerSaveBlocker.stop(uyanik); uyanik = null; } });
@@ -118,8 +123,8 @@ ipcMain.handle("forma:ayar", (_e, q) => (q && typeof q === "object" ? ayarYaz(q)
 ipcMain.on("forma:haber", (_e, h) => { if (h && typeof h === "object" && centik) centik.haber(h); });
 ipcMain.on("centik:is", (_e, ad, v) => centik && centik.gelen(ad, v));
 function centikIs(ad, h) {
-  const o = durum.odak; if (ad === "haberAc") { goster(); gonder({ haber: h.id }); } else if (ad === "haberDers") gonder({ etut: { eylem: "don" } }); else if (ad === "ac") { goster(); gonder(o && o.etut ? { etut: 1 } : o ? { odak: 1 } : { s: "ana" }); }
-  else if (ad === "dugme" && o) gonder(o.etut ? { etut: { eylem: "dugme" } } : o.durakli ? { surdur: 1 } : { duraklat: 1 }); else if (ad === "uzat") gonder({ etut: { eylem: "uzat5" } }); else if (ad === "muzik") gonder({ muzik: 1 }); else if (ad === "sure") gonder({ etut: { sure: 1 } });
+  const o = durum.odak; if (ad === "haberAc") { goster(); gonder({ haber: h.id }); } else if (ad === "haberDers") gonder({ etut: { eylem: "don" } }); else if (ad === "haberOyun") gonder({ oyun: { eylem: "biraktim" } }); else if (ad === "haberUzat") gonder({ oyun: { eylem: "uzat" } }); else if (ad === "ac") { goster(); gonder(o && o.oyun ? { oyun: 1 } : o && o.etut ? { etut: 1 } : o ? { odak: 1 } : { s: "ana" }); }
+  else if (ad === "dugme" && o) gonder(o.oyun ? { oyun: { eylem: "dugme" } } : o.etut ? { etut: { eylem: "dugme" } } : o.durakli ? { surdur: 1 } : { duraklat: 1 }); else if (ad === "uzat") gonder(o && o.oyun ? { oyun: { eylem: "uzat" } } : { etut: { eylem: "uzat5" } }); else if (ad === "oyunKur") { goster(); gonder({ oyun: 1 }); } else if (ad === "muzik") gonder({ muzik: 1 }); else if (ad === "sure") gonder({ etut: { sure: 1 } });
   else if (ad === "kur") { goster(); gonder({ etut: durum.oneri ? { bas: durum.oneri.bas, bit: durum.oneri.bit } : 1 }); }
 }
 function sayacIsle() {
@@ -132,7 +137,7 @@ function sayacIsle() {
   }
   if (kucuk.webContents.isLoading()) return; kucuk.webContents.send("sayac:durum", o); if (!kucuk.isVisible()) kucuk.showInactive();
 }
-ipcMain.on("sayac:is", (_e, ad) => { if (ad === "ac") { goster(); gonder(durum.odak && durum.odak.etut ? { etut: 1 } : { odak: 1 }); } else if (ad === "kapat") ayarYaz({ sayac: false }); else if (ad === "dugme" && durum.odak) gonder(durum.odak.etut ? { etut: { eylem: "dugme" } } : durum.odak.durakli ? { surdur: 1 } : { duraklat: 1 }); });
+ipcMain.on("sayac:is", (_e, ad) => { if (ad === "ac") { goster(); gonder(durum.odak && durum.odak.oyun ? { oyun: 1 } : durum.odak && durum.odak.etut ? { etut: 1 } : { odak: 1 }); } else if (ad === "kapat") ayarYaz({ sayac: false }); else if (ad === "dugme" && durum.odak) gonder(durum.odak.oyun ? { oyun: { eylem: "dugme" } } : durum.odak.etut ? { etut: { eylem: "dugme" } } : durum.odak.durakli ? { surdur: 1 } : { duraklat: 1 }); });
 /* haftanın afişi: Resimler/FORMA klasörüne yazılır, istenirse masaüstü resmi olur. macOS ilk seferinde izin sorar; izin yoksa dosya Finder'da gösterilir */
 ipcMain.handle("forma:duvar", async (_e, veri, ad) => {
   const b = Buffer.from(veri || []); if (b.length < 100 || b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return { tamam: false };
@@ -166,7 +171,7 @@ else {
     await siteKur();
     app.setAboutPanelOptions({ applicationName: "FORMA", applicationVersion: SURUM, version: "Etüt", copyright: "Baranca" });
     ayarOku(); if (app.isPackaged) app.setAsDefaultProtocolClient("forma"); centik = require("./centik.js")({ is: centikIs, ayar: () => ayar }); uygulamaMenusu(); ac(); tepsiKur(); if (!ARKA) try { fs.unlinkSync(SUS()); } catch (e) {} arkaIsle();
-    powerMonitor.on("resume", () => gonder({ tip: "uyandi" })); powerMonitor.on("unlock-screen", () => gonder({ tip: "uyandi" }));
+    for (const q of ["suspend", "lock-screen"]) powerMonitor.on(q, () => oyunIz && oyunIz.sus()); powerMonitor.on("resume", () => gonder({ tip: "uyandi" })); powerMonitor.on("unlock-screen", () => gonder({ tip: "uyandi" }));
   });
   app.on("activate", () => { if (!ARKA || Date.now() - bas0 > 5000) goster(); });
   app.on("before-quit", () => { cikiyor = true; });
