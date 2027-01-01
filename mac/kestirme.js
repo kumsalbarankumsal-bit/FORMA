@@ -1,7 +1,7 @@
 // FORMA · Kestirmeler uygulamasına forma:// düğmeleri ekler: dosyalar yazılır, macOS'in "shortcuts sign" aracıyla imzalanır, açılır; her birini kullanıcı onaylar.
 // İmza aracı yoksa ya da çalışmazsa 0 döner; sayfa o zaman elle ekleme adımlarını gösterir.
 const path = require("path"), fs = require("fs"), { execFile } = require("child_process"), { randomUUID } = require("crypto");
-const DUGME = [["FORMA Ders düğmesi", "dugme"], ["FORMA Etüt kur", "etut"], ["FORMA Süre tut", "sure"], ["FORMA Mola ver", "mola"], ["FORMA Derse dön", "don"], ["FORMA Müzik", "muzik"]];
+const DUGME = [["FORMA Ders düğmesi", "dugme"], ["FORMA Etüt kur", "etut"], ["FORMA Süre tut", "sure"], ["FORMA Mola ver", "mola"], ["FORMA Derse dön", "don"], ["FORMA Müzik", "muzik"], ["FORMA Oyun süresi", "oyun"]];
 const plist = (adres, u = randomUUID().toUpperCase()) => `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>

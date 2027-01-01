@@ -8,7 +8,7 @@ import React, { useEffect, useState } from "react";
 import { ibAl, takvimHesap } from "./motor.js";
 import { etutAl, y84Al, simdi as etutSimdi, saatAdi, sayacYaz } from "../dunya/etut.js";
 import { pidBilgi } from "../dunya/beyin.js";
-import { macAl as oyunAl, satir as oyunSatir } from "../dunya/konsol.js";
+import { macAl as oyunAl, satir as oyunSatir, hafta as oyunHafta } from "../dunya/konsol.js";
 import { muzikDurum, ISTASYON } from "../dunya/ses/calisma.js";
 import { CentikPaneli, MacAyar } from "../dunya/arayuz/centik.jsx";
 import { HGRUP, SIKLIK, adaylar, sec as haberSec, islendi, ogren } from "../dunya/haberci.js";
@@ -189,7 +189,7 @@ export function bildirimMotoru({ al, y }) {
       const en = Object.entries(ders).sort((a, c) => c[1] - a[1])[0]; const enAd = en ? ((d.oyuncular || []).find((p) => p.id === en[0]) || {}).ad || en[0] : null;
       let ileri = 0; try { ileri = takvimHesap(ibAl(d), bugun).acik.filter((x) => x.kalan >= 1 && x.kalan <= 7 && x.tur !== "diger").length; } catch (e) {}
       const fark = gecen ? Math.round(((bu - gecen) / gecen) * 100) : null;
-      return { baslik: "Haftanın özeti", govde: [`${sureYazi(bu)} çalıştın${fark != null ? ` (geçen haftaya göre ${fark >= 0 ? "+" : ""}%${fark})` : ""}`, enAd ? `En çok: ${enAd}` : null, ileri ? `Önümüzdeki 7 günde ${ileri} sınav ya da teslim` : "Önümüzdeki hafta takvim boş", "Yeni haftanın planını Koç ekranında yaz"].filter(Boolean).join("\n"), etiket: "forma-hafta", hedef: { ib: "koc" } };
+      return { baslik: "Haftanın özeti", govde: [`${sureYazi(bu)} çalıştın${fark != null ? ` (geçen haftaya göre ${fark >= 0 ? "+" : ""}%${fark})` : ""}`, enAd ? `En çok: ${enAd}` : null, (() => { try { const q = new Date(now), p = new Date(q.getFullYear(), q.getMonth(), q.getDate() - ((q.getDay() + 6) % 7), 12), w = oyunHafta(d, `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}`, () => 0, now); return w.oyun > 0 ? `Oyun: ${sureYazi(w.oyun)}${w.y ? `, ${w.y} yeşil kart` : ""}` : null; } catch (e) { return null; } })(), ileri ? `Önümüzdeki 7 günde ${ileri} sınav ya da teslim` : "Önümüzdeki hafta takvim boş", "Yeni haftanın planını Koç ekranında yaz"].filter(Boolean).join("\n"), etiket: "forma-hafta", hedef: { ib: "koc" } };
     });
   }
 
