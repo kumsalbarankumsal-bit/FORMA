@@ -202,9 +202,9 @@ export function gecmisOzet(d, bugun) { const g = y84Al(d).gun; let gun = 0, dk =
 /* ══ KORUMA ══ programın yazdığını yalnız program değiştirir. Başka bir ekran elindeki eski kayıtla yazarsa ya da "geri al" eskiye dönerse
    süren program, süren ders ve programın yazdığı dakikalar yerinde kalır. Yedekten yükleme gibi bütünüyle başka bir kayda dokunmaz. */
 const TAZE = new Map(); export const tazele = (id) => { TAZE.set(id, Date.now()); if (TAZE.size > 40) TAZE.delete(TAZE.keys().next().value); };
-const akraba = (a, b) => { for (const k in b) if (k !== "y84" && b[k] && typeof b[k] === "object" && b[k] === a[k]) return true; return false; };
+const akraba = (a, b) => { for (const k in b) if (k !== "y84" && k !== "y86" && b[k] && typeof b[k] === "object" && b[k] === a[k]) return true; return false; };
 export function etutKoru(cur, yeni, geri = false) {
-  if (!cur || !yeni || cur === yeni || !akraba(cur, yeni)) return yeni; let y = yeni; if (cur.y84 && y.y84 !== cur.y84) y = { ...y, y84: cur.y84 };
+  if (!cur || !yeni || cur === yeni || !akraba(cur, yeni)) return yeni; let y = yeni; if (cur.y84 && y.y84 !== cur.y84) y = { ...y, y84: cur.y84 }; /* oyun odası da yalnız kendi katmanından yazılır */ if (cur.y86 && y.y86 !== cur.y86) y = { ...y, y86: cur.y86 };
   const a = oyunAs(cur), b = oyunAs(y); if (a && a.etut) { if (b !== a) y = { ...y, oyun: { ...(y.oyun || {}), aktifSeans: a } }; } else if (b && b.etut) y = { ...y, oyun: { ...y.oyun, aktifSeans: null } };
   if (cur.antrenman !== y.antrenman) { const now = Date.now(); let A = null; for (const t in cur.antrenman || {}) { const L = cur.antrenman[t], M = dizi((y.antrenman || {})[t]); if (!Array.isArray(L) || L === M) continue; const eksik = L.filter((s) => s && s.etut && (geri ? now - (s.ts || 0) < 3 * GUN_MS : now - (TAZE.get(s.id) || 0) < 15000) && !M.some((q) => q && q.id === s.id)); if (eksik.length) (A = A || { ...(y.antrenman || {}) })[t] = [...M, ...eksik]; } if (A) y = { ...y, antrenman: A }; }
   return y;
