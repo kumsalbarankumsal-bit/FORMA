@@ -1,7 +1,7 @@
 // FORMA · sayfa ile Mac uygulaması arasındaki dar köprü. Sayfa yalnız bu işleri yapabilir.
 const { contextBridge, ipcRenderer } = require("electron"); let gizli = false; ipcRenderer.on("forma:gizli", (_e, v) => { gizli = !!v; });
 contextBridge.exposeInMainWorld("formaMac", {
-  surum: "85",
+  surum: "86",
   durum: (p) => ipcRenderer.send("forma:durum", p),
   oyun: (cb) => { const f = (_e, o) => cb(o || null); ipcRenderer.on("forma:oyun", f); ipcRenderer.send("forma:oyunIzle", true); return () => { ipcRenderer.removeListener("forma:oyun", f); ipcRenderer.send("forma:oyunIzle", false); }; }, // öndeki oyunun adı; değilse null
   goster: () => ipcRenderer.send("forma:goster"),

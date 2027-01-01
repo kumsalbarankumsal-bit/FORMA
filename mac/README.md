@@ -22,7 +22,7 @@ Siteyi derler, Electron kabuğuna koyar, ad-hoc imzalar, DMG'yi yazar ve baştan
 
 ```bash
 npm run build && rm -rf mac/site && cp -r dist mac/site
-cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=85.0 --icon=forma.icns --overwrite
+cd mac && npx @electron/packager . FORMA --platform=darwin --arch=arm64 --electron-version=45.8.2 --app-bundle-id=com.baranca.forma --app-version=86.0 --icon=forma.icns --overwrite
 codesign --force --deep -s - FORMA-darwin-arm64/FORMA.app
 hdiutil create -volname FORMA -srcfolder FORMA-darwin-arm64/FORMA.app -ov -format UDZO FORMA.dmg
 ```
