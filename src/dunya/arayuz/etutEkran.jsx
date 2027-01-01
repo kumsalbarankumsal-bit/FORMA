@@ -11,6 +11,7 @@ import { evrenKilit } from "./evrenTek.js";
 import { perdeBitir } from "./perdeTek.js";
 import { MuzikPanel, MuzikDugme } from "./muzikPanel.jsx";
 import { sure } from "./ust.jsx";
+import { oyunAc } from "../etutHat.js";
 const { DK } = E, z2 = (n) => String(n).padStart(2, "0"), kis = (v, a, b) => Math.max(a, Math.min(b, v)); const KOK = import.meta.env.BASE_URL;
 export const TUR_AD = { hucumHareketleri: "Yeni konu", bitiricilik: "Soru çözümü", duranTop: "Tekrar", pasCalismasi: "Özet", macProvasi: "Deneme" };
 export const sayac = E.sayacYaz;
@@ -124,4 +125,5 @@ function Fis({ d, e, bugun, bilgi, eylem, hal, gunDk, bek }) { const o = E.ozetK
     {bek.length > 1 && <div className="et-on"><p><b>{bek.length} ders onay bekliyor.</b> Bilgisayara dokunmadığın dersler sorulmadan yazılmaz.</p><div className="et-d"><button type="button" className="cam kir" onClick={() => eylem.onayHepsi(bek.map((q) => q.id))}>Hepsinde masadaydım</button></div></div>}{bek.slice(0, 4).map((q) => <Onay key={q.id} koyu k={q} ad={bilgi({ pid: q.s.pid }).ad} onay={eylem.onay} />)}
     <ol>{D.map((b) => { const k = bilgi(b); return <li key={b.id} style={{ "--r": k.renk }}><time>{E.saatAdi(b.bas)}</time><span><b>{k.ad}</b>{(b.niyet || k.konu) && <small>{b.niyet || k.konu}</small>}</span><span>{b.durum === "kayit" ? `${b.dk} dk` : b.durum === "bekliyor" ? "soruluyor" : "yok"}</span></li>; })}</ol>
     {hal.gunKazanc.length > 0 && <ul className="et-kz">{hal.gunKazanc.slice(0, 6).map((q) => <li key={q.id}><button type="button" onClick={() => eylem.kazancAc(q)}><b>{q.sayi}</b> {q.ad}</button></li>)}</ul>}
+    {hal.oyunHak && hal.oyunHak.kazanc > 0 && <p style={{ margin: "14px 0 0" }}>Bugünkü dersin {sure(hal.oyunHak.kazanc)} oyun hakkı açtı{hal.oyunHak.kalan > 0 ? <>, kalan hakkın {sure(hal.oyunHak.kalan)}. <button type="button" className="hiz" onClick={() => { eylem.kapat(); oyunAc({}); }}>Oyun süresi kur</button></> : "."}</p>}
     <div className="et-d"><button type="button" className="cam kir" onClick={() => eylem.kapat()}>Masaya dön</button>{!e.acik && <button type="button" className="cam" onClick={eylem.yarinKur}>Yarına aynısını kur</button>}</div></section></div>; }

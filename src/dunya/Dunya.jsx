@@ -1,6 +1,6 @@
 /* DÜNYA KABUĞU · hocanın masası, dünya, soyunma odası, zirve salonu, kupa koridoru, final gecesi. Hepsi aynı stadın içinde; aralarında yürünür.
    Eski ekranların hepsi kulüp dolabından açılır ve aynı üst şeridin altında çalışır. */
-import { etutAc } from "./etutHat.js";
+import { etutAc, oyunAc } from "./etutHat.js";
 import { vakaKoy } from "./vaka.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./yazi.css";
@@ -103,7 +103,7 @@ export function Dunya(p) {
   const ibAc = useCallback(() => modDegis("ib", { x: window.innerWidth / 2, y: window.innerHeight / 2 }), [modDegis]);
   const is = useCallback((ne, q = {}) => { const cur = dR.current; const pid = q.pid || (q.did ? dersPid(api.gruplar, q.did) : null);
     if (ne.startsWith("ib:")) { eylem({ ib: ne.slice(3) }); return; } if (ne.startsWith("eski:")) { git(ne.slice(5), q.a); return; }
-    if (ne === "elle") { kagitAc("kayit", { pid, dk: q.dk, tarih: q.tarih, konu: q.konu }); return; } if (ne === "etut") { etutAc(pid ? { ...q, pid } : q); return; } if (ne === "odak") { api.odakAc(pid ? { pid, hemen: !!q.hemen, konuId: q.konuId } : {}); return; } if (ne === "olcum") { setOlcum({ did: q.did }); return; } if (ne === "mektup") { setMektup(true); return; }
+    if (ne === "elle") { kagitAc("kayit", { pid, dk: q.dk, tarih: q.tarih, konu: q.konu }); return; } if (ne === "etut") { etutAc(pid ? { ...q, pid } : q); return; } if (ne === "oyun") { oyunAc(q); return; } if (ne === "odak") { api.odakAc(pid ? { pid, hemen: !!q.hemen, konuId: q.konuId } : {}); return; } if (ne === "olcum") { setOlcum({ did: q.did }); return; } if (ne === "mektup") { setMektup(true); return; }
     if (ne === "kadro") { git("oyuncular"); setDid(q.did || null); return; } if (ne === "sezon") { if (q.h) setBas(q.h); git("sezonyolu"); return; } if (ne === "sehir") { if (q.h) setBas(q.h); git("bavul"); return; } if (ne === "sim") { git("simulator"); return; } if (ne === "konuk") { if (q.kim === "gozlemci") git("oyuncular"); else if (q.kim === "koordinator") git("manset"); else git("konuk"); return; } if (ne === "kart") { setAfisAc(q.h || null); kagitAc("afis"); return; } if (ne === "muzakere") { kagitAc("muzakere"); return; } if (ne === "kulup") { git("kulupoda"); return; } if (ne === "plan") { setBas(bu); git("plan"); return; } if (ne === "devam") { git("ana"); return; } if (ne === "film") { filmAc(q.h); return; } if (ne === "acilis") { git("ana"); setAcl(true); return; } if (ODA_ID.has(ne)) { git(ne); return; }
     if (ne === "blok" && pid) { /* bu haftada bugünden sonraki ilk boş yer */ let b0 = haftaBasi(bugun); const s = new Date().getHours() + new Date().getMinutes() / 60; for (let h = 0; h < 2; h++, b0 = gunEkle(b0, 7)) { const { g } = planAl(cur, b0); for (let i = 0; i < 7; i++) { const t = gunEkle(b0, i); if (t < bugun) continue; for (const b of BLOK) { if (g[i][b.id] || (t === bugun && b.bas < s)) continue; const y = g.map((e) => ({ ...e })); y[i][b.id] = pid; kaydet(planYaz(cur, b0, y)); ses("tik"); tost(`${pidBilgi(cur, api.gruplar, pid).ad}: ${tarihKisa(t)}, ${b.ad.toLocaleLowerCase("tr")} bloğu`, () => kaydet(cur)); return; } } } tost("Bu iki haftada boş blok kalmadı"); } }, [git, eylem, api, bugun, bu, kaydet, filmAc]);
   const isR = useRef(is); isR.current = is; const gitR = useRef(git); gitR.current = git;

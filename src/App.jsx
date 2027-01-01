@@ -21,7 +21,9 @@ import { Cozunurluk, OlcekOnay, COZ_CSS, useOlcek, olcekYaz, olcekAl, olcekSec }
 import { oran as cizimPiksel } from "./dunya/piksel.js";
 import { etutAl, etutKoru, saatAraligi, saatYazi } from "./dunya/etut.js";
 import { adresOku } from "./dunya/adres.js";
-import { etutAc } from "./dunya/etutHat.js";
+import { etutAc, oyunAc } from "./dunya/etutHat.js";
+import { OyunKatmani } from "./dunya/arayuz/oyunKatman.jsx";
+import { oyunCumlesi } from "./dunya/konsol.js";
 import { EtutKatmani } from "./dunya/arayuz/etutKatman.jsx";
 import { muzikDurum, muzikDur, muzikCal, muzikIleri, muzikDinle, disBagla, ISTASYON as MUZIK_IST } from "./dunya/ses/calisma.js";
 
@@ -15345,7 +15347,7 @@ export default function App() {
   /* v73 · iki mod: FORMA (arena) ve IB (diploma panosu). Seçim cihaz başına hatırlanır; kayıt ortaktır. */
   const [mod, setMod] = useState(() => { try { return window.localStorage.getItem("forma:mod") === "ib" ? "ib" : "forma"; } catch (e) { return "forma"; } });
   const [elle, setElle] = useState(null);
-  const [zil, setZil] = useState(false), [etutAcik, setEtutAcik] = useState(false);
+  const [zil, setZil] = useState(false), [etutAcik, setEtutAcik] = useState(false), [oyunAcik, setOyunAcik] = useState(false);
   const modRef = useRef(mod); modRef.current = mod;
   const ibApi = useRef({}).current;
   const modYaz = useCallback((m) => { setMod(m); try { window.localStorage.setItem("forma:mod", m); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} }, []);
@@ -15477,7 +15479,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", t);
   }, [geriAl]);
   useEffect(() => { const f = (e) => { const t = e.target && e.target.tagName; if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t || "") || (e.target && e.target.isContentEditable)) return;
-    if (e.key === "o" || e.key === "O") { e.preventDefault(); odakAc(); } else if (e.key === "e" || e.key === "E") { e.preventDefault(); etutAc({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
+    if (e.key === "o" || e.key === "O") { e.preventDefault(); odakAc(); } else if (e.key === "e" || e.key === "E") { e.preventDefault(); etutAc({}); } else if (e.key === "p" || e.key === "P") { e.preventDefault(); oyunAc({}); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
   useEffect(() => { const f = () => { if (document.visibilityState === "hidden" && dRef.current) Depo.yaz(dRef.current); }; document.addEventListener("visibilitychange", f); window.addEventListener("pagehide", f); return () => { document.removeEventListener("visibilitychange", f); window.removeEventListener("pagehide", f); }; }, []);
   useEffect(() => { if (!d) return; const iv = setInterval(() => { const n = new Date(); const s = senkronize(dRef.current, ymd(n), n.getHours() * 60 + n.getMinutes()); if (s !== dRef.current) kaydet(s); }, 60000); return () => clearInterval(iv); }, [d, kaydet]);
   /* v71 · ritim ayarı değişince geçmişe yazılır: uyku ve şafak sınıfı o günden itibaren değişir, geçmiş günler yeniden yazılmaz */
@@ -15502,6 +15504,7 @@ export default function App() {
     if (h.olcek != null) { const v = olcekAl(dd); const y = h.olcek === "+" ? v + 0.1 : h.olcek === "-" ? v - 0.1 : h.olcek === "0" ? 1 : Number(h.olcek); if (/^[+-]$/.test(h.olcek)) olcekYaz(y); else olcekSec(y, dd); return; }
     if (h.s) { modYaz("forma"); git(h.s, h.a); return; } if (h.mac) { modYaz("forma"); setDunyaEylem({ mac: 1, k: now }); return; }
     if (h.ib) { git("ib", h.ib); return; }
+    if (h.oyun) { if (!h.oyun.eylem) modYaz("forma"); oyunAc(h.oyun === 1 ? {} : h.oyun); return; }
     if (h.etut) { if (!h.etut.eylem) modYaz("forma"); etutAc(h.etut === 1 ? {} : h.etut); return; } if (h.muzik) { if (h.muzik === 1) muzikDegis(); else if (h.muzik === 2) muzikIleri(); else muzikCal(h.muzik); return; }
     if (h.adres) { const a = adresOku(h.adres); if (!a) return; if (a.goster && window.formaMac) window.formaMac.goster(); eylemRef.current(a); return; }
     if (h.odak) { odakAc({}); return; }
@@ -15515,7 +15518,7 @@ export default function App() {
   /* dünyanın eski çekirdekten istediği işler: cümle çözme, konu puanlama, arma, Ekin */
   ibApi.coz = (metin) => hizliCozumle(metin, d, bugun); ibApi.elleYardim = elleYardim; ibApi.kulupRenk = kulupRenk; ibApi.armaKimlik = armaKimlik; ibApi.Arma = Arma; ibApi.formaDesen = formaDesen; ibApi.khPuanla = (d2, k, a, r) => khPuanla(d2, k, a, r, bugun); ibApi.khOneriler = (agac, n) => khOneriler(agac, bugun, n);
   ibApi.binaYard = { kelime: () => kelimeOzet(d, bugun).bekleyen.length, teslim: () => teslimOzet(d, bugun), haftaBas: haftaBas(bugun), lig: () => ligCanli(od.lig, od.gunluk) };
-  ibApi.nateSor = async (gecmis, soru) => { const sa = /çalışaca|çalışay|etüt|etüd/i.test(soru) ? saatAraligi(soru) : null; if (sa) { setTimeout(() => etutAc({ saat: sa }), 1400); return { metin: `${sa.bas != null ? `${sa.gun ? "Yarın" : "Bugün"} ${saatYazi(sa.bas).replace(":", ".")} ile ${saatYazi(sa.bit).replace(":", ".")} arası` : sa.sure ? `Şimdiden ${String(sa.sure).replace(".", ",")} saat` : `${saatYazi(sa.bit).replace(":", ".")} olana kadar`} etüt kuruyorum. Zilleri ben çalarım: dersi başlatırım, molanı veririm, süren dolunca geri çağırırım. Kütüphaneyi açıyorum, programı orada gör.` }; } try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
+  ibApi.nateSor = async (gecmis, soru) => { const oy = /oynayaca|oynay|oyun sür|oyun pom/i.test(soru) ? oyunCumlesi(soru, Date.now()) : null; if (oy) { setTimeout(() => oyunAc({ dk: oy }), 1400); return { metin: `${oy} dakika oyun kuruyorum. Yarıları ben ayırırım, son düdüğü ben çalarım; düdükte bırakırsan yeşil kart senin. Oyun odasını açıyorum.` }; } const sa = /çalışaca|çalışay|etüt|etüd/i.test(soru) ? saatAraligi(soru) : null; if (sa) { setTimeout(() => etutAc({ saat: sa }), 1400); return { metin: `${sa.bas != null ? `${sa.gun ? "Yarın" : "Bugün"} ${saatYazi(sa.bas).replace(":", ".")} ile ${saatYazi(sa.bit).replace(":", ".")} arası` : sa.sure ? `Şimdiden ${String(sa.sure).replace(".", ",")} saat` : `${saatYazi(sa.bit).replace(":", ".")} olana kadar`} etüt kuruyorum. Zilleri ben çalarım: dersi başlatırım, molanı veririm, süren dolunca geri çağırırım. Kütüphaneyi açıyorum, programı orada gör.` }; } try { const m = await aiDanis(d, bugun, [...(gecmis || []), { rol: "user", metin: soru }], soru); if (m && String(m).trim()) return { metin: String(m).trim() }; return { hata: nateHataMetni() }; } catch (e) { return { hata: nateHataMetni(e) }; } };
   const p = { d, kaydet, bugun, simdi, kilitli, macFx, depoOk, git, genis, genisXL, orta, dar, sutun, w, h, yatay, kayit,
     ibKart: <Sinir><DiplomaKarti d={d} bugun={bugun} api={ibApi} modDegis={modDegis} /></Sinir> };
   const gorunum = d.donusBekleyen ? <KampEkrani d={d} kaydet={kaydet} bugun={bugun} />
@@ -15580,7 +15583,7 @@ export default function App() {
       <a href={mod !== "ib" && ODA_ID.has(sekme) && !kapali ? "#oda" : "#icerik"} className="td-atla">İçeriğe atla</a>
       <div ref={kokRef} style={{ position: "relative", zIndex: 3, flex: "1 1 100%", width: "100%", minWidth: 0 }}>
         <Sinir><Dunya {...{ d, kaydet, bugun, simdi, od, sekme: mod === "ib" ? "ib" : sekme, altSekme: mod === "ib" ? ibEkran : altSekme, git, modDegis, dar, orta, genis, geriAl, geriSayi, dunya }} api={ibApi} nav={mod === "ib" ? [...FM_NAV, IB_NAV] : FM_NAV} navGrup={(a, b) => (a === "ib" ? "ib" : navGrupBul(a, b))} grupBildirim={grupBildirim}
-          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} istek={dunyaEylem} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || etutAcik || (d.oyun && d.oyun.aktifSeans && !d.oyun.aktifSeans.etut))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
+          kalite={grafikAl(d)} ses={(n) => Ses.cal(n)} eylem={(h) => eylemRef.current(h)} istek={dunyaEylem} kilit={kapali} acikKatman={!!(elle || zil || coz || paletAcik || etutAcik || oyunAcik || (d.oyun && d.oyun.aktifSeans && !d.oyun.aktifSeans.etut))} paletAc={() => setPaletAcik(true)} zilAc={() => setZil(true)}>
         {mod === "ib" ? <Sinir><IBDashboard d={d} kaydet={kaydet} bugun={bugun} api={ibApi} modDegis={modDegis} olcek={olcekE} ekran={ibEkran} setEkran={(e) => git("ib", e)} /></Sinir> :
         <div style={{ position: "relative", zIndex: 1, display: "flex", minHeight: "calc(100vh / var(--olcek, 1) - 60px)", maxWidth: 1720, margin: "0 auto", width: "100%" }}>
           <main id="icerik" style={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "hidden",
@@ -15604,6 +15607,7 @@ export default function App() {
       <SesYazi acik={d.ayarlar.ses !== false && d.ayarlar.sesYazi !== false} />
       <Sinir><OdakKatmani d={d} kaydet={kaydet} bugun={bugun} git={git} genis={genis} /></Sinir>
       <Sinir><EtutKatmani d={d} yaz={yazHam} bugun={bugun} yard={etutYard} api={ibApi} H={dunya.H} git={git} acikYaz={setEtutAcik} /></Sinir>
+      <Sinir><OyunKatmani d={d} yaz={yazHam} bugun={bugun} yard={etutYard} api={ibApi} acikYaz={setOyunAcik} /></Sinir>
       <KomutPaleti d={d} bugun={bugun} git={(s, a) => { if (modRef.current === "ib") modYaz("forma"); git(s, a); }} kaydet={kaydet} acik={paletAcik}
         kapat={() => setPaletAcik(false)} ek={{ setSecilenDers }} />
 
@@ -21111,6 +21115,7 @@ function komutlar(d, git, kaydet, bugun, ek) {
   K.push({ tip: "ekran", ad: "Yazı Atölyesi", anahtar: "yazi kelime sayisi ee tok siir vakur taslak", ipucu: "Yazma takibi", ik: "▤", yap: () => git("yazi") });
   K.push({ tip: "ekran", ad: "Müzik", anahtar: "sarki calma listesi parca ses muzik player", ipucu: "Kitaplık ve çalar", ik: "♫", yap: () => git("muzik") });
   K.push({ tip: "eylem", ad: "Etüt kur", anahtar: "gün modu otomatik pomodoro kütüphane hocalar 9-17 zil mola ders programı", ipucu: "Dersi de molayı da uygulama başlatır", ik: "◷", yap: () => etutAc({}) });
+  K.push({ tip: "eylem", ad: "Oyun süresi tut", anahtar: "oyun pomodorosu oyna playstation ps5 xbox fifa fc konsol mola devre arası düdük yeşil kart hak", ipucu: "Yarıları ve son düdüğü uygulama çalar", ik: "▣", yap: () => oyunAc({}) });
   K.push({ tip: "eylem", ad: "Süre tut", anahtar: "kronometre sayaç canlı kayıt başlat", ipucu: "Hemen başlar, sen bitirince yazılır", ik: "◉", yap: () => etutAc({ sure: 1 }) });
   for (const m of MUZIK_IST) if (m.id !== "yok") K.push({ tip: "eylem", ad: "Müzik: " + m.ad, anahtar: "çalışma müziği odak istasyon radyo " + m.alt, ipucu: m.alt, ik: "♪", yap: () => muzikCal(m.id) });
   K.push({ tip: "eylem", ad: "Müziği duraklat / çal", anahtar: "play pause muzik", ipucu: "Çalar", ik: "▶", yap: () => muzikDegis() });
@@ -21166,6 +21171,7 @@ function KomutPaleti({ d, bugun, git, kaydet, acik, kapat, ek }) {
     if (hizli && !hizli.eksik.length && hizli.uygula)
       return [{ tip: "eylem", ad: "Kaydet · " + hizli.ozet, anahtar: "", ipucu: "Hızlı kayıt — geri alınabilir", ik: "✎", s: 99,
         yap: () => { kaydet(hizli.uygula(d)); Ses.cal("sinavDogru"); } }, ...l.slice(0, 8)];
+    const oy = q.trim().length >= 5 ? oyunCumlesi(q, Date.now()) : null; if (oy) return [{ tip: "eylem", ad: `Oyun kur: ${oy} dakika`, anahtar: "", ipucu: "Son düdüğü uygulama çalar", ik: "▣", s: 99, yap: () => oyunAc({ dk: oy }) }, ...l.slice(0, 8)];
     /* "9-17 çalışacağım" yazınca etüt o saatlerle kurulur */ const sa = q.trim().length >= 3 ? saatAraligi(q) : null; if (sa && (sa.bas != null || /çalış|etüt|odak|^\s*[\d.,]+\s*(saat|dk|dakika)\s*$/i.test(q)))
       return [{ tip: "eylem", ad: sa.bas != null ? `Etüt kur: ${sa.gun ? "yarın " : ""}${saatYazi(sa.bas).replace(":", ".")}–${saatYazi(sa.bit).replace(":", ".")}` : sa.sure ? `Etüt kur: şimdiden ${String(sa.sure).replace(".", ",")} saat` : `Etüt kur: ${saatYazi(sa.bit).replace(":", ".")} olana kadar`, anahtar: "", ipucu: "Zili uygulama çalar", ik: "◷", s: 99, yap: () => etutAc({ saat: sa }) }, ...l.slice(0, 8)];
     return l;

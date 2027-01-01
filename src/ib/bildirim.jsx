@@ -21,6 +21,10 @@ export const BKAT = [
   { id: "etutMola", ad: "Mola başlayınca", alt: "Kaç dakika yazıldı, sırada ne var", v: true, odak: 1 },
   { id: "etutCagri", ad: "Derse çağrı", alt: "Mola bitmeden bir dakika önce, ilk zilden beş dakika önce", v: true, odak: 1 },
   { id: "etutBitti", ad: "Etüt bitince", alt: "Günün toplamı ve onay bekleyen dersler", v: true, odak: 1 },
+  { grup: "Oyun pomodorosu", ac: "Oyun süresi tutulurken düdükleri başka pencerede de duyurur." },
+  { id: "oyunDuduk", ad: "Yarılar ve son beş dakika", alt: "Devre arası, yeni yarı, yeni maça başlamama uyarısı", v: true, odak: 1 },
+  { id: "oyunSon", ad: "Son düdük", alt: "Süre dolunca, bırakmadıysan on dakikada bir", v: true, odak: 1 },
+  { id: "oyunPlansiz", ad: "Plansız oyun", alt: "Mac bir oyunu önde görünce ve ders sürerken oyun açılınca", v: true, odak: 1 },
   { grup: "Odak seansı", ac: "Seans sürerken, ekranın başka yerdeyken de haber verir." },
   { id: "odakHedef", ad: "Hedef süre dolunca", alt: "Seçtiğin süre tamamlanınca; istersen devam edersin", v: true, odak: 1 },
   { id: "odakOdul", ad: "Kaydedince ödül kazanacaksan", alt: "Seans, bir paket ya da sandık eşiğini geçince", v: true, odak: 1 },
@@ -256,6 +260,19 @@ const ZIL = {
   etutKapanis: ["etutMola", (o) => ["Dersler bitti", `${o.dk ? `Bugün ${sureYazi(o.dk)} yazıldı. ` : ""}Yarının ilk işini yaz, defteri kapat.`]],
   etutBitti: ["etutBitti", (o) => [o.dk ? `Etüt bitti: ${sureYazi(o.dk)}` : "Etüt bitti", `${o.n > 1 && o.ok ? (o.ok >= o.n ? `${o.n} dersin hepsi yazıldı. ` : `${o.n} dersin ${o.ok} tanesi yazıldı. `) : ""}${o.bek ? `${o.bek} ders onayını bekliyor.` : "Fişin masada."}`]],
 };
+/* oyun pomodorosu: düdükler uygulama arkadayken de duyulur; süren oyunla ilgili oldukları için gece de gelir */
+const OYUN = {
+  yari: ["oyunDuduk", (o) => [`${o.no}. yarı başladı`, `${o.ad}. ${o.son ? "Son düdük" : "Devre arası"} ${o.bit}.`]],
+  ara: ["oyunDuduk", (o) => [`Devre arası: ${o.dk} dakika`, `Kalk, uzağa bak, su iç. Oyun ${o.bit} olunca sürer.`]],
+  son5: ["oyunDuduk", (o) => ["Son beş dakika", `${o.ad} ${o.son} olunca biter. Yeni maça başlama, kaydını al.`]],
+  duduk: ["oyunSon", (o) => ["Son düdük", `${o.dk} dakika doldu. ${o.kart ? "Üç dakika içinde bırakırsan yeşil kart senin." : o.kalan < 0 ? `Bugünkü hakkını ${sureYazi(-o.kalan)} aştın.` : "Kaydını al ve bırak."}`, 1]],
+  gec: ["oyunSon", (o) => [`Düdük ${o.dk} dakika önce çaldı`, `${o.ad} ${o.son} saatinde bitecekti. Hâlâ oynuyorsan dakikalar yazılıyor.`, 1]],
+  cevapsiz: ["oyunSon", (o) => ["Ne zaman bıraktın?", `${o.ad} için düdük cevapsız kaldı. Tek dokunuşla yaz.`]],
+  donus: ["oyunSon", () => ["Sandığın gümüşe döndü", "Oyundan kalkıp derse oturdun. Yeşil kartın ödülü büyüdü."]],
+  plansiz: ["oyunPlansiz", (o) => [`${o.ad}: ${o.dk} dakika oldu`, o.kalan > 0 ? `Süre kurmadın. Bugün ${sureYazi(o.kalan)} hakkın var; düdüğü ben çalayım mı?` : "Bugünkü oyun hakkın doldu. Burada bırakmak iyi olur."]],
+  dersteyken: ["oyunPlansiz", (o) => ["Ders sürüyor", `${o.ad} önde görünüyor. Oyun hakkın yerinde duruyor, ders bitince açarsın.`]],
+};
+export function oyunBildir(ne, o) { const A = bildirimAyar(), z = OYUN[ne]; if (!z || !A.acik || !A[z[0]] || !izinVar() || (onde() && !A.onde)) return false; const [baslik, govde, kalici] = z[1](o); return gonder({ baslik, govde, etiket: "forma-oyun", kalici: !!kalici, hedef: { oyun: 1 } }, z[0], A, { odak: true }); }
 export function etutBildir(ne, o) { const A = bildirimAyar(), z = ZIL[ne]; if (!z || !A.acik || !A[z[0]] || !izinVar() || (onde() && !A.onde)) return false; const [baslik, govde] = z[1](o); return gonder({ baslik, govde, etiket: "forma-etut", hedef: { etut: 1 } }, z[0], A, { odak: true }); }
 /* kurulum ekranı: zil başka penceredeyken de duyulsun mu */
 export const bildirimAcik = () => { const A = bildirimAyar(); return !destek() ? null : A.acik && izinVar(); };
