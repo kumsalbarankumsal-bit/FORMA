@@ -95,7 +95,9 @@ def poz(ad, klip, t):
         else: p = D(bas=(.04, -.18 + .10 * S(w), 0), eller={"R": KOLASAGI(-1), "L": FINCAN(1, 1.16 + .03 * S(w))})
         return kipir(p, t, 20 + no)
     if klip == "gol" and ad in ("samir", "viktor", "lucia", "kwame", "ingrid"):
-        G, a, b = {"samir": (SEVIN, 1.15, 4.4), "viktor": (SEVINV, 1.35, 3.9), "lucia": (UZUL, 1.45, 5.0), "kwame": (KSEV, 1.25, 3.9), "ingrid": (ISEV, 1.45, 3.7)}[ad]; f = .10 * S(5 * pi * max(0, min(1, (t - a - .5) / 1.6))) if a + .5 < t < a + 2.1 and ad != "lucia" else 0.; g = dict(G); g["egil"] = G["egil"] + f * .5
+        G, a, b = {"samir": (SEVIN, 1.15, 4.4), "viktor": (SEVINV, 1.35, 3.9), "lucia": (UZUL, 1.45, 5.0), "kwame": (KSEV, 1.25, 3.9), "ingrid": (ISEV, 1.45, 3.7)}[ad]; f = .10 * S(5 * pi * max(0, min(1, (t - a - .5) / 1.6))) if a + .5 < t < a + 2.1 and ad != "lucia" else 0.; g = dict(G); g["egil"] = G["egil"] + f * .5; P0 = dict(P0)
+        for q in (g, P0):
+            if q["kz"] is None: q["kz"] = KUR[ad].ayakta - .006
         k = yum((t - a) / .55) * (1 - yum((t - b) / 1.7)); p = ara(sal(P0, t, no), g, k); p = basla_(p, t, no, 1 - k) if ad in PADLI else p; return kipir(p, t, no)
     p = sal(P0, t, no, 1. if ad in PADLI else .6); return kipir(basla_(p, t, no) if ad in PADLI else p, t, no)
 def hoca_kur(mod):
@@ -124,9 +126,10 @@ def kutusu(klip, pay=22):
     for t in range(0, SN * 2 + 1):
         kare(klip, min(SN - .01, t / 2))
         for k in KUR.values():
-            for o in parcalar(k):
-                for v in o.data.vertices[::29]:
-                    p = W2C(s, c, o.matrix_world @ v.co)
+            for o in [q for q in parcalar(k) if hasattr(q.data, "vertices")]:
+                n = len(o.data.vertices); co = np.empty(n * 3, np.float32); o.data.vertices.foreach_get("co", co); m = o.matrix_world
+                for v in co.reshape(-1, 3)[::max(1, n // 50)]:
+                    p = W2C(s, c, m @ Vector(v))
                     if p.z > .1: X.append(p.x * w); Y.append((1 - p.y) * h)
     return [int(max(0, min(X) - pay) // 8 * 8), int(max(0, min(Y) - pay) // 8 * 8), int(min(w, math.ceil((max(X) + pay) / 8) * 8)), int(min(h, math.ceil((max(Y) + pay) / 8) * 8))]
 KIRP = (0, 0, 1920, 1080)
@@ -147,5 +150,5 @@ if __name__ == "__main__":
     elif A[0] == "derin":
         SL.kur("oyna", int(A[2]) if len(A) > 2 else 1280, 1); kare("oyna", 0.); s = C.scene; s.camera.data.dof.use_dof = False; s.view_layers[0].use_pass_z = True; f = SL.dugum(["lamba"]); t = s.compositing_node_group; rl = next(n for n in t.nodes if n.bl_idname == "CompositorNodeRLayers"); f.file_output_items.new("FLOAT", "z"); t.links.new(rl.outputs["Depth"], f.inputs[2]); SL.ciz(f, A[1])
     elif A[0] == "veri":
-        SL.kur("oyna", 1920, 8); s, c = C.scene, C.scene.camera; nk = lambda p: [round(q, 5) for q in (lambda r: (r.x, 1 - r.y))(W2C(s, c, Vector(p)))]; B = [kutusu(k) for k in ("oyna", "gol")]; kare("oyna", 0.); Y = {a: [nk(p[i:i + 3]) for i in range(0, 12, 3)] for a, p in YUZEY["lamba"].items()}; bas = {a: nk(k.dunya(k.T["head"] + np.array([0, 0, .24]))) for a, k in KUR.items()}
-        SL.kur("ara", 1920, 8); B.append(kutusu("ara")); D_ = dict(yuzey=Y, bas=bas, kirp=[min(b[0] for b in B), min(b[1] for b in B), max(b[2] for b in B), max(b[3] for b in B)], fps=FPS, sn=SN, ayak=nk((-.96, YD - .11, 2.1))); json.dump(D_, open(A[1], "w"), separators=(",", ":")); print(json.dumps(D_))
+        SL.kur("oyna", 1920, 8); s, c = C.scene, C.scene.camera; nk = lambda p: [round(q, 5) for q in (lambda r: (r.x, 1 - r.y))(W2C(s, c, Vector(p)))]; B = [kutusu(k) for k in ("oyna", "gol")]; kare("oyna", 0.); ayk = nk((-.96, YD - .11, 2.1)); Y = {a: [nk(p[i:i + 3]) for i in range(0, 12, 3)] for a, p in YUZEY["lamba"].items()}; bas = {a: nk(k.dunya(k.T["head"] + np.array([0, 0, .24]))) for a, k in KUR.items()}
+        SL.kur("ara", 1920, 8); B.append(kutusu("ara")); D_ = dict(yuzey=Y, bas=bas, kirp=[min(b[0] for b in B), min(b[1] for b in B), max(b[2] for b in B), max(b[3] for b in B)], fps=FPS, sn=SN, tab=ayk); json.dump(D_, open(A[1], "w"), separators=(",", ":")); print(json.dumps(D_))
